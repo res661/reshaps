@@ -26,6 +26,11 @@ async function setup() {
   const me = await tg<{ username: string }>('getMe')
   state.botUsername = me.username
   console.log(`[bot] @${me.username}`)
+  if (state.webappUrl) {
+    await tg('setChatMenuButton', {
+      menu_button: { type: 'web_app', text: 'Reshaps', web_app: { url: state.webappUrl } },
+    }).catch((e) => console.warn('[bot] menu', (e as Error).message))
+  }
   await tg('deleteWebhook', { drop_pending_updates: false }).catch(() => {})
   await tg('setMySettings', {
     supports_inline_queries: true,
@@ -44,11 +49,6 @@ async function setup() {
     description: 'Умная личка: напоминания о сообщениях, неотвеченные, автоответ без Premium, договорённости и заказы прямо в чате',
   }).catch(() => {})
   await tg('setMyShortDescription', { short_description: 'Умная личка: напомни, автоответ, договорились' }).catch(() => {})
-  if (state.webappUrl) {
-    await tg('setChatMenuButton', {
-      menu_button: { type: 'web_app', text: 'Reshaps', web_app: { url: state.webappUrl } },
-    }).catch((e) => console.warn('[bot] menu', (e as Error).message))
-  }
 }
 
 let offset = 0
