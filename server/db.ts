@@ -18,7 +18,10 @@ export type Settings = {
   }
 }
 
-export type Rights = { canReply: boolean; canDeleteAll: boolean; canRead: boolean; canDeleteSent?: boolean }
+export type Rights = { canReply: boolean; canDeleteAll: boolean; canRead: boolean; canDeleteSent?: boolean; canEditName?: boolean }
+
+/** Статус в имени: в фамилию дописываем «· 🚗 в дороге», настоящее имя храним, чтобы вернуть */
+export type NameStatus = { emoji: string; text: string; until?: number; setAt: number; original: { first: string; last: string } }
 
 export type Owner = {
   id: number
@@ -31,6 +34,11 @@ export type Owner = {
   settings: Settings
   autoreplySent: Record<string, number>
   urgentSent: Record<string, number>
+  status?: NameStatus
+  /** Имя и фамилия из Telegram без статуса — для превью */
+  realName?: { first: string; last: string }
+  /** Недавние свои статусы — плитки для повторного выбора */
+  recentStatuses?: Array<{ emoji: string; text: string }>
   /** Закреплённый «Виджет дня» в чате с ботом */
   widget?: { chatId: number; messageId: number; mode: 'widget' | 'message'; last?: string; rev?: number }
 }

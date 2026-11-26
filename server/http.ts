@@ -1,4 +1,5 @@
 import { myData, wipeMyData } from './privacy.ts'
+import { LAST_NAME_MAX, clearStatus, rememberCustom, setStatus } from './bot/status.ts'
 import { tg } from './tg.ts'
 import { shareResultFor } from './bot/handlers.ts'
 import { createReadStream, existsSync, statSync } from 'node:fs'
@@ -90,6 +91,10 @@ function snapshot(owner: Owner) {
     me: { id: owner.id, name: owner.name },
     connected: owner.connected,
     rights: owner.rights,
+    status: owner.status ? { emoji: owner.status.emoji, text: owner.status.text, until: owner.status.until ?? null } : null,
+    recentStatuses: owner.recentStatuses ?? [],
+    nameBase: owner.status?.original ?? owner.realName ?? { first: owner.name.split(' ')[0], last: owner.name.split(' ').slice(1).join(' ') },
+    lastNameMax: LAST_NAME_MAX,
     settings: owner.settings,
     reminders: db.reminders
       .filter((r) => r.ownerId === owner.id && r.status === 'active')
@@ -162,9 +167,30 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string) {
   const owner = auth(req)
   if (!owner) return send(res, 401, { error: 'unauthorized' })
   if (req.method === 'GET' && path === '/api/state') return send(res, 200, snapshot(owner))
+  if (path === '/api/status') {
+    const body = (await readBody(req)) as Record<string, unknown>
+    if (body.clear) {
+      await clearStatus(owner)
+      return send(res, 200, snapshot(owner))
+    }
+    if (body.forget) {
+      const f = body.forget as { emoji?: string; text?: string }
+      owner.recentStatuses = (owner.recentStatuses ?? []).filter((x) => !(x.emoji === f.emoji && x.text === f.text))
+      save()
+      return send(res, 200, snapshot(owner))
+    }
+    const emoji = String(body.emoji ?? '').slice(0, 16)
+    const text = String(body.text ?? '').slice(0, 64)
+    const m = body.minutes === 'morning' ? 'morning' : typeof body.minutes === 'number' ? body.minutes : undefined
+    const err = await setStatus(owner, emoji, text, m)
+    if (err) return send(res, 400, { error: err })
+    if (body.custom) rememberCustom(owner, emoji, text.trim())
+    return send(res, 200, snapshot(owner))
+  }
   if (path === '/api/mydata') {
     if (req.method === 'GET') return send(res, 200, myData(owner.id))
     if (req.method === 'DELETE') {
+      await clearStatus(owner)
       wipeMyData(owner.id)
       return send(res, 200, { ok: true })
     }

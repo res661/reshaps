@@ -186,7 +186,19 @@ export const AUTOREPLY_TEXT: Record<string, string> = {
 
 export function autoreplyText(owner: Owner) {
   const a = owner.settings.autoreply
-  const base = a.status === 'custom' ? a.customText.trim() || AUTOREPLY_TEXT.busy : AUTOREPLY_TEXT[a.status]
+  const st = owner.status
+  const STATUS_REPLY: Record<string, string> = {
+    'в дороге': 'Отвечу, как доберусь',
+    'сплю': 'Отвечу утром',
+    'играю': 'Отвечу после катки',
+    'работаю': 'Отвечу, как освобожусь',
+  }
+  // активный статус в имени задаёт текст автоответа
+  const base = st
+    ? `${st.emoji ? `${st.emoji} ` : ''}${st.text.charAt(0).toUpperCase()}${st.text.slice(1)}. ${STATUS_REPLY[st.text.toLowerCase()] ?? 'Отвечу чуть позже'}`
+    : a.status === 'custom'
+      ? a.customText.trim() || AUTOREPLY_TEXT.busy
+      : AUTOREPLY_TEXT[a.status]
   return `${base}\n\n<i>Если срочно — нажмите «Срочно»</i>`
 }
 

@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
 import {
+  Sparkles,
   Bookmark,
   BellRing,
   Bot,
@@ -20,7 +21,7 @@ import {
 } from 'lucide-react'
 import type { TileColor } from '../../components/IconTile.tsx'
 
-export type ScreenName = 'reminders' | 'deals' | 'orders' | 'tasks' | 'projects' | 'notes' | 'autoreply' | 'unanswered' | 'privacy' | 'policy'
+export type ScreenName = 'reminders' | 'deals' | 'orders' | 'tasks' | 'projects' | 'notes' | 'autoreply' | 'unanswered' | 'privacy' | 'policy' | 'status'
 export type Where = 'chat' | 'app' | 'bot' | 'dm'
 
 export type Step = { text: string; code?: string }
@@ -270,13 +271,32 @@ export const FEATURES: Feature[] = [
     ],
     where: ['dm'],
     rights: [
-      { name: 'Отвечать на сообщения', need: 'yes', why: 'Карточки, меню /reshaps и автоответ' },
+      { name: 'Отвечать на сообщения', need: 'yes', why: 'Карточки по твоей команде и автоответ' },
       { name: 'Удалять сообщения', need: 'opt', why: 'Чтобы команда «.2ч» исчезала из чата' },
+      { name: 'Изменение имени', need: 'opt', why: 'Только для статуса в имени, когда ты его выбрал' },
       { name: 'Отмечать как прочитанные', need: 'no', why: 'Не используется' },
-      { name: 'Профиль: имя, описание, фото, юзернейм', need: 'no', why: 'Не используется' },
+      { name: 'Описание, фото, юзернейм', need: 'no', why: 'Не используется' },
       { name: 'Подарки и звёзды', need: 'no', why: 'Не используется' },
       { name: 'Истории', need: 'no', why: 'Не используется' },
     ],
+  },
+  {
+    id: 'status',
+    title: 'Статус в имени',
+    tagline: '«Рес · 🚗 в дороге» — видят все, с кем ты общаешься',
+    icon: Sparkles,
+    color: 'indigo',
+    section: 'auto',
+    live: true,
+    screen: 'status',
+    keywords: 'статус имя в дороге сплю играю работаю',
+    what: 'Одним касанием добавь статус к своему имени в Telegram. Можно поставить таймер — статус снимется сам, и вернётся твоё настоящее имя. Если включён автоответ, он подстроится под статус.',
+    steps: [
+      { text: 'Выбери статус в ряду на главной' },
+      { text: 'Или нажми «Свой» и напиши свой' },
+      { text: 'Нажми ещё раз или подержи, чтобы снять' },
+    ],
+    where: ['app', 'dm'],
   },
   {
     id: 'dmremind',

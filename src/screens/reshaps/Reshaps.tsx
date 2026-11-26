@@ -19,6 +19,7 @@ import type { Feature, ScreenName, Where } from './catalog.ts'
 import { BANNERS, FEATURES, SECTIONS, WHERE_LABEL } from './catalog.ts'
 import { Autoreply, Unanswered } from './premium.tsx'
 import { Policy, Privacy } from './privacy.tsx'
+import { StatusEditor, StatusRow } from './status.tsx'
 import styles from './reshaps.module.css'
 import { CardDetail, Cards, DealDetail, Deals, Notes, ProjectDetail, Projects, Reminders, View } from './screens.tsx'
 import { BrowserMain, Group, Stats } from './ui.tsx'
@@ -139,7 +140,7 @@ export function Reshaps() {
   let screen
   switch (route.name) {
     case 'home':
-      screen = <Home data={data} nav={nav} />
+      screen = <Home data={data} nav={nav} act={act} />
       break
     case 'feature':
       screen = <FeatureDetail data={data} nav={nav} id={route.id} />
@@ -186,6 +187,9 @@ export function Reshaps() {
       break
     case 'policy':
       screen = <Policy />
+      break
+    case 'status':
+      screen = <StatusEditor {...props} />
       break
     case 'unanswered':
       screen = (
@@ -282,7 +286,7 @@ function Banners({ nav }: { nav: Nav }) {
   )
 }
 
-function Home({ data, nav }: { data: AppState; nav: Nav }) {
+function Home({ data, nav, act }: { data: AppState; nav: Nav; act: Act }) {
   const [query, setQuery] = useState('')
   useMainButton({ text: '', visible: false, onClick: () => {} })
   const q = query.trim().toLowerCase()
@@ -321,6 +325,7 @@ function Home({ data, nav }: { data: AppState; nav: Nav }) {
       ) : (
         <>
           <Banners nav={nav} />
+          <StatusRow data={data} act={act} nav={nav} />
           {SECTIONS.map((s) => (
             <Group key={s.id} title={s.title}>
               {FEATURES.filter((f) => f.section === s.id).map((f) => (

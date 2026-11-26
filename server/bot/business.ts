@@ -22,6 +22,7 @@ import type { Deal, Order, Owner, Project } from '../db.ts'
 import { db, getOwner, newId, save } from '../db.ts'
 import { extractDeadline, formatWhen, parseOrder, parseProject, parseReminderCommand } from '../parse.ts'
 import { esc, tgSafe } from '../tg.ts'
+import { clearStatus } from './status.ts'
 import {
   HOUR,
   MIN,
@@ -56,7 +57,9 @@ function applyConnection(bc: any): Owner {
     canDeleteAll: Boolean(r.can_delete_all_messages),
     canRead: Boolean(r.can_read_messages),
     canDeleteSent: Boolean(r.can_delete_sent_messages || r.can_delete_all_messages),
+    canEditName: Boolean(r.can_edit_name),
   }
+  if (!owner.status) owner.realName = { first: bc.user.first_name ?? '', last: bc.user.last_name ?? '' }
   db.connections[bc.id] = owner.id
   save()
   return owner
@@ -64,6 +67,7 @@ function applyConnection(bc: any): Owner {
 
 export async function onConnection(bc: any) {
   const owner = applyConnection(bc)
+  if (!owner.connected || (!owner.rights.canEditName && owner.status)) await clearStatus(owner)
   if (!owner.connected) {
     await sendOwner(owner, 'Reshaps отключён от личек')
     return

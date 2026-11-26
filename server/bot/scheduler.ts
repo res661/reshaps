@@ -1,5 +1,6 @@
 import { db, save } from '../db.ts'
 import { esc } from '../tg.ts'
+import { expireStatuses } from './status.ts'
 import { fireReminder, nudge, pendingThreads, remindDeal, sendOwner, unansweredThreshold } from './core.ts'
 
 let busy = false
@@ -8,6 +9,7 @@ export async function tick(now = Date.now()) {
   if (busy) return
   busy = true
   try {
+    await expireStatuses(now)
     for (const rem of db.reminders.filter((r) => r.status === 'active' && r.dueAt <= now)) await fireReminder(rem)
     // старые завершённые напоминания не храним вечно
     const before = db.reminders.length

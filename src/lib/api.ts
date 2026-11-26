@@ -17,11 +17,17 @@ export type Settings = {
   }
 }
 
+export type NameStatus = { emoji: string; text: string; until: number | null }
+
 export type AppState = {
   bot: string
   me: { id: number; name: string }
   connected: boolean
-  rights: { canReply: boolean; canDeleteAll: boolean; canRead: boolean }
+  rights: { canReply: boolean; canDeleteAll: boolean; canRead: boolean; canEditName?: boolean }
+  status: NameStatus | null
+  recentStatuses: Array<{ emoji: string; text: string }>
+  nameBase: { first: string; last: string }
+  lastNameMax: number
   settings: Settings
   reminders: Array<{ id: string; contactName: string; contactUsername?: string; text: string; dueAt: number }>
   unanswered: Array<{ contactId: number; name: string; username?: string; since: number; overdue: boolean }>
