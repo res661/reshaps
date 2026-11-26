@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import type { Deal, Order, Owner, Reminder, Thread } from '../db.ts'
+import type { Deal, Order, Owner, Project, Reminder, Thread } from '../db.ts'
 import { db, getOwner, newId, save, stepsOf, threadKey, touchUser } from '../db.ts'
 import { formatWhen } from '../parse.ts'
 import { esc, tg, tgSafe } from '../tg.ts'
@@ -206,7 +206,7 @@ export function inSchedule(owner: Owner, now = new Date()): boolean {
 
 // ---------- Договорились ----------
 
-export const drafts = new Map<string, { kind: 'deal'; deal: Deal } | { kind: 'order'; order: Order }>()
+export const drafts = new Map<string, { kind: 'deal'; deal: Deal } | { kind: 'order'; order: Order } | { kind: 'project'; project: Project }>()
 
 export function dealPartiesStarted(deal: Deal) {
   const a = db.users[String(deal.creator.id)]?.started
@@ -367,6 +367,36 @@ export async function setOrderNote(order: Order, note: string) {
   await notifyWatchers(order)
 }
 
+// ---------- Проект ----------
+
+export function renderProject(p: Project, withButtons = true): { text: string; markup: Markup } {
+  const done = p.items.filter((i) => i.doneBy).length
+  const total = p.items.length
+  const lines = [`🗂 <b>${esc(p.title)}</b>`, `${bar(done, total)}  ${done}/${total} · обновлено ${hhmm(p.updatedAt)}`]
+  p.items.forEach((item, i) => {
+    const who = item.doneBy ? ` — ${esc(item.doneBy.name)}` : item.takenBy ? ` — ${esc(item.takenBy.name)}` : ''
+    const icon = item.doneBy ? '✅' : item.takenBy ? '🔵' : '⚪'
+    lines.push(`${icon} ${i + 1}. ${item.doneBy ? `<s>${esc(item.text)}</s>` : esc(item.text)}${who}`)
+  })
+  const btns: Array<Array<Record<string, unknown>>> = []
+  if (withButtons)
+    p.items.forEach((item, i) => {
+      if (item.doneBy) return
+      btns.push([
+        { text: item.takenBy ? `✋ ${i + 1} · ${short(item.takenBy.name, 12)}` : `✋ Беру ${i + 1}`, callback_data: `p:t:${p.id}:${i}` },
+        { text: `✅ Сделал ${i + 1}`, callback_data: `p:d:${p.id}:${i}` },
+      ])
+    })
+  return { text: lines.join('\n'), markup: rows(...btns, openRow(p.id)) }
+}
+
+export async function editProjectCard(p: Project) {
+  const { text, markup } = renderProject(p)
+  const ids = [p.inlineMessageId, ...(p.shares ?? [])].filter(Boolean) as string[]
+  for (const id of [...new Set(ids)])
+    await tgSafe('editMessageText', { inline_message_id: id, text, parse_mode: 'HTML', reply_markup: markup, link_preview_options: { is_disabled: true } })
+}
+
 // ---------- Напоминания из инлайна ----------
 
 export type InlineReminder = { id: string; text: string; dueAt: number; creatorId: number; creatorName: string; created: boolean }
@@ -383,14 +413,22 @@ export function messageLink(chat: { id: number; username?: string }, messageId: 
   return undefined
 }
 
-export function ensureDraft(id: string, inlineMessageId?: string): Deal | Order | null {
+export function ensureDraft(id: string, inlineMessageId?: string): Deal | Order | Project | null {
   const deal = db.deals[id]
   if (deal) return deal
   const order = db.orders[id]
   if (order) return order
+  const project = db.projects[id]
+  if (project) return project
   const draft = drafts.get(id)
   if (!draft) return null
   drafts.delete(id)
+  if (draft.kind === 'project') {
+    draft.project.inlineMessageId = inlineMessageId ?? draft.project.inlineMessageId
+    db.projects[id] = draft.project
+    save()
+    return draft.project
+  }
   if (draft.kind === 'deal') {
     draft.deal.inlineMessageId = inlineMessageId ?? draft.deal.inlineMessageId
     db.deals[id] = draft.deal

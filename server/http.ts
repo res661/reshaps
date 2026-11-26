@@ -3,9 +3,9 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { createServer } from 'node:http'
 import { extname, join, normalize, resolve } from 'node:path'
 import type { AutoreplyStatus, Owner } from './db.ts'
-import type { Deal, Order } from './db.ts'
+import type { Deal, Order, Project } from './db.ts'
 import { db, getOwner, newId, save, stepsOf } from './db.ts'
-import { HOUR, MIN, addReminder, editDealCard, moveOrder, pendingThreads, setOrderNote, state } from './bot/core.ts'
+import { HOUR, MIN, addReminder, editDealCard, editProjectCard, moveOrder, pendingThreads, setOrderNote, state } from './bot/core.ts'
 import { extractDeadline, parseWhen } from './parse.ts'
 import { validateInitData } from './validateInitData.ts'
 
@@ -67,6 +67,18 @@ function cardView(o: Order) {
   }
 }
 
+function projectView(p: Project) {
+  return {
+    id: p.id,
+    title: p.title,
+    ownerName: p.ownerName,
+    items: p.items.map((i) => ({ text: i.text, takenBy: i.takenBy?.name ?? null, doneBy: i.doneBy?.name ?? null })),
+    done: p.items.filter((i) => i.doneBy).length,
+    shares: (p.shares ?? []).length + (p.inlineMessageId ? 1 : 0),
+    updatedAt: p.updatedAt,
+  }
+}
+
 function snapshot(owner: Owner) {
   const now = Date.now()
   const unit = owner.settings.testMode ? MIN : HOUR
@@ -107,6 +119,11 @@ function snapshot(owner: Owner) {
       .sort((a, b) => b.updatedAt - a.updatedAt)
       .slice(0, 100)
       .map((o) => cardView(o)),
+    projects: Object.values(db.projects)
+      .filter((p) => p.ownerId === owner.id)
+      .sort((a, b) => b.updatedAt - a.updatedAt)
+      .slice(0, 50)
+      .map(projectView),
     notes: Object.values(db.notes)
       .filter((n) => n.ownerId === owner.id)
       .sort((a, b) => b.createdAt - a.createdAt)
@@ -153,6 +170,8 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string) {
       }
       return send(res, 200, { type: 'card', own: o.ownerId === owner.id, card: cardView(o) })
     }
+    const pr = db.projects[view[1]]
+    if (pr) return send(res, 200, { type: 'project', own: pr.ownerId === owner.id, project: projectView(pr) })
     const d = db.deals[view[1]]
     if (d)
       return send(res, 200, {
@@ -228,6 +247,40 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string) {
     db.orders[order.id] = order
     save()
     return send(res, 200, { ...snapshot(owner), created: order.id })
+  }
+  if (path === '/api/project') {
+    const title = String(body.title ?? '').trim().slice(0, 60)
+    const items = (Array.isArray(body.items) ? body.items : []).map((x) => String(x).trim().slice(0, 80)).filter(Boolean).slice(0, 12)
+    if (!title || !items.length) return send(res, 400, { error: 'project' })
+    const project: Project = {
+      id: newId(),
+      ownerId: owner.id,
+      ownerName: owner.name,
+      title,
+      items: items.map((text) => ({ text })),
+      shares: [],
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    }
+    db.projects[project.id] = project
+    save()
+    return send(res, 200, { ...snapshot(owner), created: project.id })
+  }
+  m = path.match(/^\/api\/project\/(\w+)$/)
+  if (m) {
+    const pr = db.projects[m[1]]
+    if (!pr || pr.ownerId !== owner.id) return send(res, 404, { error: 'not_found' })
+    const idx = Number(body.index)
+    if (body.action === 'add' && String(body.text ?? '').trim() && pr.items.length < 12) pr.items.push({ text: String(body.text).trim().slice(0, 80) })
+    if (body.action === 'remove' && pr.items[idx]) pr.items.splice(idx, 1)
+    if (body.action === 'reset' && pr.items[idx]) pr.items[idx] = { text: pr.items[idx].text }
+    if (body.action === 'delete') delete db.projects[pr.id]
+    else {
+      pr.updatedAt = Date.now()
+      await editProjectCard(pr)
+    }
+    save()
+    return send(res, 200, snapshot(owner))
   }
   if (path === '/api/deal') {
     const raw = String(body.text ?? '').trim().slice(0, 300)

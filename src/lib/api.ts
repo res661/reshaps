@@ -28,6 +28,7 @@ export type AppState = {
   deals: Deal[]
   orders: CardItem[]
   notes: Note[]
+  projects: ProjectItem[]
   created?: string
 }
 
@@ -57,9 +58,20 @@ export type CardItem = {
   updatedAt: number
 }
 
+export type ProjectItem = {
+  id: string
+  title: string
+  ownerName: string
+  items: Array<{ text: string; takenBy: string | null; doneBy: string | null }>
+  done: number
+  shares: number
+  updatedAt: number
+}
+
 export type Note = { id: string; text: string; tag: string; from?: string; createdAt: number }
 
 export type ViewResult =
+  | { type: 'project'; own: boolean; project: ProjectItem }
   | { type: 'card'; own: boolean; card: CardItem }
   | {
       type: 'deal'

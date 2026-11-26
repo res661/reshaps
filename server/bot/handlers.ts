@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import type { Deal, Order, Owner } from '../db.ts'
+import type { Deal, Order, Owner, Project } from '../db.ts'
 import { db, getOwner, newId, save, stepsOf, touchUser } from '../db.ts'
-import { extractDeadline, formatWhen, parseInlineReminder, parseOrder, parseReminderCommand, parseWhen } from '../parse.ts'
+import { extractDeadline, formatWhen, parseInlineReminder, parseOrder, parseProject, parseReminderCommand, parseWhen } from '../parse.ts'
 import { esc, tg, tgSafe } from '../tg.ts'
 import {
   HOUR,
@@ -12,6 +12,8 @@ import {
   describe,
   drafts,
   editDealCard,
+  editProjectCard,
+  renderProject,
   dealControlMarkup,
   ensureDraft,
   setOrderNote,
@@ -411,6 +413,12 @@ async function onMessage(msg: any) {
         })
         return
       }
+      const project = db.projects[id]
+      if (project) {
+        const r = renderProject(project, false)
+        await tg('sendMessage', { chat_id: chat.id, text: r.text, parse_mode: 'HTML', reply_markup: rows(appRow('Открыть в Reshaps', `card=${id}`)) })
+        return
+      }
       if (deal) {
         const r = renderDeal(deal)
         await tg('sendMessage', { chat_id: chat.id, text: r.text, parse_mode: 'HTML', reply_markup: rows(appRow('Открыть в Reshaps', `card=${id}`)) })
@@ -563,17 +571,18 @@ function inlineButton(userId: number, raw: string) {
       ? 'Допиши: дело Забрать посылку до сб'
       : /^договор\S*\s*$/i.test(raw)
         ? 'Допиши: договор 500 грн до пт'
-        : /^напомни\S*\s*$/i.test(raw)
+        : /^проект/i.test(raw) && !/:.+/.test(raw)
+          ? 'Допиши: проект Ремонт: обои; плитка; свет'
+          : /^напомни\S*\s*$/i.test(raw)
           ? 'Допиши: напомни 2ч купить билеты'
           : !raw
-            ? 'Пиши: напомни · договор · заказ · дело'
+            ? 'Пиши: напомни · договор · заказ · дело · проект'
             : 'Открыть Reshaps'
   return { text: hint, start_parameter: 'inline' }
 }
 
-function shareArticle(item: Deal | Order, title: string, description: string) {
-  const isDeal = 'creator' in item
-  const r = isDeal ? renderDeal(item as Deal) : renderOrder(item as Order, 'share')
+function shareArticle(item: Deal | Order | Project, title: string, description: string) {
+  const r = 'creator' in item ? renderDeal(item as Deal) : 'items' in item ? renderProject(item as Project) : renderOrder(item as Order, 'share')
   return {
     type: 'article',
     id: `s_${item.id}_${newId().slice(0, 4)}`,
@@ -589,6 +598,11 @@ function shareResults(userId: number, id: string): any[] {
   if (order && order.ownerId === userId) {
     const steps = stepsOf(order)
     return [shareArticle(order, `📤 ${order.kind === 'task' ? 'Дело' : 'Заказ'}: ${order.title}`, `Лайв-карточка · сейчас «${steps[order.step]}»`)]
+  }
+  const project = db.projects[id]
+  if (project && project.ownerId === userId) {
+    const done = project.items.filter((i) => i.doneBy).length
+    return [shareArticle(project, `📤 Проект: ${project.title}`, `${done}/${project.items.length} · отмечают все участники`)]
   }
   const deal = db.deals[id]
   if (deal && (deal.creator.id === userId || deal.partner?.id === userId))
@@ -611,10 +625,38 @@ async function onInline(q: any) {
   const raw: string = (q.query ?? '').trim()
   let results: any[] = []
   const orderMatch = raw.match(/^(заказ|дело|задача)\s*(.*)$/is)
+  const projectMatch = raw.match(/^проект\s*(.*)$/is)
   const shareMatch = raw.match(/^#(\w{4,12})$/)
   const remindMatch = raw.match(/^(напомни(?:ть)?|remind)(?:\s+(.*))?$/is)
   if (!raw) results = [...liveCardResults(q.from.id), reminderResult(q, Date.now() + 2 * HOUR, 'Вернуться к этому чату', '⏰ Напомнить мне через 2 часа')]
   else if (shareMatch) results = shareResults(q.from.id, shareMatch[1])
+  else if (projectMatch) {
+    const parsed = parseProject(projectMatch[1])
+    if (parsed.title && parsed.items.length) {
+      const project: Project = {
+        id: newId(),
+        ownerId: q.from.id,
+        ownerName: nameOf(q.from),
+        title: parsed.title,
+        items: parsed.items.map((text) => ({ text })),
+        shares: [],
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      }
+      drafts.set(project.id, { kind: 'project', project })
+      const r = renderProject(project)
+      results = [
+        {
+          type: 'article',
+          id: project.id,
+          title: `🗂 Проект: ${parsed.title}`,
+          description: `${parsed.items.length} ${((n) => (n % 10 === 1 && n % 100 !== 11 ? 'пункт' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'пункта' : 'пунктов'))(parsed.items.length)} · каждый жмёт «Беру» и «Сделал»`,
+          input_message_content: { message_text: r.text, parse_mode: 'HTML', link_preview_options: { is_disabled: true } },
+          reply_markup: r.markup,
+        },
+      ]
+    }
+  }
   else if (remindMatch) results = reminderResults(q, remindMatch[2] ?? '', true)
   else if (orderMatch) {
     const isTask = !/^заказ/i.test(orderMatch[1])
@@ -693,7 +735,7 @@ async function onInline(q: any) {
 function onChosen(r: any) {
   const share = String(r.result_id).match(/^s_(\w+)_\w+$/)
   if (share && r.inline_message_id) {
-    const item = db.orders[share[1]] ?? db.deals[share[1]]
+    const item = db.orders[share[1]] ?? db.deals[share[1]] ?? db.projects[share[1]]
     if (item) {
       item.shares = [...new Set([...(item.shares ?? []), r.inline_message_id])].slice(-50)
       save()
@@ -768,6 +810,38 @@ async function onCallback(cq: any) {
       await editDealCard(deal)
       return answer(cq.id, 'Отмечено как выполненное')
     }
+  }
+
+  if (kind === 'p') {
+    const item = ensureDraft(b, cq.inline_message_id)
+    const project = item && 'items' in item ? (item as Project) : null
+    if (!project) return answer(cq.id, 'Карточка устарела', true)
+    if (cq.inline_message_id && !project.inlineMessageId && !(project.shares ?? []).includes(cq.inline_message_id))
+      project.shares = [...(project.shares ?? []), cq.inline_message_id]
+    const it = project.items[Number(c)]
+    if (!it) return answer(cq.id)
+    const me = { id: from.id, name: from.first_name ?? nameOf(from) }
+    touchUser(from.id, nameOf(from))
+    let msg = ''
+    if (a === 't') {
+      if (it.doneBy) return answer(cq.id, 'Уже сделано')
+      if (it.takenBy?.id === from.id) {
+        it.takenBy = undefined
+        msg = 'Снял с себя'
+      } else if (it.takenBy) return answer(cq.id, `Уже взял ${it.takenBy.name}`)
+      else {
+        it.takenBy = me
+        msg = `Ты берёшь: ${short(it.text, 40)}`
+      }
+    } else if (a === 'd') {
+      it.doneBy = me
+      if (!it.takenBy) it.takenBy = me
+      msg = 'Отмечено ✅'
+    }
+    project.updatedAt = Date.now()
+    save()
+    await editProjectCard(project)
+    return answer(cq.id, msg)
   }
 
   if (kind === 'o') {

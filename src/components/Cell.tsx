@@ -10,6 +10,8 @@ type CellProps = {
   subtitle?: string
   value?: string
   icon?: ReactNode
+  /** Элемент слева без цветной плитки (галочка, аватар) */
+  leading?: ReactNode
   iconColor?: TileColor
   chevron?: boolean
   disabled?: boolean
@@ -23,6 +25,7 @@ export function Cell({
   subtitle,
   value,
   icon,
+  leading,
   iconColor = 'blue',
   chevron = false,
   disabled = false,
@@ -33,6 +36,7 @@ export function Cell({
   const content = (
     <>
       {icon ? <IconTile color={iconColor}>{icon}</IconTile> : null}
+      {!icon && leading ? <span className={styles.leading}>{leading}</span> : null}
       <span className={styles.text}>
         <span className={styles.title}>{title}</span>
         {subtitle ? <span className={styles.sub}>{subtitle}</span> : null}
@@ -47,7 +51,7 @@ export function Cell({
 
   const shared = {
     className: styles.cell,
-    'data-icon': icon ? 'true' : 'false',
+    'data-icon': icon || leading ? 'true' : 'false',
     'data-error': error ? 'true' : 'false',
     'aria-busy': loading || undefined,
   }

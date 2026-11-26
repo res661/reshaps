@@ -113,3 +113,12 @@
   color: color-mix(in srgb, var(--hint) 70%, transparent);
   margin-right: -4px;
 }
+
+.leading {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tile);
+  height: var(--tile);
+  flex: none;
+}

@@ -209,3 +209,17 @@
 - Не рисовать свою кнопку «назад» со стрелкой внутри Telegram
 - Не класть токен бота в клиент, в репозиторий и в `VITE_`-переменные
 - Не собирать продуктовые сценарии, пока для них нет отдельной задачи. Витрина на `/` — только демонстрация компонентов
+
+## Reshaps: iOS Settings direction (Nov 2026)
+
+The Reshaps mini app follows Apple iOS Settings minimalism.
+
+- **Background** pure black `#000` in dark mode. Light mode maps to Telegram vars (`secondary_bg`, `section_bg`, `section_separator`).
+- **Groups** `#1c1c1e`, radius 26px, 16px side margins, 20px between groups, grey 13px group title above, optional footer below.
+- **Rows** ~60px, 30×30 icon tile with radius 7 and a 19px white glyph, 17px title, grey value + chevron on the right, 0.5px hairline separator that starts after the icon.
+- **Home**: large bold "Reshaps" (34/700), one-line subtitle, search field, swipeable banner carousel with dots, then sections with clean rows only (icon + name + chevron; grey value only for counts, «Скоро» or «Premium»). No stats or descriptions on home.
+- **Detail page** per function: hero tile + title (+ subtle «Скоро» badge), stat cells for live functions, «Что делает», «Как пользоваться» with tappable command chips (they open inline mode), «Где работает» chips, MainButton for the main action.
+- **Working screens**: large title + floating glassy round «+» (no shadow), create forms in a bottom sheet with MainButton as the submit.
+- **Status card**: kind label, bold title, emoji status + step count, segmented progress bar, grey meta line.
+- **Motion**: iOS push/pop slide between screens, haptics on taps, BackButton for navigation, fullscreen with safe areas on mobile.
+- **@ first**: onboarding and help show `@reshapsbot …` as the main entry; slash commands are secondary.

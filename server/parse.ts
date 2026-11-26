@@ -190,3 +190,17 @@ export function parseInlineReminder(input: string, now = Date.now()): { when: nu
   }
   return null
 }
+
+/** «Ремонт: обои; плитка; свет» → название и пункты */
+export function parseProject(input: string): { title: string; items: string[] } {
+  const raw = input.trim()
+  const colon = raw.indexOf(':')
+  const title = (colon >= 0 ? raw.slice(0, colon) : raw.split(/[;\n]/)[0]).trim()
+  const rest = colon >= 0 ? raw.slice(colon + 1) : raw.split(/[;\n]/).slice(1).join(';')
+  const items = rest
+    .split(/[;\n]|,\s(?=\S)/)
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .slice(0, 12)
+  return { title: title.slice(0, 60), items }
+}

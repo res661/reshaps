@@ -83,6 +83,20 @@ export function stepsOf(order: { kind?: 'order' | 'task' }): readonly string[] {
   return order.kind === 'task' ? TASK_STEPS : ORDER_STEPS
 }
 
+export type ProjectItem = { text: string; takenBy?: { id: number; name: string }; doneBy?: { id: number; name: string } }
+
+export type Project = {
+  id: string
+  ownerId: number
+  ownerName: string
+  title: string
+  items: ProjectItem[]
+  inlineMessageId?: string
+  shares?: string[]
+  createdAt: number
+  updatedAt: number
+}
+
 export type Note = { id: string; ownerId: number; text: string; tag: string; from?: string; createdAt: number }
 
 export type Order = {
@@ -117,13 +131,14 @@ type Data = {
   deals: Record<string, Deal>
   orders: Record<string, Order>
   notes: Record<string, Note>
+  projects: Record<string, Project>
   users: Record<string, User>
 }
 
 const FILE = resolve(process.env.DATA_FILE ?? 'data/db.json')
 
 function empty(): Data {
-  return { owners: {}, connections: {}, reminders: [], threads: {}, deals: {}, orders: {}, notes: {}, users: {} }
+  return { owners: {}, connections: {}, reminders: [], threads: {}, deals: {}, orders: {}, notes: {}, projects: {}, users: {} }
 }
 
 function load(): Data {
