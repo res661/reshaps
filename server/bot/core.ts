@@ -123,7 +123,7 @@ export function pendingThreads(owner: Owner): Thread[] {
 export async function nudge(owner: Owner, t: Thread) {
   t.nudged = true
   save()
-  const ago = Math.round((Date.now() - t.lastIncomingAt) / (owner.settings.testMode ? MIN : HOUR))
+  const ago = Math.max(1, Math.round((Date.now() - t.lastIncomingAt) / (owner.settings.testMode ? MIN : HOUR)))
   const unit = owner.settings.testMode ? 'мин' : 'ч'
   await sendOwner(
     owner,

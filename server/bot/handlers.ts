@@ -131,9 +131,10 @@ async function onBusinessMessage(msg: any) {
   const fromOwner = msg.from?.id === owner.id
   const text: string = (msg.text ?? '').trim()
 
+  // Сообщения, отправленные ботом от имени владельца (автоответ, карточки), не считаются ответом
+  if (msg.sender_business_bot || msg.is_from_offline) return
+
   if (fromOwner) {
-    thread.lastOutgoingAt = now
-    save()
     if (/^\/reshaps(@\w+)?$/i.test(text) || text === '.меню') {
       await deleteCommand(owner, msg)
       if (!owner.rights.canReply) {
@@ -178,7 +179,10 @@ async function onBusinessMessage(msg: any) {
         rows([{ text: 'Отменить', callback_data: `r:done:${rem.id}` }]),
         true,
       )
+      return
     }
+    thread.lastOutgoingAt = now
+    save()
     return
   }
 
