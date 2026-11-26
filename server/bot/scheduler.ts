@@ -11,8 +11,14 @@ export async function tick(now = Date.now()) {
     for (const rem of db.reminders.filter((r) => r.status === 'active' && r.dueAt <= now)) await fireReminder(rem)
     // старые завершённые напоминания не храним вечно
     const before = db.reminders.length
-    db.reminders = db.reminders.filter((r) => r.status === 'active' || now - r.dueAt < 7 * 24 * 3600_000)
-    if (db.reminders.length !== before) save()
+    // приватность: завершённые напоминания (с цитатами) удаляем через сутки
+    db.reminders = db.reminders.filter((r) => r.status === 'active' || now - r.dueAt < 24 * 3600_000)
+    let purged = db.reminders.length !== before
+    for (const [k, f] of Object.entries(db.forwards)) if (now - (f.at ?? 0) > 24 * 3600_000) {
+      delete db.forwards[k]
+      purged = true
+    }
+    if (purged) save()
 
     for (const owner of Object.values(db.owners)) {
       if (!owner.connected || !owner.settings.unansweredEnabled) continue

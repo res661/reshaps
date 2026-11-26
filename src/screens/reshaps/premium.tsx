@@ -101,7 +101,6 @@ export function Unanswered({ data, act, back }: ScreenProps) {
                 icon={<MessageCircle size={20} />}
                 iconColor={u.overdue ? 'red' : 'slate'}
                 title={u.name}
-                subtitle={u.text}
                 value={fmtAgo(u.since)}
                 error={u.overdue}
                 onClick={() => void onTap(u.contactId)}

@@ -56,7 +56,6 @@ export type Thread = {
   name: string
   username?: string
   lastIncomingAt: number
-  lastIncomingText: string
   lastOutgoingAt: number
   nudged: boolean
   muted: boolean
@@ -154,7 +153,10 @@ function empty(): Data {
 function load(): Data {
   if (!existsSync(FILE)) return empty()
   try {
-    return { ...empty(), ...(JSON.parse(readFileSync(FILE, 'utf8')) as Partial<Data>) }
+    const data = { ...empty(), ...(JSON.parse(readFileSync(FILE, 'utf8')) as Partial<Data>) }
+    // Приватность: никакого текста чужих переписок в базе — только время и кто писал последним
+    for (const t of Object.values(data.threads)) delete (t as Record<string, unknown>).lastIncomingText
+    return data
   } catch {
     return empty()
   }

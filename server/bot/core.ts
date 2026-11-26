@@ -81,11 +81,9 @@ export function reminderMarkup(rem: Reminder): Markup {
     [
       { text: '+15м', callback_data: `r:s:${rem.id}:15` },
       { text: '+1ч', callback_data: `r:s:${rem.id}:60` },
-      { text: '+3ч', callback_data: `r:s:${rem.id}:180` },
-      { text: 'Вечер', callback_data: `r:s:${rem.id}:ev` },
       { text: 'Завтра', callback_data: `r:s:${rem.id}:tm` },
+      { text: '✓', callback_data: `r:done:${rem.id}` },
     ],
-    [{ text: '✓ Готово', callback_data: `r:done:${rem.id}` }],
     rem.link ? [{ text: 'Открыть сообщение', url: rem.link }] : openChatRow(rem.contactUsername),
   )
 }
@@ -98,19 +96,21 @@ export async function fireReminder(rem: Reminder) {
   const who = rem.contactId ? mention(rem.contactId, rem.contactName) : esc(rem.contactName)
   const head =
     rem.source === 'business' || rem.source === 'unanswered'
-      ? `Переписка с ${who}`
+      ? `переписка с ${who}`
       : rem.source === 'group'
         ? `${who}${rem.where ? ` · ${esc(rem.where)}` : ''}`
         : rem.source === 'inline'
           ? rem.where
-            ? `Из чата ${esc(rem.where)}`
+            ? esc(rem.where)
             : ''
           : rem.contactName && rem.contactName !== 'Заметка'
-            ? `От ${who}`
+            ? `от ${who}`
             : ''
-  const text = ['⏰ <b>Напоминание</b>', head, `<blockquote>${esc(short(rem.text, 700))}</blockquote>`]
-    .filter(Boolean)
-    .join('\n')
+  const body = short(rem.text, 700)
+  const text =
+    body.length <= 80
+      ? [`⏰ <b>${esc(body)}</b>`, head ? `<i>${head}</i>` : ''].filter(Boolean).join('\n')
+      : [`⏰ <b>Напоминание</b>${head ? ` · <i>${head}</i>` : ''}`, `<blockquote expandable>${esc(body)}</blockquote>`].join('\n')
   await sendOwner(owner, text, reminderMarkup(rem))
 }
 
@@ -148,7 +148,7 @@ export async function nudge(owner: Owner, t: Thread) {
   const unit = owner.settings.testMode ? 'мин' : 'ч'
   await sendOwner(
     owner,
-    `💬 ${mention(t.contactId, t.name)} ждёт ответа уже ${ago} ${unit}\n<blockquote>${esc(short(t.lastIncomingText, 300))}</blockquote>`,
+    `💬 ${mention(t.contactId, t.name)} ждёт ответа · ${ago} ${unit}`,
     rows(
       [
         { text: 'Напомнить через 2 ч', callback_data: `un:r:${t.contactId}` },
@@ -166,7 +166,6 @@ export function getThread(owner: Owner, chat: any): Thread {
     contactId: chat.id,
     name: nameOf(chat),
     lastIncomingAt: 0,
-    lastIncomingText: '',
     lastOutgoingAt: 0,
     nudged: false,
     muted: false,
@@ -188,7 +187,7 @@ export const AUTOREPLY_TEXT: Record<string, string> = {
 export function autoreplyText(owner: Owner) {
   const a = owner.settings.autoreply
   const base = a.status === 'custom' ? a.customText.trim() || AUTOREPLY_TEXT.busy : AUTOREPLY_TEXT[a.status]
-  return `${base}\n\nЕсли срочно — нажмите кнопку ниже\n<i>автоответ · @${state.botUsername}</i>`
+  return `${base}\n\n<i>Если срочно — нажмите «Срочно»</i>`
 }
 
 function minutesOf(hhmm: string): number | null {
@@ -240,18 +239,23 @@ export function dealPartiesStarted(deal: Deal) {
 
 export function renderDeal(deal: Deal): { text: string; markup: Markup } {
   const status = {
-    pending: `${bar(1, 2)}  ⏳ Ждём подтверждения`,
-    agreed: `${bar(2, 2)}  🤝 Договорились`,
-    due: `${bar(2, 2)}  ⏰ Срок наступил`,
-    done: `${bar(2, 2)}  ✔️ Выполнено`,
+    pending: '🟡 <b>Ждём подтверждения</b>',
+    agreed: '🟢 <b>Договорились</b>',
+    due: '🔴 <b>Срок наступил</b>',
+    done: '✔️ <b>Выполнено</b>',
   }[deal.status]
-  const party = (p?: { name: string; confirmed: boolean }) => (p ? `${esc(p.name)} ${p.confirmed ? '✅' : '⏳'}` : '… ⏳')
-  const meta = [deal.deadline ? `до ${formatWhen(deal.deadline)}` : '', party(deal.creator), party(deal.partner)]
-  const lines = [`🤝 <b>${esc(deal.text)}</b>`, status, `<i>${meta.filter(Boolean).join(' · ')}</i>`]
+  const party = (p?: { name: string; confirmed: boolean }) =>
+    p ? `${p.confirmed ? '✅' : '⏳'} ${esc(p.name)}${p.confirmed ? '' : ' — ждём'}` : '⏳ Вторая сторона — ждём'
+  const lines = [
+    `🤝 <b>${esc(deal.text)}</b>`,
+    deal.deadline ? `⏰ до ${formatWhen(deal.deadline)}` : '',
+    `<blockquote>${party(deal.creator)}\n${party(deal.partner)}</blockquote>`,
+    status,
+  ].filter(Boolean)
   let markup: Markup
-  if (deal.status === 'pending') markup = rows([{ text: '✅ Подтверждаю', callback_data: `d:ok:${deal.id}` }], openRow(deal.id))
+  if (deal.status === 'pending') markup = rows([{ text: '✅ Подтверждаю', callback_data: `d:ok:${deal.id}` }, ...openRow(deal.id)])
   else if (deal.status === 'done') markup = rows(openRow(deal.id))
-  else markup = rows([{ text: '✔️ Выполнено', callback_data: `d:done:${deal.id}` }], openRow(deal.id))
+  else markup = rows([{ text: '✔️ Выполнено', callback_data: `d:done:${deal.id}` }, ...openRow(deal.id)])
   return { text: lines.join('\n'), markup }
 }
 
@@ -341,10 +345,12 @@ export function renderOrder(order: Order, mode: CardMode = 'inline'): { text: st
   const isTask = order.kind === 'task'
   const icon = (isTask ? TASK_ICONS : ORDER_ICONS)[order.step] ?? '•'
   const last = order.step === steps.length - 1
-  const lines = [`${isTask ? '✅' : '📦'} <b>${esc(order.title)}</b>`, `${bar(order.step + 1, steps.length)}  ${icon} ${steps[order.step]} · ${order.step + 1}/${steps.length}`]
+  const path = steps.map((st, i) => (i < order.step ? `✓ ${st}` : i === order.step ? `<b>${st}</b>` : st)).join('  ›  ')
+  const lines = [`${isTask ? '📋' : '📦'} <b>${esc(order.title)}</b>`, `${icon} <b>${steps[order.step]}</b> · ${order.step + 1} из ${steps.length}`, `<blockquote>${path}</blockquote>`]
   if (order.note) lines.push(`📝 ${esc(order.note)}`)
-  const meta = [order.price ? esc(order.price) : '', order.deadline ? `до ${formatWhen(order.deadline)}` : '', stamp(order)]
-  lines.push(`<i>${meta.filter(Boolean).join(' · ')}</i>`)
+  const meta = [order.price ? `💰 ${esc(order.price)}` : '', order.deadline ? `⏰ до ${formatWhen(order.deadline)}` : ''].filter(Boolean)
+  if (meta.length) lines.push(meta.join('  ·  '))
+  lines.push(`<i>${esc(order.ownerName)} · ${stamp(order)}</i>`)
   const nav: Array<Record<string, unknown>> = []
   if (order.step > 0) nav.push({ text: '↩', callback_data: `o:b:${order.id}` })
   if (!last) nav.push({ text: `▶️ ${steps[order.step + 1]}`, callback_data: `o:n:${order.id}` })
@@ -355,7 +361,7 @@ export function renderOrder(order: Order, mode: CardMode = 'inline'): { text: st
       { text: '📝 Заметка', callback_data: `o:note:${order.id}` },
       { text: '📤 Отправить в чат', switch_inline_query: `#${order.id}` },
     ])
-  else markup = rows(nav, openRow(order.id))
+  else markup = rows([...nav, ...openRow(order.id)])
   return { text: lines.join('\n'), markup }
 }
 
@@ -380,7 +386,7 @@ async function notifyWatchers(order: Order) {
     if (w === order.ownerId || !db.users[String(w)]?.started) continue
     await tgSafe('sendMessage', {
       chat_id: w,
-      text: `${order.kind === 'task' ? '✅' : '📦'} <b>${esc(order.title)}</b> → ${steps[order.step]}${order.note ? `\n📝 ${esc(order.note)}` : ''}`,
+      text: `${order.kind === 'task' ? '📋' : '📦'} <b>${esc(order.title)}</b> → ${steps[order.step]}${order.note ? `\n📝 ${esc(order.note)}` : ''}`,
       parse_mode: 'HTML',
       disable_notification: order.step < steps.length - 1,
       reply_markup: rows(openRow(order.id)),
@@ -412,23 +418,28 @@ export async function setOrderNote(order: Order, note: string) {
 export function renderProject(p: Project, withButtons = true): { text: string; markup: Markup } {
   const done = p.items.filter((i) => i.doneBy).length
   const total = p.items.length
-  const lines = [`🗂 <b>${esc(p.title)}</b>`, `${bar(done, total)}  ${done === total ? '🏁 Всё готово' : `${done}/${total} готово`}`]
-  p.items.forEach((item) => {
-    const who = item.doneBy ? ` · ${esc(item.doneBy.name)}` : item.takenBy ? ` · ${esc(item.takenBy.name)}` : ''
-    const icon = item.doneBy ? '✅' : item.takenBy ? '🔵' : '⚪'
-    lines.push(`${icon} ${item.doneBy ? `<s>${esc(item.text)}</s>` : esc(item.text)}${who}`)
+  const list = p.items.map((item) => {
+    if (item.doneBy) return `✅ <s>${esc(item.text)}</s> — ${esc(item.doneBy.name)}`
+    if (item.takenBy) return `🙋 ${esc(item.text)} — <b>${esc(item.takenBy.name)}</b>`
+    return `▫️ ${esc(item.text)}`
   })
-  lines.push(`<i>${stamp(p)}</i>`)
+  const lines = [
+    `🗂 <b>${esc(p.title)}</b>`,
+    done === total && total ? '🏁 <b>Всё готово</b>' : `<b>${done} из ${total}</b> готово  ${bar(done, total)}`,
+    `<blockquote${list.length > 8 ? ' expandable' : ''}>${list.join('\n')}</blockquote>`,
+    `<i>${esc(p.ownerName)} · ${stamp(p)}</i>`,
+  ]
   const btns: Array<Array<Record<string, unknown>>> = []
   if (withButtons)
     p.items.forEach((item, i) => {
+      const name = short(item.text, 18)
       if (item.doneBy) {
-        btns.push([{ text: `✅ ${i + 1} · ${short(item.doneBy.name, 14)} — вернуть`, callback_data: `p:u:${p.id}:${i}` }])
+        btns.push([{ text: `↩ Вернуть · ${name}`, callback_data: `p:u:${p.id}:${i}` }])
         return
       }
       btns.push([
-        { text: item.takenBy ? `✋ ${i + 1} · ${short(item.takenBy.name, 12)}` : `✋ Беру ${i + 1}`, callback_data: `p:t:${p.id}:${i}` },
-        { text: `✅ Сделал ${i + 1}`, callback_data: `p:d:${p.id}:${i}` },
+        { text: item.takenBy ? `🙋 ${short(item.takenBy.name, 10)} · ${name}` : `✋ Беру · ${name}`, callback_data: `p:t:${p.id}:${i}` },
+        { text: '✅ Готово', callback_data: `p:d:${p.id}:${i}` },
       ])
     })
   return { text: lines.join('\n'), markup: rows(...btns, openRow(p.id)) }

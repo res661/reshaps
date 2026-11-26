@@ -3,13 +3,13 @@ import type { Deal, Order, Owner, Project } from '../db.ts'
 import { db, getOwner, newId, save, stepsOf, touchUser } from '../db.ts'
 import { extractDeadline, formatWhen, parseInlineReminder, parseNatural, parseOrder, parseProject, parseReminderCommand, parseWhen } from '../parse.ts'
 import { esc, tg, tgSafe } from '../tg.ts'
+import { onBusinessMessage, onConnection } from './business.ts'
 import { onWidgetQuery, refreshWidget, sendDayWidget, widgetAction } from './widget.ts'
 import {
   HOUR,
   MIN,
   addReminder,
   appRow,
-  autoreplyText,
   describe,
   drafts,
   editDealCard,
@@ -20,11 +20,9 @@ import {
   ensureDraft,
   setOrderNote,
 
-  getThread,
   inlineReminders,
   isStarted,
   messageLink,
-  inSchedule,
   mention,
   moveOrder,
   nameOf,
@@ -32,87 +30,10 @@ import {
   renderDeal,
   renderOrder,
   rows,
-  sendOwner,
   short,
   snoozeTarget,
   state,
 } from './core.ts'
-
-// ---------- Подключение ----------
-
-function applyConnection(bc: any): Owner {
-  const owner = getOwner(bc.user.id, nameOf(bc.user), bc.user.username)
-  owner.connectionId = bc.id
-  owner.userChatId = bc.user_chat_id
-  owner.connected = Boolean(bc.is_enabled)
-  const r = bc.rights ?? {}
-  owner.rights = {
-    canReply: Boolean(r.can_reply ?? bc.can_reply),
-    canDeleteAll: Boolean(r.can_delete_all_messages),
-    canRead: Boolean(r.can_read_messages),
-    canDeleteSent: Boolean(r.can_delete_sent_messages || r.can_delete_all_messages),
-  }
-  db.connections[bc.id] = owner.id
-  save()
-  return owner
-}
-
-async function onConnection(bc: any) {
-  const owner = applyConnection(bc)
-  if (!owner.connected) {
-    await sendOwner(owner, 'Reshaps отключён от твоих личек. Подключить снова можно в настройках Telegram → Чат-боты')
-    return
-  }
-  const warn: string[] = []
-  if (!owner.rights.canReply) warn.push('• Нет права «Отвечать на сообщения» — автоответ и карточки заказов не будут работать')
-  if (!owner.rights.canDeleteAll) warn.push('• Нет права «Удалять сообщения» — команды вроде «.2ч» останутся в чате')
-  await sendOwner(
-    owner,
-    [
-      '✅ <b>Reshaps подключён к твоим личкам</b>',
-      '',
-      'Попробуй прямо сейчас: в любой личке ответь на сообщение собеседника <code>.2м</code> — через 2 минуты я напомню о нём здесь',
-      'Меню в любой личке: <code>/reshaps</code>',
-      warn.length ? `\nЧтобы всё работало, включи права:\n${warn.join('\n')}` : '',
-    ].join('\n'),
-    rows(appRow()),
-  )
-}
-
-async function ownerByConnection(connId: string): Promise<Owner | null> {
-  const id = db.connections[connId]
-  if (id) return db.owners[String(id)] ?? null
-  const bc = await tgSafe<any>('getBusinessConnection', { business_connection_id: connId })
-  return bc ? applyConnection(bc) : null
-}
-
-async function deleteCommand(owner: Owner, msg: any) {
-  if (!owner.rights.canDeleteAll) return
-  await tgSafe('deleteBusinessMessages', {
-    business_connection_id: msg.business_connection_id,
-    message_ids: [msg.message_id],
-  })
-}
-
-// ---------- Меню /reshaps ----------
-
-function businessMenu(owner: Owner, chatId: number) {
-  const on = owner.settings.autoreply.enabled
-  return {
-    text: '<b>Reshaps</b> · что сделать?',
-    markup: rows(
-      [
-        { text: '⏰ Напомнить через 2 ч', callback_data: `m:r:${chatId}` },
-        { text: on ? '🌙 Автоответ: выкл' : '🌙 Автоответ: вкл', callback_data: 'm:a' },
-      ],
-      [
-        { text: '🤝 Договорились', switch_inline_query_current_chat: 'договор ' },
-        { text: '📦 Заказ', switch_inline_query_current_chat: 'заказ ' },
-      ],
-      [{ text: '✕ Закрыть', callback_data: 'm:x' }],
-    ),
-  }
-}
 
 function publicMenu() {
   return {
@@ -131,223 +52,10 @@ function publicMenu() {
   }
 }
 
-// ---------- Сообщения в личках владельца ----------
-
-async function onBusinessMessage(msg: any) {
-  if (msg.chat?.type !== 'private') return
-  const owner = await ownerByConnection(msg.business_connection_id)
-  if (!owner) return
-  const now = Date.now()
-  const thread = getThread(owner, msg.chat)
-  const fromOwner = msg.from?.id === owner.id
-  const text: string = (msg.text ?? '').trim()
-
-  // Сообщения, отправленные ботом от имени владельца (автоответ, карточки), не считаются ответом
-  if (msg.sender_business_bot || msg.is_from_offline) return
-
-  if (fromOwner) {
-    if (/^\/reshaps(@\w+)?$/i.test(text) || text === '.меню') {
-      await deleteCommand(owner, msg)
-      if (!owner.rights.canReply) {
-        await sendOwner(owner, 'Чтобы меню появлялось в личке, включи боту право «Отвечать на сообщения»')
-        return
-      }
-      const menu = businessMenu(owner, msg.chat.id)
-      await tgSafe('sendMessage', {
-        business_connection_id: msg.business_connection_id,
-        chat_id: msg.chat.id,
-        text: menu.text,
-        parse_mode: 'HTML',
-        reply_markup: menu.markup,
-      })
-      return
-    }
-    const orderCmd = text.match(/^[./](заказ|дело|задача)\s+(.+)$/is)
-    if (orderCmd) {
-      await deleteCommand(owner, msg)
-      await createBusinessOrder(owner, msg, orderCmd[2], /^заказ/i.test(orderCmd[1]) ? 'order' : 'task')
-      return
-    }
-    const dealCmd = text.match(/^[./](договор(?:ились)?|уговор)\s+(.+)$/is)
-    if (dealCmd) {
-      await deleteCommand(owner, msg)
-      await createBusinessDeal(owner, msg, dealCmd[2])
-      return
-    }
-    const projectCmd = text.match(/^[./]проект\s+(.+)$/is)
-    if (projectCmd) {
-      await deleteCommand(owner, msg)
-      await createBusinessProject(owner, msg, projectCmd[1])
-      return
-    }
-    const due = parseReminderCommand(text, now)
-    if (due) {
-      await deleteCommand(owner, msg)
-      const target = msg.reply_to_message
-      let quoted = target ? describe(target) : thread.lastIncomingText
-      if (!quoted) quoted = 'Без текста'
-      const author = target && target.from?.id === owner.id ? 'Ты: ' : ''
-      const rem = addReminder({
-        ownerId: owner.id,
-        contactId: msg.chat.id,
-        contactName: nameOf(msg.chat),
-        contactUsername: msg.chat.username,
-        text: `${author}${quoted}`,
-        dueAt: due,
-        source: 'business',
-      })
-      await sendOwner(
-        owner,
-        `⏰ Напомню ${formatWhen(due)}\n${mention(rem.contactId, rem.contactName)}: «${esc(short(quoted, 120))}»`,
-        rows([{ text: 'Отменить', callback_data: `r:done:${rem.id}` }], openChatRow(rem.contactUsername)),
-        true,
-      )
-      return
-    }
-    thread.lastOutgoingAt = now
-    save()
-    return
-  }
-
-  if (msg.from?.is_bot) return
-  thread.lastIncomingAt = now
-  thread.lastIncomingText = describe(msg)
-  thread.nudged = false
-  save()
-
-  const a = owner.settings.autoreply
-  if (!a.enabled || !owner.rights.canReply || !owner.connected || !inSchedule(owner)) return
-  const cooldown = a.cooldownHours * (owner.settings.testMode ? MIN : HOUR)
-  const last = owner.autoreplySent[String(msg.chat.id)] ?? 0
-  if (now - last < cooldown) return
-  owner.autoreplySent[String(msg.chat.id)] = now
-  save()
-  await tgSafe('sendMessage', {
-    business_connection_id: msg.business_connection_id,
-    chat_id: msg.chat.id,
-    text: autoreplyText(owner),
-    parse_mode: 'HTML',
-    reply_markup: rows([{ text: '🔴 Срочно', callback_data: `u:${owner.id}` }]),
-  })
-}
-
-/** Отправить карточку в личку от имени владельца и запомнить, где она, для живых правок */
-async function sendBusinessCard(owner: Owner, msg: any, r: { text: string; markup: unknown }) {
-  if (!owner.rights.canReply) {
-    await sendOwner(owner, 'Чтобы карточки появлялись в личке, включи боту право «Отвечать на сообщения» в настройках автоматизации чатов')
-    return null
-  }
-  const sent = await tgSafe<any>('sendMessage', {
-    business_connection_id: msg.business_connection_id,
-    chat_id: msg.chat.id,
-    text: r.text,
-    parse_mode: 'HTML',
-    reply_markup: r.markup,
-    link_preview_options: { is_disabled: true },
-  })
-  return sent ? { connectionId: msg.business_connection_id as string, chatId: msg.chat.id as number, messageId: sent.message_id as number } : null
-}
-
-async function createBusinessDeal(owner: Owner, msg: any, raw: string) {
-  const dl = extractDeadline(raw)
-  const deal: Deal = {
-    id: newId(),
-    text: short(dl.rest || raw, 300),
-    deadline: dl.deadline,
-    deadlineLabel: dl.label,
-    creator: { id: owner.id, name: owner.name, confirmed: true },
-    status: 'pending',
-    createdAt: Date.now(),
-    shares: [],
-  }
-  const where = await sendBusinessCard(owner, msg, renderDeal(deal))
-  if (!where) return
-  deal.business = where
-  db.deals[deal.id] = deal
-  save()
-}
-
-async function createBusinessProject(owner: Owner, msg: any, raw: string) {
-  const parsed = parseProject(raw)
-  if (!parsed.title || !parsed.items.length) {
-    await sendOwner(owner, 'Формат: <code>.проект Ремонт: обои; плитка; свет</code>')
-    return
-  }
-  const project: Project = {
-    id: newId(),
-    ownerId: owner.id,
-    ownerName: owner.name,
-    title: parsed.title,
-    items: parsed.items.map((text) => ({ text })),
-    shares: [],
-    createdAt: Date.now(),
-    updatedAt: Date.now(),
-  }
-  const where = await sendBusinessCard(owner, msg, renderProject(project))
-  if (!where) return
-  project.business = where
-  db.projects[project.id] = project
-  save()
-}
-
-async function createBusinessOrder(owner: Owner, msg: any, raw: string, kind: 'order' | 'task' = 'order') {
-  const parsed = parseOrder(raw)
-  if (!parsed.title) return
-  if (!owner.rights.canReply) {
-    await sendOwner(owner, 'Чтобы отправить карточку заказа в личку, включи боту право «Отвечать на сообщения». Или напиши в чате <code>@' + state.botUsername + ' заказ …</code>')
-    return
-  }
-  const order: Order = {
-    id: newId(),
-    ownerId: owner.id,
-    ownerName: owner.name,
-    title: parsed.title,
-    price: parsed.price,
-    deadline: parsed.deadline,
-    deadlineLabel: parsed.deadlineLabel,
-    step: 0,
-    kind,
-    clientName: nameOf(msg.chat),
-    createdAt: Date.now(),
-    updatedAt: Date.now(),
-  }
-  if (kind === 'task') order.price = undefined
-  const { text, markup } = renderOrder(order)
-  const sent = await tgSafe<any>('sendMessage', {
-    business_connection_id: msg.business_connection_id,
-    chat_id: msg.chat.id,
-    text,
-    parse_mode: 'HTML',
-    reply_markup: markup,
-  })
-  if (!sent) return
-  order.business = { connectionId: msg.business_connection_id, chatId: msg.chat.id, messageId: sent.message_id }
-  db.orders[order.id] = order
-  save()
-}
-
 // ---------- Чат с ботом и группы ----------
 
 function onboardingText() {
-  const u = state.botUsername
-  return [
-    '<b>Reshaps</b> — живые карточки и напоминания прямо в Telegram',
-    '',
-    `В любом чате набери <code>@${u}</code> и пробел — откроется меню:`,
-    `<code>@${u} напомни 2ч купить билеты</code>`,
-    `<code>@${u} договор 500 грн до пт</code>`,
-    `<code>@${u} заказ Логотип до пт 3000 грн</code>`,
-    `<code>@${u} дело Забрать посылку</code>`,
-    '',
-    'Или перешли сюда любое сообщение — выберешь: напомнить, договорились, заказ, дело, сохранить',
-    '',
-    'Заказы и дела — живые: отправил в чат, меняешь статус — у человека обновляется сам',
-    '',
-    '<b>В твоих личках</b> (бесплатно): Настройки → «Автоматизация чатов» → @' + u,
-    'Потом в любой личке: ответь <code>.2ч</code> — напомню, <code>.заказ</code> / <code>.договор</code> / <code>.проект</code> — живая карточка',
-    '',
-    '<i>Ещё: в группах ответ <code>.2ч</code> или /remind, меню /reshaps</i>',
-  ].join('\n')
+  return `<b>Reshaps</b> — напоминания и живые карточки.\nНабери <code>@${state.botUsername}</code> в любом чате или перешли сюда сообщение.`
 }
 
 type Fwd = { text: string; name: string; id: number; username?: string; link?: string; at?: number }
@@ -381,8 +89,12 @@ function quickRow(key: string) {
 
 /** Под любым сообщением: быстрые времена + остальные действия */
 function quickMenu(key: string): ReturnType<typeof rows> {
+  return rows(quickRow(key), [{ text: '⋯ Ещё', callback_data: `fm:x:${key}` }])
+}
+
+/** Остальные действия с сообщением — по кнопке «Ещё» */
+function moreMenu(key: string): ReturnType<typeof rows> {
   return rows(
-    quickRow(key),
     [
       { text: '✏️ Своё время', callback_data: `f:c:${key}` },
       { text: '📌 Сохранить', callback_data: `fm:s:${key}` },
@@ -399,12 +111,12 @@ function quickMenu(key: string): ReturnType<typeof rows> {
 function reminderSetMarkup(remId: string): ReturnType<typeof rows> {
   return rows([
     { text: '↩ Отменить', callback_data: `ru:x:${remId}` },
-    { text: '🕐 Другое время', callback_data: `ru:c:${remId}` },
+    { text: '🕐 Время', callback_data: `ru:c:${remId}` },
   ])
 }
 
 function reminderSetText(due: number, text: string) {
-  return `⏰ Напомню <b>${formatWhen(due)}</b>\n<blockquote>${esc(short(text, 200))}</blockquote>`
+  return `⏰ <b>${formatWhen(due)}</b> · ${esc(short(text, 120))}`
 }
 
 const TAGS: Array<[string, string]> = [
@@ -533,6 +245,11 @@ async function onMessage(msg: any) {
         return
       }
     }
+    if (param.startsWith('urgent_')) {
+      const owner = db.owners[param.slice(7)]
+      await tg('sendMessage', { chat_id: chat.id, text: owner ? `🔴 ${esc(await callUrgent(owner, msg.from))}` : 'Ссылка устарела' })
+      return
+    }
     if (param === 'save') {
       await tg('sendMessage', { chat_id: chat.id, text: '📌 Перешли сюда сообщение и нажми «Сохранить»' })
       return
@@ -649,19 +366,17 @@ async function onMessage(msg: any) {
       text: reminderSetText(rem.dueAt, rem.text),
       parse_mode: 'HTML',
       reply_parameters: { message_id: msg.message_id },
-      reply_markup: rows(
-        [
-          { text: '↩ Отменить', callback_data: `ru:x:${rem.id}` },
-          { text: '🕐 Другое время', callback_data: `ru:c:${rem.id}` },
-        ],
-        [{ text: '⋯ Другое действие', callback_data: `ru:m:${rem.id}:${key}` }],
-      ),
+      reply_markup: rows([
+        { text: '↩ Отменить', callback_data: `ru:x:${rem.id}` },
+        { text: '🕐 Время', callback_data: `ru:c:${rem.id}` },
+        { text: '⋯', callback_data: `ru:m:${rem.id}:${key}` },
+      ]),
     })
     return
   }
   await tg('sendMessage', {
     chat_id: chat.id,
-    text: '⏰ Напомнить через…',
+    text: '⏰ Когда напомнить?',
     reply_parameters: { message_id: msg.message_id },
     reply_markup: quickMenu(key),
   })
@@ -869,13 +584,22 @@ async function onInline(q: any) {
       ]
     }
   }
-  // чистим старые черновики
+  let button = inlineButton(q.from.id, raw)
+  // В личке с человеком напоминание себе не постим в чат: кнопка сверху ставит его тихо, в чате с ботом
+  if (q.chat_type === 'private') {
+    const mine = results.filter((r) => inlineReminders.has(r.id))
+    if (mine.length) {
+      results = results.filter((r) => !inlineReminders.has(r.id))
+      const tpl = inlineReminders.get(mine[0].id)!
+      button = { text: short(`🔒 Напомнить себе ${formatWhen(tpl.dueAt)}`, 60), start_parameter: `rt_${tpl.id}` }
+    }
+  }
   await tgSafe('answerInlineQuery', {
     inline_query_id: q.id,
     results,
     cache_time: 0,
     is_personal: true,
-    button: inlineButton(q.from.id, raw),
+    button,
   })
 }
 
@@ -903,6 +627,14 @@ function onChosen(r: any) {
       dueAt: tpl.dueAt,
       source: 'inline',
     })
+    // повторно присылаем клавиатуру правкой: так кнопка точно появляется у собеседника
+    if (r.inline_message_id)
+      setTimeout(() => {
+        void tgSafe('editMessageReplyMarkup', {
+          inline_message_id: r.inline_message_id,
+          reply_markup: rows([{ text: '🔔 Напомнить и мне', callback_data: `ri:${tpl.id}` }]),
+        })
+      }, 1200)
     return
   }
   if (r.inline_message_id) {
@@ -925,18 +657,27 @@ async function answer(id: string, text = '', alert = false) {
   await tgSafe('answerCallbackQuery', { callback_query_id: id, text, show_alert: alert })
 }
 
-async function closeMenu(owner: Owner, m: any) {
-  if (!m?.business_connection_id) return
-  const ok = owner.rights.canDeleteSent
-    ? await tgSafe('deleteBusinessMessages', { business_connection_id: m.business_connection_id, message_ids: [m.message_id] })
-    : null
-  if (!ok)
-    await tgSafe('editMessageText', {
-      business_connection_id: m.business_connection_id,
-      chat_id: m.chat.id,
-      message_id: m.message_id,
-      text: '✓',
-    })
+/** «Срочно» от собеседника: зовём владельца в чате с ботом (не чаще раза в 10 минут) */
+async function callUrgent(owner: Owner, from: any): Promise<string> {
+  if (from.id === owner.id) return 'Эта кнопка для собеседника'
+  const key = String(from.id)
+  const last = owner.urgentSent[key] ?? 0
+  const gap = owner.settings.testMode ? MIN : 10 * MIN
+  if (Date.now() - last < gap) return 'Уже позвал, подожди немного'
+  owner.urgentSent[key] = Date.now()
+  save()
+  await tgSafe('sendMessage', {
+    chat_id: owner.userChatId ?? owner.id,
+    text: `🔴 <b>Срочно!</b> ${mention(from.id, nameOf(from))} просит ответить`,
+    parse_mode: 'HTML',
+    reply_markup: rows(openChatRow(from.username)),
+  })
+  return `Готово, позвал ${owner.name}. Скоро ответит`
+}
+
+async function closeMenu(_owner: Owner, m: any, text = '✓') {
+  if (!m?.chat) return
+  await tgSafe('editMessageText', { chat_id: m.chat.id, message_id: m.message_id, text, parse_mode: 'HTML' })
 }
 
 async function onCallback(cq: any) {
@@ -1050,36 +791,22 @@ async function onCallback(cq: any) {
   if (kind === 'u') {
     const owner = db.owners[a]
     if (!owner) return answer(cq.id)
-    if (from.id === owner.id) return answer(cq.id, 'Эта кнопка для собеседника')
-    const key = String(from.id)
-    const last = owner.urgentSent[key] ?? 0
-    const gap = owner.settings.testMode ? MIN : 10 * MIN
-    if (Date.now() - last < gap) return answer(cq.id, 'Уже позвал, подожди немного')
-    owner.urgentSent[key] = Date.now()
-    save()
-    const t = db.threads[`${owner.id}:${from.id}`]
-    await tgSafe('sendMessage', {
-      chat_id: owner.userChatId ?? owner.id,
-      text: `🔴 <b>Срочно!</b> ${mention(from.id, nameOf(from))} просит ответить${t?.lastIncomingText ? `\n<blockquote>${esc(short(t.lastIncomingText, 300))}</blockquote>` : ''}`,
-      parse_mode: 'HTML',
-      reply_markup: rows(openChatRow(from.username)),
-    })
-    return answer(cq.id, 'Готово, я позвал. Скоро ответит', true)
+    return answer(cq.id, await callUrgent(owner, from), true)
   }
 
   if (kind === 'm') {
     const m = cq.message
-    const ownerId = m?.business_connection_id ? db.connections[m.business_connection_id] : undefined
-    const owner = ownerId ? db.owners[String(ownerId)] : undefined
-    if (!owner || from.id !== owner.id) return answer(cq.id, 'Это меню владельца чата')
+    const owner = db.owners[String(from.id)]
+    if (!owner) return answer(cq.id)
     if (a === 'x') {
       await closeMenu(owner, m)
       return answer(cq.id)
     }
     if (a === 'a') {
       owner.settings.autoreply.enabled = !owner.settings.autoreply.enabled
+      owner.autoreplySent = {}
       save()
-      await closeMenu(owner, m)
+      await closeMenu(owner, m, owner.settings.autoreply.enabled ? '🌙 Автоответ включён' : 'Автоответ выключен')
       return answer(cq.id, owner.settings.autoreply.enabled ? '🌙 Автоответ включён' : 'Автоответ выключен')
     }
     if (a === 'r') {
@@ -1090,12 +817,12 @@ async function onCallback(cq: any) {
         contactId: chatId,
         contactName: t?.name ?? m.chat?.first_name ?? 'Собеседник',
         contactUsername: t?.username ?? m.chat?.username,
-        text: t?.lastIncomingText || 'Вернуться к переписке',
+        text: 'Вернуться к переписке',
         dueAt: Date.now() + 2 * HOUR,
         source: 'business',
       })
       void rem
-      await closeMenu(owner, m)
+      await closeMenu(owner, m, '⏰ Напомню через 2 часа')
       return answer(cq.id, '⏰ Напомню через 2 часа')
     }
   }
@@ -1139,7 +866,7 @@ async function onCallback(cq: any) {
       save()
       const key = data.split(':')[3]
       if (!forwards.get(`${cq.message.chat.id}:${key}`)) return answer(cq.id, 'Перешли сообщение ещё раз', true)
-      await edit('Что сделать с сообщением?', quickMenu(key))
+      await edit('Что сделать с сообщением?', moreMenu(key))
       return answer(cq.id, 'Напоминание снято')
     }
     return answer(cq.id)
@@ -1179,7 +906,7 @@ async function onCallback(cq: any) {
         contactId: t.contactId,
         contactName: t.name,
         contactUsername: t.username,
-        text: t.lastIncomingText,
+        text: `Ответить: ${t.name}`,
         dueAt: Date.now() + 2 * HOUR,
         source: 'unanswered',
       })
@@ -1216,6 +943,10 @@ async function onCallback(cq: any) {
     const edit = (text: string, markup: ReturnType<typeof rows>) =>
       tgSafe('editMessageText', { chat_id: chatId, message_id: cq.message.message_id, text, parse_mode: 'HTML', reply_markup: markup, link_preview_options: { is_disabled: true } })
     const now = Date.now()
+    if (kind === 'fm' && a === 'x') {
+      await edit('Что сделать с сообщением?', moreMenu(b))
+      return answer(cq.id)
+    }
     if (kind === 'fs') {
       const tag = a === 'none' ? '' : a
       const note = { id: newId(), ownerId: from.id, text: f.text, tag, from: f.name !== 'Заметка' ? f.name : undefined, createdAt: now }

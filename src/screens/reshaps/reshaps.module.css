@@ -635,3 +635,21 @@
 .miniDone {
   color: var(--success);
 }
+
+.raw {
+  margin: 0;
+  padding: 12px var(--space-16) 14px;
+  max-height: 320px;
+  overflow: auto;
+  font-size: 15px;
+  line-height: 1.45;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--text-secondary, var(--hint));
+  white-space: pre-wrap;
+  word-break: break-word;
+  border-top: 0.5px solid var(--line);
+  -webkit-user-select: text;
+  user-select: text;
+}

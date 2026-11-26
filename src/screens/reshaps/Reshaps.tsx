@@ -1,4 +1,4 @@
-import { Bot, MessageSquare, Search, Smartphone, X } from 'lucide-react'
+import { Bot, MessageSquare, Search, ShieldCheck, Smartphone, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Cell } from '../../components/Cell.tsx'
 import { Skeleton } from '../../components/Skeleton.tsx'
@@ -18,6 +18,7 @@ import {
 import type { Feature, ScreenName, Where } from './catalog.ts'
 import { BANNERS, FEATURES, SECTIONS, WHERE_LABEL } from './catalog.ts'
 import { Autoreply, Unanswered } from './premium.tsx'
+import { Policy, Privacy } from './privacy.tsx'
 import styles from './reshaps.module.css'
 import { CardDetail, Cards, DealDetail, Deals, Notes, ProjectDetail, Projects, Reminders, View } from './screens.tsx'
 import { BrowserMain, Group, Stats } from './ui.tsx'
@@ -180,6 +181,12 @@ export function Reshaps() {
         </div>
       )
       break
+    case 'privacy':
+      screen = <Privacy onWiped={() => void load()} onPolicy={() => nav.push({ name: 'policy' })} />
+      break
+    case 'policy':
+      screen = <Policy />
+      break
     case 'unanswered':
       screen = (
         <div className={styles.page}>
@@ -321,6 +328,9 @@ function Home({ data, nav }: { data: AppState; nav: Nav }) {
               ))}
             </Group>
           ))}
+          <Group>
+            <Cell icon={<ShieldCheck />} iconColor="green" title="Что хранит Reshaps" chevron onClick={() => nav.push({ name: 'privacy' })} />
+          </Group>
         </>
       )}
     </div>
@@ -336,7 +346,7 @@ function featureStats(data: AppState, f: Feature): Array<{ value: number | strin
     case 'connect':
       return [
         { value: data.connected ? '✓' : '—', label: data.connected ? 'подключено' : 'не подключено' },
-        { value: [data.rights.canReply, data.rights.canRead, data.rights.canDeleteAll].filter(Boolean).length + '/3', label: 'права' },
+        { value: [data.rights.canReply, data.rights.canDeleteAll].filter(Boolean).length + '/2', label: 'нужных прав' },
       ]
     case 'unanswered':
       return [{ value: data.unanswered.length, label: 'ждут ответа' }]
@@ -436,6 +446,21 @@ function FeatureDetail({ data, nav, id }: { data: AppState; nav: Nav; id: string
           </div>
         ))}
       </Group>
+
+      {f.rights ? (
+        <Group title="Права «Автоматизации чатов»" footer="Остальное можно не включать. Доступ к чатам тоже можно ограничить: исключи любые чаты в настройках.">
+          {f.rights.map((r) => (
+            <Cell
+              key={r.name}
+              title={r.name}
+              subtitle={r.why}
+              value={r.need === 'yes' ? 'Нужно' : r.need === 'opt' ? 'По желанию' : 'Не нужно'}
+            />
+          ))}
+          <Cell title="Что хранит Reshaps" chevron onClick={() => nav.push({ name: 'privacy' })} />
+          <Cell title="Конфиденциальность" chevron onClick={() => nav.push({ name: 'policy' })} />
+        </Group>
+      ) : null}
 
       <section className={styles.group}>
         <h2 className={styles.groupTitle}>Где работает</h2>

@@ -20,7 +20,7 @@ import {
 } from 'lucide-react'
 import type { TileColor } from '../../components/IconTile.tsx'
 
-export type ScreenName = 'reminders' | 'deals' | 'orders' | 'tasks' | 'projects' | 'notes' | 'autoreply' | 'unanswered'
+export type ScreenName = 'reminders' | 'deals' | 'orders' | 'tasks' | 'projects' | 'notes' | 'autoreply' | 'unanswered' | 'privacy' | 'policy'
 export type Where = 'chat' | 'app' | 'bot' | 'dm'
 
 export type Step = { text: string; code?: string }
@@ -40,6 +40,8 @@ export type Feature = {
   steps: Step[]
   where: Where[]
   tryInline?: string
+  /** Права «Автоматизации чатов»: что включить, а что можно оставить выключенным */
+  rights?: Array<{ name: string; need: 'yes' | 'opt' | 'no'; why: string }>
 }
 
 export type SectionId = 'auto' | 'dm' | 'friends' | 'work' | 'channels'
@@ -264,9 +266,17 @@ export const FEATURES: Feature[] = [
     steps: [
       { text: 'Настройки Telegram → «Автоматизация чатов» (бесплатно, без Premium)' },
       { text: 'Выбери @reshapsbot, доступ «Все личные чаты»' },
-      { text: 'Включи права: отвечать и удалять сообщения' },
+      { text: 'Включи только нужные права — список ниже' },
     ],
     where: ['dm'],
+    rights: [
+      { name: 'Отвечать на сообщения', need: 'yes', why: 'Карточки, меню /reshaps и автоответ' },
+      { name: 'Удалять сообщения', need: 'opt', why: 'Чтобы команда «.2ч» исчезала из чата' },
+      { name: 'Отмечать как прочитанные', need: 'no', why: 'Не используется' },
+      { name: 'Профиль: имя, описание, фото, юзернейм', need: 'no', why: 'Не используется' },
+      { name: 'Подарки и звёзды', need: 'no', why: 'Не используется' },
+      { name: 'Истории', need: 'no', why: 'Не используется' },
+    ],
   },
   {
     id: 'dmremind',

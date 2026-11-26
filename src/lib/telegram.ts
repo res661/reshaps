@@ -37,6 +37,7 @@ type TelegramWebApp = {
   close: () => void
   setHeaderColor: (color: string) => void
   setBackgroundColor?: (color: string) => void
+  setBottomBarColor?: (color: string) => void
   platform: string
   colorScheme: TelegramColorScheme
   themeParams: ThemeParams
@@ -242,8 +243,22 @@ function applyTheme(tg: TelegramWebApp | null) {
   syncSafeArea(tg)
   const bg = params.bg_color
   if (bg) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg)
-  safe(() => tg.setHeaderColor('secondary_bg_color'))
-  safe(() => tg.setBackgroundColor?.('bg_color'))
+  syncChrome(tg)
+}
+
+/** Шапка, фон и полоса под MainButton — того же цвета, что и страница (в тёмной теме чёрный) */
+function syncChrome(tg: TelegramWebApp) {
+  // берём реальный цвет фона страницы (в тёмной теме #000), чтобы под кнопками не было серой полосы
+  const rgb = getComputedStyle(document.body).backgroundColor.match(/\d+/g)
+  const color =
+    rgb && rgb.length >= 3 && (rgb.length < 4 || rgb[3] !== '0')
+      ? '#' + rgb.slice(0, 3).map((n) => Number(n).toString(16).padStart(2, '0')).join('')
+      : tg.colorScheme === 'light'
+        ? '#f2f2f7'
+        : '#000000'
+  safe(() => tg.setHeaderColor(color))
+  safe(() => tg.setBackgroundColor?.(color))
+  safe(() => tg.setBottomBarColor?.(color))
 }
 
 export function initTelegram(): () => void {
@@ -251,8 +266,6 @@ export function initTelegram(): () => void {
   if (tg) {
     safe(() => tg.ready())
     safe(() => tg.expand())
-    safe(() => tg.setHeaderColor('secondary_bg_color'))
-    safe(() => tg.setBackgroundColor?.('bg_color'))
     goFullscreen(tg)
   }
   applyTheme(tg)

@@ -1,3 +1,4 @@
+import { myData, wipeMyData } from './privacy.ts'
 import { tg } from './tg.ts'
 import { shareResultFor } from './bot/handlers.ts'
 import { createReadStream, existsSync, statSync } from 'node:fs'
@@ -100,7 +101,6 @@ function snapshot(owner: Owner) {
         contactId: t.contactId,
         name: t.name,
         username: t.username,
-        text: t.lastIncomingText,
         since: t.lastIncomingAt,
         overdue: now - t.lastIncomingAt >= owner.settings.unansweredHours * unit,
       })),
@@ -152,7 +152,7 @@ function applySettings(owner: Owner, body: Record<string, unknown>) {
     if (typeof a.scheduleEnabled === 'boolean') s.autoreply.scheduleEnabled = a.scheduleEnabled
     if (typeof a.from === 'string' && HHMM.test(a.from)) s.autoreply.from = a.from
     if (typeof a.to === 'string' && HHMM.test(a.to)) s.autoreply.to = a.to
-    // новые настройки — заново отвечаем всем
+    // новые настройки — новая «сессия отсутствия»: заново отвечаем всем по одному разу
     owner.autoreplySent = {}
   }
   save()
@@ -162,6 +162,13 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string) {
   const owner = auth(req)
   if (!owner) return send(res, 401, { error: 'unauthorized' })
   if (req.method === 'GET' && path === '/api/state') return send(res, 200, snapshot(owner))
+  if (path === '/api/mydata') {
+    if (req.method === 'GET') return send(res, 200, myData(owner.id))
+    if (req.method === 'DELETE') {
+      wipeMyData(owner.id)
+      return send(res, 200, { ok: true })
+    }
+  }
   const view = path.match(/^\/api\/view\/(\w+)$/)
   if (req.method === 'GET' && view) {
     const o = db.orders[view[1]]
@@ -212,7 +219,7 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string) {
         contactId: t.contactId,
         contactName: t.name,
         contactUsername: t.username,
-        text: t.lastIncomingText,
+        text: `Ответить: ${t.name}`,
         dueAt: Date.now() + 2 * HOUR,
         source: 'unanswered',
       })

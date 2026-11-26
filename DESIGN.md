@@ -223,3 +223,11 @@ The Reshaps mini app follows Apple iOS Settings minimalism.
 - **Status card**: kind label, bold title, emoji status + step count, segmented progress bar, grey meta line.
 - **Motion**: iOS push/pop slide between screens, haptics on taps, BackButton for navigation, fullscreen with safe areas on mobile.
 - **@ first**: onboarding and help show `@reshapsbot …` as the main entry; slash commands are secondary.
+
+## Приватность и личка (t500–t502)
+
+- Все сообщения из личек (`business_message`) обрабатывает только `server/bot/business.ts`. Не-команды отбрасываются сразу; в базе — только метаданные «Неотвеченных» (id, имя, время).
+- Экран «Что хранит Reshaps» (`/api/mydata`, GET — данные пользователя, DELETE — удалить всё) и «Конфиденциальность» — простым языком, без технических деталей.
+- От имени владельца бот шлёт только карточки по его команде и включённый им автоответ. Меню `/reshaps` приходит владельцу в чат с ботом. «Срочно» — url-кнопка `t.me/<bot>?start=urgent_<id>`.
+- В сообщениях от имени аккаунта нельзя: `web_app`, `switch_inline_query*` — `sendAsOwner` их вырезает и проверяет, что Telegram вернул `reply_markup`.
+- Чат с ботом: одна строка + максимум один ряд кнопок.

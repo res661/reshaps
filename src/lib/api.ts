@@ -24,7 +24,7 @@ export type AppState = {
   rights: { canReply: boolean; canDeleteAll: boolean; canRead: boolean }
   settings: Settings
   reminders: Array<{ id: string; contactName: string; contactUsername?: string; text: string; dueAt: number }>
-  unanswered: Array<{ contactId: number; name: string; username?: string; text: string; since: number; overdue: boolean }>
+  unanswered: Array<{ contactId: number; name: string; username?: string; since: number; overdue: boolean }>
   deals: Deal[]
   orders: CardItem[]
   notes: Note[]
@@ -87,9 +87,9 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T = AppState>(path: string, body?: unknown): Promise<T> {
+export async function api<T = AppState>(path: string, body?: unknown, method?: 'GET' | 'POST' | 'DELETE'): Promise<T> {
   const res = await fetch(path, {
-    method: body === undefined ? 'GET' : 'POST',
+    method: method ?? (body === undefined ? 'GET' : 'POST'),
     headers: { 'content-type': 'application/json', authorization: `tma ${getInitData()}` },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
