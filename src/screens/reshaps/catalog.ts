@@ -2,6 +2,9 @@ import type { LucideIcon } from 'lucide-react'
 import {
   Bookmark,
   BellRing,
+  Bot,
+  AlarmClock,
+  LayoutList,
   CalendarClock,
   Cake,
   CircleCheckBig,
@@ -18,7 +21,7 @@ import {
 import type { TileColor } from '../../components/IconTile.tsx'
 
 export type ScreenName = 'reminders' | 'deals' | 'orders' | 'tasks' | 'projects' | 'notes' | 'autoreply' | 'unanswered'
-export type Where = 'chat' | 'app' | 'bot'
+export type Where = 'chat' | 'app' | 'bot' | 'dm'
 
 export type Step = { text: string; code?: string }
 
@@ -39,20 +42,21 @@ export type Feature = {
   tryInline?: string
 }
 
-export type SectionId = 'dm' | 'friends' | 'work' | 'channels' | 'premium'
+export type SectionId = 'auto' | 'dm' | 'friends' | 'work' | 'channels'
 
 export const SECTIONS: Array<{ id: SectionId; title: string }> = [
-  { id: 'dm', title: 'В личке' },
+  { id: 'auto', title: 'В личках · автоматизация чатов' },
+  { id: 'dm', title: 'Чат с ботом' },
   { id: 'friends', title: 'В чатах с друзьями' },
   { id: 'work', title: 'Для работы и бизнеса' },
   { id: 'channels', title: 'Для авторов каналов' },
-  { id: 'premium', title: 'Premium' },
 ]
 
 export const WHERE_LABEL: Record<Where, string> = {
   chat: 'В чате',
   app: 'В приложении',
   bot: 'Через бота',
+  dm: 'В личках',
 }
 
 export const FEATURES: Feature[] = [
@@ -248,23 +252,59 @@ export const FEATURES: Feature[] = [
     where: ['chat'],
   },
   {
-    id: 'autoreply',
-    title: 'Автоответ',
-    tagline: 'Занят, Сплю, В дороге — с кнопкой «Срочно»',
-    icon: Moon,
-    color: 'indigo',
-    section: 'premium',
-    live: false,
-    premium: true,
-    screen: 'autoreply',
-    keywords: 'автоответ занят сплю',
-    what: 'Бот отвечает за тебя один раз каждому собеседнику. Если человеку срочно, он жмёт кнопку и тебе приходит уведомление.',
+    id: 'connect',
+    title: 'Подключение',
+    tagline: 'Reshaps работает прямо в твоих личках',
+    icon: Bot,
+    color: 'blue',
+    section: 'auto',
+    live: true,
+    keywords: 'подключить автоматизация бизнес чат-бот',
+    what: 'Бот видит твои личные чаты и реагирует только на твои команды с точкой. Собеседникам он сам ничего не пишет.',
     steps: [
-      { text: 'Нужен Telegram Premium' },
-      { text: 'Настройки → Telegram для бизнеса → Чат-боты' },
-      { text: 'Добавь @reshapsbot и выбери статус' },
+      { text: 'Настройки Telegram → «Автоматизация чатов» (бесплатно, без Premium)' },
+      { text: 'Выбери @reshapsbot, доступ «Все личные чаты»' },
+      { text: 'Включи права: отвечать и удалять сообщения' },
     ],
-    where: ['chat', 'app'],
+    where: ['dm'],
+  },
+  {
+    id: 'dmremind',
+    title: 'Напомнить в личке',
+    tagline: 'Ответь на сообщение «.2ч» — бот напомнит',
+    icon: AlarmClock,
+    color: 'orange',
+    section: 'auto',
+    live: true,
+    screen: 'reminders',
+    keywords: 'напомнить личка .2ч точка',
+    what: 'Ответь в любой личке на сообщение командой с точкой. Команда сразу исчезнет из чата, а в назначенное время бот пришлёт тебе цитату и кнопку перейти в чат.',
+    steps: [
+      { text: 'Ответь на сообщение', code: '.2ч' },
+      { text: 'Другие варианты: .30м, .вечером, .завтра 9:00' },
+      { text: 'Напоминание придёт в чат с ботом' },
+    ],
+    where: ['dm', 'bot'],
+  },
+  {
+    id: 'dmcards',
+    title: 'Карточки в личке',
+    tagline: 'Заказ, договор или проект прямо в переписке',
+    icon: LayoutList,
+    color: 'cyan',
+    section: 'auto',
+    live: true,
+    screen: 'orders',
+    keywords: 'заказ договор проект дело личка точка',
+    what: 'Напиши команду в личке — вместо неё появится живая карточка. Статус меняешь ты, карточка обновляется у собеседника сама.',
+    steps: [
+      { text: 'Заказ', code: '.заказ Логотип до пт 3000 грн' },
+      { text: 'Договорённость', code: '.договор Верну 500 грн до пт' },
+      { text: 'Проект', code: '.проект Ремонт: обои; плитка; свет' },
+      { text: 'Дело', code: '.дело Забрать посылку' },
+      { text: 'Меню всех функций', code: '/reshaps' },
+    ],
+    where: ['dm'],
   },
   {
     id: 'unanswered',
@@ -272,19 +312,33 @@ export const FEATURES: Feature[] = [
     tagline: 'Напомню, кому ты забыл ответить',
     icon: MessageCircle,
     color: 'red',
-    section: 'premium',
-    live: false,
-    premium: true,
+    section: 'auto',
+    live: true,
     screen: 'unanswered',
     keywords: 'неотвеченные ответ',
-    what: 'Если на сообщение никто не ответил сутки, бот напомнит тебе в чате с ним.',
-    steps: [{ text: 'Нужен Telegram Premium' }, { text: 'Подключи бота в «Чат-ботах»' }],
+    what: 'Если ты долго не ответил на входящее сообщение, бот тихо напомнит тебе в чате с ботом. Собеседник ничего не увидит.',
+    steps: [{ text: 'Подключи бота в «Автоматизации чатов»' }, { text: 'Выбери, через сколько часов напоминать' }],
     where: ['bot', 'app'],
+  },
+  {
+    id: 'autoreply',
+    title: 'Автоответ',
+    tagline: 'Занят, Сплю, В дороге — с кнопкой «Срочно»',
+    icon: Moon,
+    color: 'indigo',
+    section: 'auto',
+    live: true,
+    screen: 'autoreply',
+    keywords: 'автоответ занят сплю',
+    what: 'Выключен, пока ты его не включишь. Когда включён — отвечает за тебя один раз каждому собеседнику. Если человеку срочно, он жмёт «Срочно», и тебе приходит уведомление.',
+    steps: [{ text: 'Подключи бота в «Автоматизации чатов»' }, { text: 'Открой Автоответ и выбери статус' }, { text: 'Можно по расписанию, например 23:00–08:00' }],
+    where: ['dm', 'app'],
   },
 ]
 
 export const BANNERS: Array<{ id: string; label: string; title: string; feature: string; from: string; to: string; icon: LucideIcon }> = [
-  { id: 'live', label: 'Новое', title: 'Живые карточки', feature: 'orders', from: '#0a84ff', to: '#5e5ce6', icon: Package },
+  { id: 'auto', label: 'Бесплатно', title: 'Reshaps в твоих личках', feature: 'connect', from: '#0a84ff', to: '#5e5ce6', icon: Bot },
+  { id: 'live', label: 'Новое', title: 'Живые карточки', feature: 'orders', from: '#ff9f0a', to: '#ff375f', icon: Package },
   { id: 'deal', label: 'В любом чате', title: '@reshapsbot договор', feature: 'deals', from: '#30d158', to: '#0a9a8c', icon: Handshake },
   { id: 'meetup', label: 'Скоро', title: 'Когда собираемся', feature: 'meetup', from: '#bf5af2', to: '#ff375f', icon: CalendarClock },
 ]

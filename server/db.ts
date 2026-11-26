@@ -76,6 +76,7 @@ export type Deal = {
   remindedAt?: number
   createdAt: number
   shares?: string[]
+  business?: { connectionId: string; chatId: number; messageId: number }
 }
 
 export const ORDER_STEPS = ['Принят', 'В работе', 'Готово', 'Сдано'] as const
@@ -95,6 +96,7 @@ export type Project = {
   items: ProjectItem[]
   inlineMessageId?: string
   shares?: string[]
+  business?: { connectionId: string; chatId: number; messageId: number }
   createdAt: number
   updatedAt: number
 }

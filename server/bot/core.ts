@@ -264,6 +264,16 @@ export function dealControlMarkup(deal: Deal): Markup {
 
 export async function editDealCard(deal: Deal) {
   const { text, markup } = renderDeal(deal)
+  if (deal.business)
+    await tgSafe('editMessageText', {
+      business_connection_id: deal.business.connectionId,
+      chat_id: deal.business.chatId,
+      message_id: deal.business.messageId,
+      text,
+      parse_mode: 'HTML',
+      reply_markup: markup,
+      link_preview_options: { is_disabled: true },
+    })
   const ids = [deal.inlineMessageId, ...(deal.shares ?? [])].filter(Boolean) as string[]
   for (const id of [...new Set(ids)]) {
     await tgSafe('editMessageText', {
@@ -317,8 +327,8 @@ const ORDER_ICONS = ['📥', '🛠', '✅', '🏁']
 const TASK_ICONS = ['🆕', '🛠', '✅']
 
 /** «создано» пока карточку никуда не отправили, потом «обновлено» — так первая правка после отправки всегда меняет текст */
-function stamp(x: { updatedAt: number; inlineMessageId?: string; shares?: string[] }) {
-  const sent = Boolean(x.inlineMessageId || (x.shares ?? []).length)
+function stamp(x: { updatedAt: number; inlineMessageId?: string; shares?: string[]; business?: unknown }) {
+  const sent = Boolean(x.inlineMessageId || x.business || (x.shares ?? []).length)
   return `${sent ? 'обновлено' : 'создано'} ${hhmm(x.updatedAt)}`
 }
 
@@ -426,6 +436,16 @@ export function renderProject(p: Project, withButtons = true): { text: string; m
 
 export async function editProjectCard(p: Project) {
   const { text, markup } = renderProject(p)
+  if (p.business)
+    await tgSafe('editMessageText', {
+      business_connection_id: p.business.connectionId,
+      chat_id: p.business.chatId,
+      message_id: p.business.messageId,
+      text,
+      parse_mode: 'HTML',
+      reply_markup: markup,
+      link_preview_options: { is_disabled: true },
+    })
   const ids = [p.inlineMessageId, ...(p.shares ?? [])].filter(Boolean) as string[]
   for (const id of [...new Set(ids)])
     await tgSafe('editMessageText', { inline_message_id: id, text, parse_mode: 'HTML', reply_markup: markup, link_preview_options: { is_disabled: true } })

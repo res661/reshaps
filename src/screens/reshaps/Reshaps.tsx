@@ -224,7 +224,7 @@ function FeatureRow({ f, data, nav }: { f: Feature; data: AppState; nav: Nav }) 
       icon={<Icon />}
       iconColor={f.color}
       title={f.title}
-      value={f.live ? (n ? String(n) : undefined) : f.premium ? 'Premium' : 'Скоро'}
+      value={f.id === 'connect' ? (data.connected ? 'Подключено' : 'Подключить') : f.live ? (n ? String(n) : undefined) : 'Скоро'}
       chevron
       onClick={() => nav.push({ name: 'feature', id: f.id })}
     />
@@ -329,10 +329,19 @@ function Home({ data, nav }: { data: AppState; nav: Nav }) {
 
 // ---------- Описание функции ----------
 
-const WHERE_ICON: Record<Where, typeof Bot> = { chat: MessageSquare, app: Smartphone, bot: Bot }
+const WHERE_ICON: Record<Where, typeof Bot> = { chat: MessageSquare, app: Smartphone, bot: Bot, dm: MessageSquare }
 
-function featureStats(data: AppState, f: Feature): Array<{ value: number; label: string }> | null {
+function featureStats(data: AppState, f: Feature): Array<{ value: number | string; label: string }> | null {
   switch (f.id) {
+    case 'connect':
+      return [
+        { value: data.connected ? '✓' : '—', label: data.connected ? 'подключено' : 'не подключено' },
+        { value: [data.rights.canReply, data.rights.canRead, data.rights.canDeleteAll].filter(Boolean).length + '/3', label: 'права' },
+      ]
+    case 'unanswered':
+      return [{ value: data.unanswered.length, label: 'ждут ответа' }]
+    case 'autoreply':
+      return [{ value: data.settings.autoreply.enabled ? 'Вкл' : 'Выкл', label: 'автоответ' }]
     case 'reminders':
       return [{ value: data.reminders.length, label: 'активных' }]
     case 'notes':
@@ -373,12 +382,12 @@ function FeatureDetail({ data, nav, id }: { data: AppState; nav: Nav; id: string
   const f = FEATURES.find((x) => x.id === id) ?? FEATURES[0]
   const Icon = f.icon
   const stats = f.live ? featureStats(data, f) : null
-  const canOpen = f.live || (f.premium && data.connected)
+  const canOpen = Boolean(f.live && f.screen)
   const open = () => {
     if (f.screen && canOpen) nav.push({ name: f.screen })
     else if (f.tryInline) switchInline(f.tryInline, `https://t.me/${data.bot}`)
   }
-  useMainButton({ text: f.live ? 'Открыть' : 'Настроить', visible: Boolean(canOpen), onClick: open })
+  useMainButton({ text: f.screen === 'autoreply' || f.screen === 'unanswered' ? 'Настроить' : 'Открыть', visible: canOpen, onClick: open })
   return (
     <div className={styles.page}>
       <div className={styles.hero}>
@@ -387,7 +396,7 @@ function FeatureDetail({ data, nav, id }: { data: AppState; nav: Nav; id: string
         </span>
         <div className={styles.heroTitle}>
           {f.title}
-          {!f.live ? <span className={styles.soon}>{f.premium ? 'Premium' : 'Скоро'}</span> : null}
+          {!f.live ? <span className={styles.soon}>Скоро</span> : null}
         </div>
         <p className={styles.heroText}>{f.tagline}</p>
       </div>
@@ -400,7 +409,7 @@ function FeatureDetail({ data, nav, id }: { data: AppState; nav: Nav; id: string
         </div>
       </Group>
 
-      <Group title="Как пользоваться" footer={f.steps.some((s) => s.code) ? 'Нажми на команду — она появится в поле ввода' : undefined}>
+      <Group title="Как пользоваться" footer={f.steps.some((s) => s.code) ? (f.section === 'auto' ? 'Нажми на команду, чтобы скопировать' : 'Нажми на команду — она появится в поле ввода') : undefined}>
         {f.steps.map((s, i) => (
           <div key={i} className={styles.stepRow}>
             <span className={styles.stepNum}>{i + 1}</span>
@@ -411,6 +420,11 @@ function FeatureDetail({ data, nav, id }: { data: AppState; nav: Nav; id: string
                   type="button"
                   className={styles.code}
                   onClick={() => {
+                    if (/^[./]/.test(s.code!)) {
+                      void navigator.clipboard?.writeText(s.code!)
+                      hapticSuccess()
+                      return
+                    }
                     hapticPress()
                     switchInline(s.code!.replace(/^@\w+\s*/, ''), `https://t.me/${data.bot}`)
                   }}

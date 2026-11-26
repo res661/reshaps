@@ -162,10 +162,22 @@ async function onBusinessMessage(msg: any) {
       })
       return
     }
-    const orderCmd = text.match(/^[./]заказ\s+(.+)$/is)
+    const orderCmd = text.match(/^[./](заказ|дело|задача)\s+(.+)$/is)
     if (orderCmd) {
       await deleteCommand(owner, msg)
-      await createBusinessOrder(owner, msg, orderCmd[1])
+      await createBusinessOrder(owner, msg, orderCmd[2], /^заказ/i.test(orderCmd[1]) ? 'order' : 'task')
+      return
+    }
+    const dealCmd = text.match(/^[./](договор(?:ились)?|уговор)\s+(.+)$/is)
+    if (dealCmd) {
+      await deleteCommand(owner, msg)
+      await createBusinessDeal(owner, msg, dealCmd[2])
+      return
+    }
+    const projectCmd = text.match(/^[./]проект\s+(.+)$/is)
+    if (projectCmd) {
+      await deleteCommand(owner, msg)
+      await createBusinessProject(owner, msg, projectCmd[1])
       return
     }
     const due = parseReminderCommand(text, now)
@@ -187,7 +199,7 @@ async function onBusinessMessage(msg: any) {
       await sendOwner(
         owner,
         `⏰ Напомню ${formatWhen(due)}\n${mention(rem.contactId, rem.contactName)}: «${esc(short(quoted, 120))}»`,
-        rows([{ text: 'Отменить', callback_data: `r:done:${rem.id}` }]),
+        rows([{ text: 'Отменить', callback_data: `r:done:${rem.id}` }], openChatRow(rem.contactUsername)),
         true,
       )
       return
@@ -219,7 +231,66 @@ async function onBusinessMessage(msg: any) {
   })
 }
 
-async function createBusinessOrder(owner: Owner, msg: any, raw: string) {
+/** Отправить карточку в личку от имени владельца и запомнить, где она, для живых правок */
+async function sendBusinessCard(owner: Owner, msg: any, r: { text: string; markup: unknown }) {
+  if (!owner.rights.canReply) {
+    await sendOwner(owner, 'Чтобы карточки появлялись в личке, включи боту право «Отвечать на сообщения» в настройках автоматизации чатов')
+    return null
+  }
+  const sent = await tgSafe<any>('sendMessage', {
+    business_connection_id: msg.business_connection_id,
+    chat_id: msg.chat.id,
+    text: r.text,
+    parse_mode: 'HTML',
+    reply_markup: r.markup,
+    link_preview_options: { is_disabled: true },
+  })
+  return sent ? { connectionId: msg.business_connection_id as string, chatId: msg.chat.id as number, messageId: sent.message_id as number } : null
+}
+
+async function createBusinessDeal(owner: Owner, msg: any, raw: string) {
+  const dl = extractDeadline(raw)
+  const deal: Deal = {
+    id: newId(),
+    text: short(dl.rest || raw, 300),
+    deadline: dl.deadline,
+    deadlineLabel: dl.label,
+    creator: { id: owner.id, name: owner.name, confirmed: true },
+    status: 'pending',
+    createdAt: Date.now(),
+    shares: [],
+  }
+  const where = await sendBusinessCard(owner, msg, renderDeal(deal))
+  if (!where) return
+  deal.business = where
+  db.deals[deal.id] = deal
+  save()
+}
+
+async function createBusinessProject(owner: Owner, msg: any, raw: string) {
+  const parsed = parseProject(raw)
+  if (!parsed.title || !parsed.items.length) {
+    await sendOwner(owner, 'Формат: <code>.проект Ремонт: обои; плитка; свет</code>')
+    return
+  }
+  const project: Project = {
+    id: newId(),
+    ownerId: owner.id,
+    ownerName: owner.name,
+    title: parsed.title,
+    items: parsed.items.map((text) => ({ text })),
+    shares: [],
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  }
+  const where = await sendBusinessCard(owner, msg, renderProject(project))
+  if (!where) return
+  project.business = where
+  db.projects[project.id] = project
+  save()
+}
+
+async function createBusinessOrder(owner: Owner, msg: any, raw: string, kind: 'order' | 'task' = 'order') {
   const parsed = parseOrder(raw)
   if (!parsed.title) return
   if (!owner.rights.canReply) {
@@ -235,10 +306,12 @@ async function createBusinessOrder(owner: Owner, msg: any, raw: string) {
     deadline: parsed.deadline,
     deadlineLabel: parsed.deadlineLabel,
     step: 0,
+    kind,
     clientName: nameOf(msg.chat),
     createdAt: Date.now(),
     updatedAt: Date.now(),
   }
+  if (kind === 'task') order.price = undefined
   const { text, markup } = renderOrder(order)
   const sent = await tgSafe<any>('sendMessage', {
     business_connection_id: msg.business_connection_id,
@@ -269,6 +342,9 @@ function onboardingText() {
     'Или перешли сюда любое сообщение — выберешь: напомнить, договорились, заказ, дело, сохранить',
     '',
     'Заказы и дела — живые: отправил в чат, меняешь статус — у человека обновляется сам',
+    '',
+    '<b>В твоих личках</b> (бесплатно): Настройки → «Автоматизация чатов» → @' + u,
+    'Потом в любой личке: ответь <code>.2ч</code> — напомню, <code>.заказ</code> / <code>.договор</code> / <code>.проект</code> — живая карточка',
     '',
     '<i>Ещё: в группах ответ <code>.2ч</code> или /remind, меню /reshaps</i>',
   ].join('\n')
