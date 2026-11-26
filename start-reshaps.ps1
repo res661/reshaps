@@ -8,10 +8,12 @@ $port = 3100
 
 # 1. Stop old Reshaps processes only.
 Get-CimInstance Win32_Process | Where-Object {
-  ($_.Name -eq "node.exe" -and $_.CommandLine -like "*server/index.ts*") -or
+  ($_.Name -eq "node.exe" -and $_.CommandLine -like "*reshaps-lichka*") -or
   ($_.Name -eq "cmd.exe" -and $_.CommandLine -like "*reshaps-server.log*") -or
   ($_.Name -eq "cloudflared.exe" -and $_.CommandLine -like "*localhost:$port*")
 } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+# Whatever still listens on our port (older Reshaps without the marker).
+Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }
 Start-Sleep 2
 
 if (-not (Test-Path ".env")) { Write-Output ".env not found"; exit 1 }
