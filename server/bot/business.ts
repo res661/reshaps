@@ -65,6 +65,14 @@ function applyConnection(bc: any): Owner {
   return owner
 }
 
+/** При старте перечитываем права подключений: новые права (например «Изменение имени») видны сразу */
+export async function refreshConnections() {
+  for (const id of Object.keys(db.connections)) {
+    const bc = await tgSafe<any>('getBusinessConnection', { business_connection_id: id })
+    if (bc) applyConnection(bc)
+  }
+}
+
 export async function onConnection(bc: any) {
   const owner = applyConnection(bc)
   if (!owner.connected || (!owner.rights.canEditName && owner.status)) await clearStatus(owner)

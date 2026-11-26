@@ -30,7 +30,13 @@ export async function setStatus(owner: Owner, emoji: string, text: string, minut
   text = text.trim().replace(/\s+/g, ' ')
   if (!text && !emoji) return 'empty'
   if (!owner.connected || !owner.connectionId) return 'not_connected'
-  if (!owner.rights.canEditName) return 'no_right'
+  if (!owner.rights.canEditName) {
+    // право могли включить только что — перепроверяем у Telegram
+    const bc = await tgSafe<any>('getBusinessConnection', { business_connection_id: owner.connectionId })
+    if (!bc?.rights?.can_edit_name) return 'no_right'
+    owner.rights.canEditName = true
+    save()
+  }
   let original = owner.status?.original
   if (!original) {
     const names = await currentNames(owner)
