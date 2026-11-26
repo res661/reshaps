@@ -1,7 +1,10 @@
 import {
   BellRing,
+  BookOpen,
+  Crown,
+  Forward,
+  Users,
   Handshake,
-  Link2,
   MessageCircle,
   Moon,
   Package,
@@ -9,8 +12,6 @@ import {
   Send,
   ShieldCheck,
   Timer,
-  Trash2,
-  UserPlus,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Badge } from '../../components/Badge.tsx'
@@ -196,47 +197,27 @@ type ScreenProps = { data: AppState; act: Act; back: () => void; showToast: (m: 
 function Home({ data, open, act }: { data: AppState; open: (s: Screen) => void; act: Act }) {
   const user = getTelegramUser()
   const a = data.settings.autoreply
-  const overdue = data.unanswered.filter((u) => u.overdue).length
   const activeDeals = data.deals.filter((d) => d.status !== 'done').length
   const activeOrders = data.orders.filter((o) => o.step < 3).length
-  const rightsOk = data.rights.canReply && data.rights.canDeleteAll
 
-  useMainButton({ text: '', visible: false, onClick: () => {} })
+  useMainButton({ text: 'Напомнить в чате', onClick: () => switchInline('напомни 2ч ', `https://t.me/${data.bot}`) })
 
   return (
     <div className="screen">
-      <Header title="Личка" hint={`Reshaps · ${user?.first_name ?? data.me.name}`} />
-
-      <List>
-        <Cell
-          icon={<Link2 size={20} />}
-          iconColor={data.connected ? 'green' : 'red'}
-          title={data.connected ? 'Подключён к личкам' : 'Не подключён'}
-          subtitle={
-            data.connected
-              ? rightsOk
-                ? 'Все права на месте'
-                : 'Не хватает прав, нажми'
-              : 'Подключи за минуту, Premium не нужен'
-          }
-          chevron
-          error={!data.connected}
-          onClick={() => open('connect')}
-        />
-      </List>
+      <Header title="Reshaps" hint={`Напоминания и договорённости · ${user?.first_name ?? data.me.name}`} />
 
       <div className={styles.stats}>
-        <div className={styles.stat}>
-          <span className={`${styles.statValue} ${overdue ? styles.statAlert : ''}`}>{data.unanswered.length}</span>
-          <span className={styles.statLabel}>ждут ответа</span>
-        </div>
         <div className={styles.stat}>
           <span className={styles.statValue}>{data.reminders.length}</span>
           <span className={styles.statLabel}>напоминаний</span>
         </div>
         <div className={styles.stat}>
-          <span className={styles.statValue}>{activeDeals + activeOrders}</span>
-          <span className={styles.statLabel}>дел в работе</span>
+          <span className={styles.statValue}>{activeDeals}</span>
+          <span className={styles.statLabel}>договорённостей</span>
+        </div>
+        <div className={styles.stat}>
+          <span className={styles.statValue}>{activeOrders}</span>
+          <span className={styles.statLabel}>заказов</span>
         </div>
       </div>
 
@@ -246,28 +227,10 @@ function Home({ data, open, act }: { data: AppState; open: (s: Screen) => void; 
             icon={<BellRing size={20} />}
             iconColor="orange"
             title="Напомни про это"
-            subtitle="Ответь «.2ч» на сообщение"
+            subtitle="Перешли сообщение боту или @бот напомни"
             value={data.reminders.length ? String(data.reminders.length) : undefined}
             chevron
             onClick={() => open('reminders')}
-          />
-          <Cell
-            icon={<MessageCircle size={20} />}
-            iconColor="red"
-            title="Неотвеченные"
-            subtitle={data.settings.unansweredEnabled ? `Через ${data.settings.unansweredHours} ${data.settings.testMode ? 'мин' : 'ч'} без ответа` : 'Выключено'}
-            value={data.unanswered.length ? String(data.unanswered.length) : undefined}
-            chevron
-            onClick={() => open('unanswered')}
-          />
-          <Cell
-            icon={<Moon size={20} />}
-            iconColor="blue"
-            title="Автоответ"
-            subtitle="Без Premium, с кнопкой «Срочно»"
-            value={a.enabled ? STATUS_LABEL[a.status] : 'Выкл'}
-            chevron
-            onClick={() => open('autoreply')}
           />
           <Cell
             icon={<Handshake size={20} />}
@@ -287,10 +250,11 @@ function Home({ data, open, act }: { data: AppState; open: (s: Screen) => void; 
             chevron
             onClick={() => open('orders')}
           />
+          <Cell icon={<BookOpen size={20} />} iconColor="slate" title="Как пользоваться" chevron onClick={() => open('connect')} />
         </List>
       </Section>
 
-      <Section title="Быстро" footer="В любой личке напиши /reshaps — появится меню. Команды «.2ч» и меню исчезают сами, если у бота есть право удалять">
+      <Section title="Быстро">
         <List>
           <Cell
             icon={<Plus size={20} />}
@@ -301,7 +265,7 @@ function Home({ data, open, act }: { data: AppState; open: (s: Screen) => void; 
           />
           <Cell
             icon={<Send size={20} />}
-            iconColor="slate"
+            iconColor="blue"
             title="Отправить карточку заказа"
             chevron
             onClick={() => switchInline('заказ ', `https://t.me/${data.bot}`)}
@@ -312,6 +276,40 @@ function Home({ data, open, act }: { data: AppState; open: (s: Screen) => void; 
             title="Проверить напоминание"
             subtitle="Придёт в чат с ботом через минуту"
             onClick={() => void act('/api/test-reminder', {}, 'Через минуту придёт напоминание')}
+          />
+        </List>
+      </Section>
+
+      <Section
+        title="Нужен Telegram Premium"
+        footer="Работает через «Telegram для бизнеса → Чат-боты». Telegram пускает туда только с Premium"
+      >
+        <List>
+          <Cell
+            icon={<Moon size={20} />}
+            iconColor="blue"
+            title="Автоответ"
+            subtitle="Занят, Сплю, В дороге с кнопкой «Срочно»"
+            value={a.enabled ? STATUS_LABEL[a.status] : data.connected ? 'Выкл' : undefined}
+            chevron
+            onClick={() => open('autoreply')}
+          />
+          <Cell
+            icon={<MessageCircle size={20} />}
+            iconColor="red"
+            title="Неотвеченные"
+            subtitle="Напомню, кому не ответил"
+            value={data.unanswered.length ? String(data.unanswered.length) : undefined}
+            chevron
+            onClick={() => open('unanswered')}
+          />
+          <Cell
+            icon={<Crown size={20} />}
+            iconColor={data.connected ? 'green' : 'slate'}
+            title={data.connected ? 'Подключён к личкам' : 'Подключить к личкам'}
+            subtitle="«.2ч» и /reshaps прямо в личке"
+            chevron
+            onClick={() => open('connect')}
           />
         </List>
       </Section>
@@ -342,7 +340,7 @@ function Reminders({ data, act, back }: ScreenProps) {
         <EmptyState
           icon={<BellRing size={28} />}
           title="Пока пусто"
-          description="В личке ответь на сообщение «.2ч», «.30м» или «.завтра 10:00». Или перешли сообщение боту"
+          description={`Перешли боту любое сообщение и выбери время. Или в любом чате: @${data.bot} напомни 2ч купить билеты`}
         />
       ) : (
         <List>
@@ -362,9 +360,10 @@ function Reminders({ data, act, back }: ScreenProps) {
       <Section title="Форматы">
         <Card>
           <div className={styles.steps}>
-            <span>.30м · .2ч · .1д — через сколько</span>
-            <span>.18:00 · .завтра 10:00 · .пт — когда</span>
-            <span>.вечером · .утром — около 19:00 и 9:00</span>
+            <span>30м · 2ч · 1д — через сколько</span>
+            <span>18:00 · завтра 10:00 · пт — когда</span>
+            <span>вечером · утром — около 19:00 и 9:00</span>
+            <span>В группе с ботом: ответь на сообщение .2ч или /remind 2ч</span>
           </div>
         </Card>
       </Section>
@@ -614,27 +613,32 @@ function Connect({ data, back }: ScreenProps) {
   const r = data.rights
   return (
     <div className="screen">
-      <Header title="Подключение" hint="Premium не нужен" />
-      <Card>
-        <div className={styles.badges}>
-          <Badge tone={data.connected ? 'success' : 'error'}>{data.connected ? 'Подключён' : 'Не подключён'}</Badge>
-          <Badge tone={r.canReply ? 'success' : 'warning'}>Отвечать {r.canReply ? '✓' : '✗'}</Badge>
-          <Badge tone={r.canDeleteAll ? 'success' : 'warning'}>Удалять {r.canDeleteAll ? '✓' : '✗'}</Badge>
-        </div>
-      </Card>
-      <Section title="Как подключить" footer="Бот видит только личные чаты, которые ты выбрал. Каналы и группы он не читает">
+      <Header title="Как пользоваться" hint="Всё основное работает без Premium" />
+      <Section title="Напоминания">
         <List>
-          <Cell icon={<span>1</span>} iconColor="blue" title="Настройки Telegram" subtitle="Раздел «Telegram для бизнеса»" />
-          <Cell icon={<span>2</span>} iconColor="blue" title="Чат-боты" subtitle={`Введи @${data.bot}`} />
-          <Cell icon={<span>3</span>} iconColor="blue" title="Доступ к чатам" subtitle="«Все личные чаты», можно исключить" />
-          <Cell icon={<span>4</span>} iconColor="green" title="Права" subtitle="«Отвечать» и «Удалять сообщения»" />
+          <Cell icon={<Forward size={20} />} iconColor="orange" title="Перешли сообщение боту" subtitle="Или напиши текст, потом выбери время" />
+          <Cell icon={<Send size={20} />} iconColor="blue" title={`@${data.bot} напомни 2ч …`} subtitle="В любом чате, напоминание придёт тебе" />
+          <Cell icon={<Users size={20} />} iconColor="pink" title="В группе с ботом" subtitle="Ответь на сообщение .2ч или /remind 2ч" />
         </List>
       </Section>
-      <Section title="Проверка со второго аккаунта">
+      <Section title="Карточки в любом чате" footer="Чтобы получать напоминания, один раз нажми /start в чате с ботом">
         <List>
-          <Cell icon={<UserPlus size={20} />} iconColor="pink" title="Напиши себе со второго аккаунта" subtitle="Потом ответь на сообщение «.2м»" />
-          <Cell icon={<Moon size={20} />} iconColor="blue" title="Включи автоответ" subtitle="Второй аккаунт получит ответ и кнопку «Срочно»" />
-          <Cell icon={<Trash2 size={20} />} iconColor="slate" title="Тестовый режим" subtitle="В «Неотвеченных»: минуты вместо часов" />
+          <Cell icon={<Handshake size={20} />} iconColor="green" title={`@${data.bot} договор …`} subtitle="500 грн до пт — оба жмут ✅" />
+          <Cell icon={<Package size={20} />} iconColor="cyan" title={`@${data.bot} заказ …`} subtitle="Логотип до пт 3000 грн" />
+        </List>
+      </Section>
+      <Section title="С Telegram Premium" footer="Бот видит только личные чаты, которые ты выбрал">
+        <Card>
+          <div className={styles.badges}>
+            <Badge tone={data.connected ? 'success' : 'neutral'}>{data.connected ? 'Подключён' : 'Не подключён'}</Badge>
+            {data.connected ? <Badge tone={r.canReply ? 'success' : 'warning'}>Отвечать {r.canReply ? '✓' : '✗'}</Badge> : null}
+            {data.connected ? <Badge tone={r.canDeleteAll ? 'success' : 'warning'}>Удалять {r.canDeleteAll ? '✓' : '✗'}</Badge> : null}
+          </div>
+        </Card>
+        <List>
+          <Cell icon={<span>1</span>} iconColor="slate" title="Настройки → Telegram для бизнеса" subtitle="Раздел «Чат-боты»" />
+          <Cell icon={<span>2</span>} iconColor="slate" title={`Введи @${data.bot}`} subtitle="«Все личные чаты», можно исключить" />
+          <Cell icon={<span>3</span>} iconColor="slate" title="Права" subtitle="«Отвечать» и «Удалять сообщения»" />
         </List>
       </Section>
       <BrowserBack onBack={back} />

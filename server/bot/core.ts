@@ -81,7 +81,7 @@ export function reminderMarkup(rem: Reminder): Markup {
       { text: 'Завтра', callback_data: `r:s:${rem.id}:tm` },
       { text: '✓ Готово', callback_data: `r:done:${rem.id}` },
     ],
-    openChatRow(rem.contactUsername),
+    rem.link ? [{ text: 'Открыть сообщение', url: rem.link }] : openChatRow(rem.contactUsername),
   )
 }
 
@@ -91,15 +91,31 @@ export async function fireReminder(rem: Reminder) {
   save()
   if (!owner) return
   const who = rem.contactId ? mention(rem.contactId, rem.contactName) : esc(rem.contactName)
-  const text = [
-    '⏰ <b>Напоминание</b>',
-    rem.contactId ? `Переписка с ${who}` : who,
-    `<blockquote>${esc(short(rem.text, 700))}</blockquote>`,
-  ].join('\n')
+  const head =
+    rem.source === 'business' || rem.source === 'unanswered'
+      ? `Переписка с ${who}`
+      : rem.source === 'group'
+        ? `${who}${rem.where ? ` · ${esc(rem.where)}` : ''}`
+        : rem.source === 'inline'
+          ? rem.where
+            ? `Из чата ${esc(rem.where)}`
+            : ''
+          : rem.contactName && rem.contactName !== 'Заметка'
+            ? `От ${who}`
+            : ''
+  const text = ['⏰ <b>Напоминание</b>', head, `<blockquote>${esc(short(rem.text, 700))}</blockquote>`]
+    .filter(Boolean)
+    .join('\n')
   await sendOwner(owner, text, reminderMarkup(rem))
 }
 
 export function snoozeTarget(arg: string): number {
+  if (arg === 'ev') {
+    const d = new Date()
+    d.setHours(19, 0, 0, 0)
+    if (d.getTime() <= Date.now() + 5 * MIN) d.setDate(d.getDate() + 1)
+    return d.getTime()
+  }
   if (arg === 'tm') {
     const d = new Date(Date.now() + 24 * HOUR)
     d.setHours(10, 0, 0, 0)
@@ -295,6 +311,22 @@ export async function moveOrder(order: Order, dir: 1 | -1) {
   save()
   await editOrderCard(order)
   return true
+}
+
+// ---------- Напоминания из инлайна ----------
+
+export type InlineReminder = { id: string; text: string; dueAt: number; creatorId: number; creatorName: string; created: boolean }
+export const inlineReminders = new Map<string, InlineReminder>()
+
+export function isStarted(userId: number) {
+  return Boolean(db.users[String(userId)]?.started)
+}
+
+export function messageLink(chat: { id: number; username?: string }, messageId: number): string | undefined {
+  if (chat.username) return `https://t.me/${chat.username}/${messageId}`
+  const id = String(chat.id)
+  if (id.startsWith('-100')) return `https://t.me/c/${id.slice(4)}/${messageId}`
+  return undefined
 }
 
 export function ensureDraft(id: string, inlineMessageId?: string): Deal | Order | null {

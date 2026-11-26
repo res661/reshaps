@@ -165,3 +165,28 @@ export function parseOrder(text: string, now = Date.now()) {
   const title = dl.rest.replace(/^[,.\-–\s]+|[,.\-–\s]+$/g, '').replace(/\s*,\s*,/g, ',')
   return { title, price, deadline: dl.deadline, deadlineLabel: dl.label }
 }
+
+/** «2ч купить билеты», «через 30 мин позвонить», «завтра 10:00 оплатить», «купить хлеб в 18:00» */
+export function parseInlineReminder(input: string, now = Date.now()): { when: number; text: string } | null {
+  const words = input.trim().split(/\s+/).filter(Boolean)
+  if (!words.length) return null
+  const start = words[0].toLowerCase() === 'через' ? 1 : 0
+  for (let len = Math.min(3, words.length - start); len >= 1; len--) {
+    const phrase = words.slice(start, start + len).join(' ').replace(/^\./, '')
+    const when = parseWhen(start ? `через ${phrase}` : phrase, now)
+    if (when !== null && when > now) return { when, text: words.slice(start + len).join(' ') }
+  }
+  // время в конце: «… в 18:00», «… через 2ч», «… завтра»
+  for (let len = Math.min(3, words.length); len >= 1; len--) {
+    let tail = words.slice(words.length - len)
+    let cut = len
+    const prev = words[words.length - len - 1]?.toLowerCase()
+    if (prev === 'через') {
+      tail = ['через', ...tail]
+      cut++
+    } else if (prev === 'в') cut++
+    const when = parseWhen(tail.join(' '), now)
+    if (when !== null && when > now) return { when, text: words.slice(0, words.length - cut).join(' ') }
+  }
+  return null
+}

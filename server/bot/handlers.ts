@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Deal, Order, Owner } from '../db.ts'
 import { db, getOwner, newId, save, touchUser } from '../db.ts'
-import { extractDeadline, formatWhen, parseOrder, parseReminderCommand } from '../parse.ts'
+import { extractDeadline, formatWhen, parseInlineReminder, parseOrder, parseReminderCommand, parseWhen } from '../parse.ts'
 import { esc, tg, tgSafe } from '../tg.ts'
 import {
   HOUR,
@@ -14,6 +14,9 @@ import {
   editDealCard,
   ensureDraft,
   getThread,
+  inlineReminders,
+  isStarted,
+  messageLink,
   inSchedule,
   mention,
   moveOrder,
@@ -108,14 +111,12 @@ function publicMenu() {
   return {
     text: '<b>Reshaps</b> · выбери функцию',
     markup: rows(
+      [{ text: '⏰ Напомнить', switch_inline_query_current_chat: 'напомни 2ч ' }],
       [
         { text: '🤝 Договорились', switch_inline_query_current_chat: 'договор ' },
         { text: '📦 Заказ', switch_inline_query_current_chat: 'заказ ' },
       ],
-      [
-        { text: '⏰ Напомнить', url: `https://t.me/${state.botUsername}?start=remind` },
-        { text: '🌙 Автоответ', url: `https://t.me/${state.botUsername}?start=autoreply` },
-      ],
+      [{ text: 'Открыть Reshaps', url: `https://t.me/${state.botUsername}?start=menu` }],
     ),
   }
 }
@@ -247,49 +248,137 @@ async function createBusinessOrder(owner: Owner, msg: any, raw: string) {
 function onboardingText() {
   const u = state.botUsername
   return [
-    'Привет! Я <b>Reshaps</b> — умная личка 👋',
+    'Привет! Я <b>Reshaps</b> — напоминания и договорённости прямо в Telegram 👋',
     '',
-    '⏰ <b>Напомни про это</b> — в любой личке ответь на сообщение <code>.2ч</code>, <code>.30м</code> или <code>.завтра 10:00</code>. Я напомню здесь, а команда исчезнет из чата',
-    '💬 <b>Неотвеченные</b> — скажу, если кому-то не ответил сутки',
-    '🌙 <b>Автоответ</b> — «Занят», «Сплю», «В дороге» без Premium, с кнопкой «Срочно»',
-    `🤝 <b>Договорились</b> — в любом чате напиши <code>@${u} договор 500 грн до пт</code>, оба жмут ✅`,
+    '⏰ <b>Напомни про это</b>',
+    '• Перешли мне любое сообщение или просто напиши текст — выберешь, когда напомнить',
+    `• В любом чате: <code>@${u} напомни 2ч купить билеты</code>`,
+    '• В группе, где я есть: ответь на сообщение <code>.2ч</code> или <code>/remind 2ч</code>',
+    '',
+    `🤝 <b>Договорились</b> — <code>@${u} договор 500 грн до пт</code>, оба жмут ✅, напомню в срок`,
     `📦 <b>Заказ</b> — <code>@${u} заказ Логотип до пт 3000 грн</code>: клиент видит статус в той же переписке`,
-    '📋 Меню в любой личке или группе: <code>/reshaps</code>',
+    '📋 Меню в любом чате: просто напиши <code>@' + u + '</code> и пробел',
     '',
-    '<b>Как подключить к личкам</b> (Premium не нужен):',
-    '1. Настройки Telegram → <b>Telegram для бизнеса</b> → <b>Чат-боты</b>',
-    `2. Введи <code>@${u}</code> и выбери «Все личные чаты» (можно исключить кого-то)`,
-    '3. Включи права «Отвечать на сообщения» и «Удалять сообщения»',
+    'Время: <code>30м</code>, <code>2ч</code>, <code>18:30</code>, <code>вечером</code>, <code>завтра 10:00</code>, <code>пт</code>',
     '',
-    'Пересланное мне сообщение тоже можно поставить на напоминание',
+    '<i>С Telegram Premium можно подключить меня к личкам (Telegram для бизнеса → Чат-боты): автоответ, неотвеченные и «.2ч» прямо в личке</i>',
   ].join('\n')
 }
 
-const forwards = new Map<string, { text: string; name: string; id: number; username?: string }>()
+const forwards = new Map<string, { text: string; name: string; id: number; username?: string; link?: string }>()
+const awaitingTime = new Map<number, string>()
+
+function pickerMarkup(key: string): ReturnType<typeof rows> {
+  return rows(
+    [
+      { text: '30 мин', callback_data: `f:30:${key}` },
+      { text: '2 часа', callback_data: `f:120:${key}` },
+    ],
+    [
+      { text: 'Вечером', callback_data: `f:ev:${key}` },
+      { text: 'Завтра 10:00', callback_data: `f:tm:${key}` },
+    ],
+    [{ text: '✏️ Своё время', callback_data: `f:c:${key}` }],
+  )
+}
+
+async function confirmReminder(chatId: number, due: number, text: string) {
+  await tg('sendMessage', {
+    chat_id: chatId,
+    text: `⏰ Напомню ${formatWhen(due)}\n<blockquote>${esc(short(text, 200))}</blockquote>`,
+    parse_mode: 'HTML',
+  })
+}
+
+async function onGroupMessage(msg: any) {
+  const text: string = (msg.text ?? '').trim()
+  const chat = msg.chat
+  if (/^\/reshaps(@\w+)?(\s|$)/i.test(text)) {
+    const menu = publicMenu()
+    await tgSafe('sendMessage', { chat_id: chat.id, text: menu.text, parse_mode: 'HTML', reply_markup: menu.markup })
+    await tgSafe('deleteMessage', { chat_id: chat.id, message_id: msg.message_id })
+    return
+  }
+  const cmd = text.match(/^\/(?:remind|r)(?:@\w+)?\s+(.+)$/i)
+  const due = cmd ? parseWhen(cmd[1]) : parseReminderCommand(text)
+  if (!due || !msg.reply_to_message || !msg.from) return
+  const target = msg.reply_to_message
+  const author = target.from ? nameOf(target.from) : chat.title
+  const owner = getOwner(msg.from.id, nameOf(msg.from), msg.from.username)
+  const rem = addReminder({
+    ownerId: owner.id,
+    contactId: target.from?.id ?? 0,
+    contactName: author,
+    contactUsername: target.from?.username,
+    text: describe(target),
+    dueAt: due,
+    source: 'group',
+    link: messageLink(chat, target.message_id),
+    where: chat.title,
+  })
+  const deleted = await tgSafe('deleteMessage', { chat_id: chat.id, message_id: msg.message_id })
+  if (isStarted(owner.id)) {
+    await tgSafe('sendMessage', {
+      chat_id: owner.id,
+      text: `⏰ Напомню ${formatWhen(due)}\n${esc(author)} · ${esc(chat.title ?? '')}: «${esc(short(rem.text, 120))}»`,
+      parse_mode: 'HTML',
+      disable_notification: true,
+      reply_markup: rows([{ text: 'Отменить', callback_data: `r:done:${rem.id}` }]),
+    })
+    if (!deleted)
+      await tgSafe('setMessageReaction', { chat_id: chat.id, message_id: msg.message_id, reaction: [{ type: 'emoji', emoji: '👌' }] })
+  } else {
+    await tgSafe('sendMessage', {
+      chat_id: chat.id,
+      text: `${esc(nameOf(msg.from))}, напомню ${formatWhen(due)} в личке — только сначала включи напоминания 👇`,
+      parse_mode: 'HTML',
+      reply_parameters: deleted ? undefined : { message_id: msg.message_id },
+      reply_markup: rows([{ text: '🔔 Включить напоминания', url: `https://t.me/${state.botUsername}?start=r_${rem.id}` }]),
+    })
+  }
+}
 
 async function onMessage(msg: any) {
   const text: string = msg.text ?? ''
   const chat = msg.chat
-  if (chat.type === 'group' || chat.type === 'supergroup') {
-    if (/^\/reshaps(@\w+)?(\s|$)/i.test(text)) {
-      const menu = publicMenu()
-      await tgSafe('sendMessage', { chat_id: chat.id, text: menu.text, parse_mode: 'HTML', reply_markup: menu.markup })
-      await tgSafe('deleteMessage', { chat_id: chat.id, message_id: msg.message_id })
-    }
-    return
-  }
+  if (chat.type === 'group' || chat.type === 'supergroup') return onGroupMessage(msg)
   if (chat.type !== 'private') return
   touchUser(msg.from.id, nameOf(msg.from), true)
-  const owner = getOwner(msg.from.id, nameOf(msg.from), msg.from.username)
+  getOwner(msg.from.id, nameOf(msg.from), msg.from.username)
 
   const start = text.match(/^\/start(?:\s+(\S+))?/)
   if (start) {
+    awaitingTime.delete(chat.id)
     const param = start[1] ?? ''
     if (param.startsWith('d_')) {
       const deal = db.deals[param.slice(2)]
-      await tg('sendMessage', { chat_id: chat.id, text: '🔔 Напоминания включены. Напомню о договорённости в срок', parse_mode: 'HTML' })
+      await tg('sendMessage', { chat_id: chat.id, text: '🔔 Напоминания включены. Напомню о договорённости в срок' })
       if (deal) await editDealCard(deal)
       return
+    }
+    if (param.startsWith('r_')) {
+      const rem = db.reminders.find((r) => r.id === param.slice(2) && r.ownerId === msg.from.id && r.status === 'active')
+      await tg('sendMessage', {
+        chat_id: chat.id,
+        text: rem ? `🔔 Готово. Напомню ${formatWhen(rem.dueAt)}\n<blockquote>${esc(short(rem.text, 200))}</blockquote>` : '🔔 Напоминания включены',
+        parse_mode: 'HTML',
+      })
+      return
+    }
+    if (param.startsWith('rt_')) {
+      const tpl = inlineReminders.get(param.slice(3))
+      if (tpl) {
+        const rem = addReminder({
+          ownerId: msg.from.id,
+          contactId: 0,
+          contactName: tpl.creatorName,
+          text: tpl.text,
+          dueAt: Math.max(tpl.dueAt, Date.now() + MIN),
+          source: 'inline',
+        })
+        await confirmReminder(chat.id, rem.dueAt, rem.text)
+        return
+      }
     }
     await tg('sendMessage', {
       chat_id: chat.id,
@@ -308,28 +397,53 @@ async function onMessage(msg: any) {
     await tg('sendMessage', { chat_id: chat.id, text: 'Открой Reshaps', reply_markup: rows(appRow()) })
     return
   }
-  // Любое другое сообщение или пересылка — предложить напоминание
+
+  // Ждём «своё время» для предыдущего сообщения
+  const waitingKey = awaitingTime.get(chat.id)
+  if (waitingKey && text && !msg.forward_origin) {
+    const f = forwards.get(waitingKey)
+    const due = parseWhen(text)
+    if (!f) awaitingTime.delete(chat.id)
+    else if (!due || due <= Date.now()) {
+      await tg('sendMessage', {
+        chat_id: chat.id,
+        text: 'Не понял время. Примеры: <code>18:30</code>, <code>45м</code>, <code>3ч</code>, <code>завтра 9:00</code>, <code>пт 12:00</code>',
+        parse_mode: 'HTML',
+      })
+      return
+    } else {
+      awaitingTime.delete(chat.id)
+      forwards.delete(waitingKey)
+      const rem = addReminder({
+        ownerId: msg.from.id,
+        contactId: f.id,
+        contactName: f.name,
+        contactUsername: f.username,
+        text: f.text,
+        dueAt: due,
+        source: 'forward',
+      })
+      await confirmReminder(chat.id, rem.dueAt, rem.text)
+      return
+    }
+  }
+  awaitingTime.delete(chat.id)
+
+  // Пересланное или любое своё сообщение — сразу выбор времени
   const origin = msg.forward_origin
   const fromUser = origin?.sender_user
-  const key = `${chat.id}:${msg.message_id}`
-  forwards.set(key, {
+  const key = String(msg.message_id)
+  forwards.set(`${chat.id}:${key}`, {
     text: describe(msg),
     name: fromUser ? nameOf(fromUser) : origin?.sender_user_name ?? origin?.chat?.title ?? 'Заметка',
     id: fromUser?.id ?? 0,
-    username: fromUser?.username,
+    username: fromUser?.username ?? origin?.chat?.username,
   })
-  void owner
   await tg('sendMessage', {
     chat_id: chat.id,
-    text: 'Напомнить об этом?',
+    text: '⏰ Когда напомнить?',
     reply_parameters: { message_id: msg.message_id },
-    reply_markup: rows(
-      [
-        { text: '30 мин', callback_data: `f:30:${msg.message_id}` },
-        { text: '2 часа', callback_data: `f:120:${msg.message_id}` },
-        { text: 'Завтра 10:00', callback_data: `f:tm:${msg.message_id}` },
-      ],
-    ),
+    reply_markup: pickerMarkup(key),
   })
 }
 
@@ -339,6 +453,14 @@ function menuArticles() {
   const menu = publicMenu()
   const content = { message_text: menu.text, parse_mode: 'HTML' }
   return [
+    {
+      type: 'article',
+      id: 'hint-remind',
+      title: '⏰ Напомнить',
+      description: 'Допиши: напомни 2ч купить билеты',
+      input_message_content: content,
+      reply_markup: menu.markup,
+    },
     {
       type: 'article',
       id: 'menu',
@@ -366,12 +488,50 @@ function menuArticles() {
   ]
 }
 
+function reminderResult(q: any, when: number, text: string, title?: string) {
+  const id = newId()
+  const body = text.trim() || 'Напоминание'
+  inlineReminders.set(id, { id, text: body, dueAt: when, creatorId: q.from.id, creatorName: nameOf(q.from), created: false })
+  const started = isStarted(q.from.id)
+  return {
+    type: 'article',
+    id,
+    title: title ?? `⏰ Напомнить ${formatWhen(when)}`,
+    description: started ? short(body, 80) : '⚠️ Сначала нажми «Включить напоминания» вверху',
+    input_message_content: {
+      message_text: `⏰ <b>Напомню</b> ${esc(nameOf(q.from))} ${formatWhen(when)}\n<blockquote>${esc(short(body, 500))}</blockquote>`,
+      parse_mode: 'HTML',
+    },
+    reply_markup: rows([{ text: '🔔 Мне тоже напомнить', callback_data: `ri:${id}` }]),
+  }
+}
+
+function reminderResults(q: any, body: string, explicit: boolean): any[] {
+  const parsed = parseInlineReminder(body)
+  if (parsed) return [reminderResult(q, parsed.when, parsed.text)]
+  if (!explicit) return []
+  if (!body.trim()) return menuArticles().filter((r) => r.id === 'hint-remind')
+  const now = Date.now()
+  const evening = new Date()
+  evening.setHours(19, 0, 0, 0)
+  if (evening.getTime() <= now + 5 * MIN) evening.setDate(evening.getDate() + 1)
+  const tomorrow = new Date(now + 24 * HOUR)
+  tomorrow.setHours(10, 0, 0, 0)
+  return [
+    reminderResult(q, now + 2 * HOUR, body, '⏰ Через 2 часа'),
+    reminderResult(q, evening.getTime(), body, `⏰ Вечером, ${formatWhen(evening.getTime())}`),
+    reminderResult(q, tomorrow.getTime(), body, '⏰ Завтра в 10:00'),
+  ]
+}
+
 async function onInline(q: any) {
   touchUser(q.from.id, nameOf(q.from))
   const raw: string = (q.query ?? '').trim()
   let results: any[] = []
   const orderMatch = raw.match(/^заказ\s*(.*)$/is)
+  const remindMatch = raw.match(/^(напомни(?:ть)?|remind)(?:\s+(.*))?$/is)
   if (!raw) results = menuArticles()
+  else if (remindMatch) results = reminderResults(q, remindMatch[2] ?? '', true)
   else if (orderMatch) {
     const parsed = parseOrder(orderMatch[1])
     if (!parsed.title) results = menuArticles().filter((r) => r.id === 'hint-order')
@@ -402,6 +562,7 @@ async function onInline(q: any) {
       ]
     }
   } else {
+    const explicitDeal = /^(договор(?:ились)?|уговор)/i.test(raw)
     const body = raw.replace(/^(договор(?:ились)?|уговор)\s*/i, '').trim()
     if (!body) results = menuArticles().filter((r) => r.id === 'hint-deal')
     else {
@@ -418,6 +579,7 @@ async function onInline(q: any) {
       drafts.set(deal.id, { kind: 'deal', deal })
       const { text, markup } = renderDeal(deal)
       results = [
+        ...(explicitDeal ? [] : reminderResults(q, body, false)),
         {
           type: 'article',
           id: deal.id,
@@ -436,11 +598,27 @@ async function onInline(q: any) {
     results,
     cache_time: 0,
     is_personal: true,
-    button: { text: 'Открыть Reshaps', start_parameter: 'inline' },
+    button: isStarted(q.from.id)
+      ? { text: 'Открыть Reshaps', start_parameter: 'inline' }
+      : { text: '🔔 Включить напоминания', start_parameter: 'inline' },
   })
 }
 
 function onChosen(r: any) {
+  const tpl = inlineReminders.get(r.result_id)
+  if (tpl) {
+    if (tpl.created) return
+    tpl.created = true
+    addReminder({
+      ownerId: r.from.id,
+      contactId: 0,
+      contactName: nameOf(r.from),
+      text: tpl.text,
+      dueAt: tpl.dueAt,
+      source: 'inline',
+    })
+    return
+  }
   if (r.inline_message_id) ensureDraft(r.result_id, r.inline_message_id)
 }
 
@@ -603,10 +781,40 @@ async function onCallback(cq: any) {
     }
   }
 
+  if (kind === 'ri') {
+    const tpl = inlineReminders.get(a)
+    if (!tpl) return answer(cq.id, 'Это напоминание устарело', true)
+    if (!isStarted(from.id)) {
+      await tgSafe('answerCallbackQuery', { callback_query_id: cq.id, url: `https://t.me/${state.botUsername}?start=rt_${tpl.id}` })
+      return
+    }
+    if (from.id === tpl.creatorId && tpl.created) return answer(cq.id, 'Уже напомню тебе')
+    if (from.id === tpl.creatorId) tpl.created = true
+    const rem = addReminder({
+      ownerId: from.id,
+      contactId: 0,
+      contactName: tpl.creatorName,
+      text: tpl.text,
+      dueAt: Math.max(tpl.dueAt, Date.now() + MIN),
+      source: 'inline',
+    })
+    return answer(cq.id, `Напомню ${formatWhen(rem.dueAt)}`)
+  }
+
   if (kind === 'f') {
     const key = `${cq.message.chat.id}:${b}`
     const f = forwards.get(key)
     if (!f) return answer(cq.id, 'Перешли сообщение ещё раз', true)
+    if (a === 'c') {
+      awaitingTime.set(cq.message.chat.id, key)
+      await tgSafe('editMessageText', {
+        chat_id: cq.message.chat.id,
+        message_id: cq.message.message_id,
+        text: 'Напиши время: <code>18:30</code>, <code>45м</code>, <code>3ч</code>, <code>завтра 9:00</code>, <code>пт 12:00</code>',
+        parse_mode: 'HTML',
+      })
+      return answer(cq.id)
+    }
     const own = getOwner(from.id, nameOf(from), from.username)
     const rem = addReminder({
       ownerId: own.id,

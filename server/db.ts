@@ -43,7 +43,9 @@ export type Reminder = {
   dueAt: number
   createdAt: number
   status: 'active' | 'sent' | 'done'
-  source: 'business' | 'forward' | 'unanswered'
+  source: 'business' | 'forward' | 'unanswered' | 'inline' | 'group'
+  link?: string
+  where?: string
 }
 
 export type Thread = {

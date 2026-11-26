@@ -37,6 +37,9 @@ async function setup() {
     inline_query_placeholder: 'договор 500 грн до пт',
     inline_feedback_share_denominator: 1,
     can_connect_to_business: true,
+    can_join_groups: true,
+    // «.2ч» ответом в группе: без этого бот видит в группах только команды
+    can_read_all_group_messages: true,
   }).catch((e) => console.warn('[bot] setMySettings', (e as Error).message))
   await tg('setMyCommands', {
     commands: [
