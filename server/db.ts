@@ -31,6 +31,8 @@ export type Owner = {
   settings: Settings
   autoreplySent: Record<string, number>
   urgentSent: Record<string, number>
+  /** Закреплённый «Виджет дня» в чате с ботом */
+  widget?: { chatId: number; messageId: number; mode: 'widget' | 'message'; last?: string; rev?: number }
 }
 
 export type Reminder = {
@@ -134,6 +136,8 @@ type Data = {
   projects: Record<string, Project>
   /** Черновики инлайн-карточек: живут до выбора результата, переживают перезапуск */
   drafts: Record<string, { at: number; kind: string; data: unknown }>
+  /** Сообщения, присланные боту, ждут выбора действия */
+  forwards: Record<string, { text: string; name: string; id: number; username?: string; link?: string; at?: number }>
   /** Подготовленные сообщения для WebApp.shareMessage */
   prepared: Record<string, { itemId: string; userId: number; at: number; expiresAt: number }>
   users: Record<string, User>
@@ -142,7 +146,7 @@ type Data = {
 const FILE = resolve(process.env.DATA_FILE ?? 'data/db.json')
 
 function empty(): Data {
-  return { owners: {}, connections: {}, reminders: [], threads: {}, deals: {}, orders: {}, notes: {}, projects: {}, drafts: {}, prepared: {}, users: {} }
+  return { owners: {}, connections: {}, reminders: [], threads: {}, deals: {}, orders: {}, notes: {}, projects: {}, drafts: {}, prepared: {}, forwards: {}, users: {} }
 }
 
 function load(): Data {
@@ -165,11 +169,18 @@ export function save() {
   }, 300)
 }
 
+const savedListeners: Array<() => void> = []
+/** Подписка на сохранение данных (например, обновить виджет) */
+export function onSaved(fn: () => void) {
+  savedListeners.push(fn)
+}
+
 export function flush() {
   mkdirSync(dirname(FILE), { recursive: true })
   const tmp = `${FILE}.tmp`
   writeFileSync(tmp, JSON.stringify(db, null, 1))
   renameSync(tmp, FILE)
+  for (const fn of savedListeners) fn()
 }
 
 export function newId(): string {

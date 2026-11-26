@@ -79,10 +79,13 @@ export function addReminder(r: Omit<Reminder, 'id' | 'createdAt' | 'status'>): R
 export function reminderMarkup(rem: Reminder): Markup {
   return rows(
     [
-      { text: '+1 час', callback_data: `r:s:${rem.id}:60` },
+      { text: '+15м', callback_data: `r:s:${rem.id}:15` },
+      { text: '+1ч', callback_data: `r:s:${rem.id}:60` },
+      { text: '+3ч', callback_data: `r:s:${rem.id}:180` },
+      { text: 'Вечер', callback_data: `r:s:${rem.id}:ev` },
       { text: 'Завтра', callback_data: `r:s:${rem.id}:tm` },
-      { text: '✓ Готово', callback_data: `r:done:${rem.id}` },
     ],
+    [{ text: '✓ Готово', callback_data: `r:done:${rem.id}` }],
     rem.link ? [{ text: 'Открыть сообщение', url: rem.link }] : openChatRow(rem.contactUsername),
   )
 }
@@ -237,10 +240,10 @@ export function dealPartiesStarted(deal: Deal) {
 
 export function renderDeal(deal: Deal): { text: string; markup: Markup } {
   const status = {
-    pending: `⏳ Ждём подтверждения  ${bar(1, 2)}`,
-    agreed: `🤝 Договорились  ${bar(2, 2)}`,
-    due: `⏰ Срок наступил  ${bar(2, 2)}`,
-    done: `✔️ Выполнено  ${bar(2, 2)}`,
+    pending: `${bar(1, 2)}  ⏳ Ждём подтверждения`,
+    agreed: `${bar(2, 2)}  🤝 Договорились`,
+    due: `${bar(2, 2)}  ⏰ Срок наступил`,
+    done: `${bar(2, 2)}  ✔️ Выполнено`,
   }[deal.status]
   const party = (p?: { name: string; confirmed: boolean }) => (p ? `${esc(p.name)} ${p.confirmed ? '✅' : '⏳'}` : '… ⏳')
   const meta = [deal.deadline ? `до ${formatWhen(deal.deadline)}` : '', party(deal.creator), party(deal.partner)]
@@ -313,6 +316,12 @@ export function openRow(id: string) {
 const ORDER_ICONS = ['📥', '🛠', '✅', '🏁']
 const TASK_ICONS = ['🆕', '🛠', '✅']
 
+/** «создано» пока карточку никуда не отправили, потом «обновлено» — так первая правка после отправки всегда меняет текст */
+function stamp(x: { updatedAt: number; inlineMessageId?: string; shares?: string[] }) {
+  const sent = Boolean(x.inlineMessageId || (x.shares ?? []).length)
+  return `${sent ? 'обновлено' : 'создано'} ${hhmm(x.updatedAt)}`
+}
+
 function bar(done: number, total: number) {
   return `${'▰'.repeat(done)}${'▱'.repeat(Math.max(0, total - done))}`
 }
@@ -322,9 +331,9 @@ export function renderOrder(order: Order, mode: CardMode = 'inline'): { text: st
   const isTask = order.kind === 'task'
   const icon = (isTask ? TASK_ICONS : ORDER_ICONS)[order.step] ?? '•'
   const last = order.step === steps.length - 1
-  const lines = [`${isTask ? '✅' : '📦'} <b>${esc(order.title)}</b>`, `${icon} ${steps[order.step]}  ${bar(order.step + 1, steps.length)}`]
+  const lines = [`${isTask ? '✅' : '📦'} <b>${esc(order.title)}</b>`, `${bar(order.step + 1, steps.length)}  ${icon} ${steps[order.step]} · ${order.step + 1}/${steps.length}`]
   if (order.note) lines.push(`📝 ${esc(order.note)}`)
-  const meta = [order.price ? esc(order.price) : '', order.deadline ? `до ${formatWhen(order.deadline)}` : '', `обновлено ${hhmm(order.updatedAt)}`]
+  const meta = [order.price ? esc(order.price) : '', order.deadline ? `до ${formatWhen(order.deadline)}` : '', stamp(order)]
   lines.push(`<i>${meta.filter(Boolean).join(' · ')}</i>`)
   const nav: Array<Record<string, unknown>> = []
   if (order.step > 0) nav.push({ text: '↩', callback_data: `o:b:${order.id}` })
@@ -393,12 +402,13 @@ export async function setOrderNote(order: Order, note: string) {
 export function renderProject(p: Project, withButtons = true): { text: string; markup: Markup } {
   const done = p.items.filter((i) => i.doneBy).length
   const total = p.items.length
-  const lines = [`🗂 <b>${esc(p.title)}</b>`, `${bar(done, total)}  ${done}/${total} · обновлено ${hhmm(p.updatedAt)}`]
-  p.items.forEach((item, i) => {
-    const who = item.doneBy ? ` — ${esc(item.doneBy.name)}` : item.takenBy ? ` — ${esc(item.takenBy.name)}` : ''
+  const lines = [`🗂 <b>${esc(p.title)}</b>`, `${bar(done, total)}  ${done === total ? '🏁 Всё готово' : `${done}/${total} готово`}`]
+  p.items.forEach((item) => {
+    const who = item.doneBy ? ` · ${esc(item.doneBy.name)}` : item.takenBy ? ` · ${esc(item.takenBy.name)}` : ''
     const icon = item.doneBy ? '✅' : item.takenBy ? '🔵' : '⚪'
-    lines.push(`${icon} ${i + 1}. ${item.doneBy ? `<s>${esc(item.text)}</s>` : esc(item.text)}${who}`)
+    lines.push(`${icon} ${item.doneBy ? `<s>${esc(item.text)}</s>` : esc(item.text)}${who}`)
   })
+  lines.push(`<i>${stamp(p)}</i>`)
   const btns: Array<Array<Record<string, unknown>>> = []
   if (withButtons)
     p.items.forEach((item, i) => {

@@ -204,3 +204,21 @@ export function parseProject(input: string): { title: string; items: string[] } 
     .slice(0, 12)
   return { title: title.slice(0, 60), items }
 }
+
+const TIME_MARKER =
+  /(\d+(?:[.,]\d+)?\s?(?:м|мин|ч|час|д|дн|день|нед)|\d{1,2}[:.]\d{2}|полчаса|час|сегодня|завтра|послезавтра|утр|днем|днём|веч|ноч|через|(?:^|\s)в\s*\d|(?:^|\s)(?:пн|вт|ср|чт|пт|сб|вс)(?:\s|$)|понедел|вторник|сред[уа]|четверг|пятниц|суббот|воскрес)/iu
+
+/** Время прямо в тексте: «купить хлеб через 2ч», «завтра в 9 позвонить». Только явные указания времени */
+export function parseNatural(input: string, now = Date.now()): { when: number; text: string } | null {
+  const clean = input.trim()
+  if (!clean || clean.length > 500) return null
+  const r = parseInlineReminder(clean, now)
+  if (!r || !r.text.trim()) return null
+  const words = clean.split(/\s+/)
+  const restWords = r.text.trim().split(/\s+/)
+  const removed = words.slice(0, words.length - restWords.length).join(' ') || words.slice(restWords.length).join(' ')
+  const phrase = clean.startsWith(r.text.trim()) ? words.slice(restWords.length).join(' ') : removed
+  if (!TIME_MARKER.test(phrase)) return null
+  if (r.when - now > 400 * 24 * 3600_000) return null
+  return { when: r.when, text: r.text.trim() }
+}

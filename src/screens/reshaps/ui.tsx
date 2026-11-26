@@ -114,3 +114,20 @@ export function BrowserMain({ text, onClick, disabled }: { text: string; onClick
     </div>
   )
 }
+
+/** Главная кнопка создания на рабочем экране — заметная, всегда наверху */
+export function NewButton({ children, onClick }: { children: ReactNode; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      className={styles.newBtn}
+      onClick={() => {
+        hapticPress()
+        onClick()
+      }}
+    >
+      <Plus size={20} strokeWidth={2.6} />
+      {children}
+    </button>
+  )
+}

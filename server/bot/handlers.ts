@@ -1,8 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Deal, Order, Owner, Project } from '../db.ts'
 import { db, getOwner, newId, save, stepsOf, touchUser } from '../db.ts'
-import { extractDeadline, formatWhen, parseInlineReminder, parseOrder, parseProject, parseReminderCommand, parseWhen } from '../parse.ts'
+import { extractDeadline, formatWhen, parseInlineReminder, parseNatural, parseOrder, parseProject, parseReminderCommand, parseWhen } from '../parse.ts'
 import { esc, tg, tgSafe } from '../tg.ts'
+import { onWidgetQuery, refreshWidget, sendDayWidget, widgetAction } from './widget.ts'
 import {
   HOUR,
   MIN,
@@ -13,6 +14,7 @@ import {
   drafts,
   editDealCard,
   editProjectCard,
+  editOrderCard,
   renderProject,
   dealControlMarkup,
   ensureDraft,
@@ -272,22 +274,61 @@ function onboardingText() {
   ].join('\n')
 }
 
-const forwards = new Map<string, { text: string; name: string; id: number; username?: string; link?: string }>()
+type Fwd = { text: string; name: string; id: number; username?: string; link?: string; at?: number }
+/** Хранится в db.json — кнопки под сообщением работают и после перезапуска */
+const forwards = {
+  get: (k: string): Fwd | undefined => db.forwards[k],
+  set(k: string, v: Fwd) {
+    db.forwards[k] = { ...v, at: Date.now() }
+    const keys = Object.keys(db.forwards)
+    if (keys.length > 300) for (const old of keys.sort((a, b) => (db.forwards[a].at ?? 0) - (db.forwards[b].at ?? 0)).slice(0, 100)) delete db.forwards[old]
+    save()
+  },
+  delete(k: string) {
+    delete db.forwards[k]
+    save()
+  },
+}
 const awaitingTime = new Map<number, string>()
 const awaitingNote = new Map<number, string>()
 
-function actionsMarkup(key: string): ReturnType<typeof rows> {
+/** Одна строка быстрых времён — напоминание в одно касание */
+function quickRow(key: string) {
+  return [
+    { text: '15м', callback_data: `f:15:${key}` },
+    { text: '1ч', callback_data: `f:60:${key}` },
+    { text: '3ч', callback_data: `f:180:${key}` },
+    { text: 'Вечер', callback_data: `f:ev:${key}` },
+    { text: 'Завтра', callback_data: `f:tm:${key}` },
+  ]
+}
+
+/** Под любым сообщением: быстрые времена + остальные действия */
+function quickMenu(key: string): ReturnType<typeof rows> {
   return rows(
+    quickRow(key),
     [
-      { text: '⏰ Напомнить', callback_data: `fm:r:${key}` },
-      { text: '🤝 Договорились', callback_data: `fm:d:${key}` },
+      { text: '✏️ Своё время', callback_data: `f:c:${key}` },
+      { text: '📌 Сохранить', callback_data: `fm:s:${key}` },
     ],
     [
+      { text: '🤝 Договор', callback_data: `fm:d:${key}` },
       { text: '📦 Заказ', callback_data: `fm:o:${key}` },
       { text: '✅ Дело', callback_data: `fm:t:${key}` },
     ],
-    [{ text: '📌 Сохранить', callback_data: `fm:s:${key}` }],
   )
+}
+
+/** Подтверждение напоминания: отменить или поменять время */
+function reminderSetMarkup(remId: string): ReturnType<typeof rows> {
+  return rows([
+    { text: '↩ Отменить', callback_data: `ru:x:${remId}` },
+    { text: '🕐 Другое время', callback_data: `ru:c:${remId}` },
+  ])
+}
+
+function reminderSetText(due: number, text: string) {
+  return `⏰ Напомню <b>${formatWhen(due)}</b>\n<blockquote>${esc(short(text, 200))}</blockquote>`
 }
 
 const TAGS: Array<[string, string]> = [
@@ -298,24 +339,15 @@ const TAGS: Array<[string, string]> = [
 ]
 
 function pickerMarkup(key: string): ReturnType<typeof rows> {
-  return rows(
-    [
-      { text: '30 мин', callback_data: `f:30:${key}` },
-      { text: '2 часа', callback_data: `f:120:${key}` },
-    ],
-    [
-      { text: 'Вечером', callback_data: `f:ev:${key}` },
-      { text: 'Завтра 10:00', callback_data: `f:tm:${key}` },
-    ],
-    [{ text: '✏️ Своё время', callback_data: `f:c:${key}` }],
-  )
+  return rows(quickRow(key), [{ text: '✏️ Своё время', callback_data: `f:c:${key}` }])
 }
 
-async function confirmReminder(chatId: number, due: number, text: string) {
+async function confirmReminder(chatId: number, due: number, text: string, remId?: string) {
   await tg('sendMessage', {
     chat_id: chatId,
-    text: `⏰ Напомню ${formatWhen(due)}\n<blockquote>${esc(short(text, 200))}</blockquote>`,
+    text: reminderSetText(due, text),
     parse_mode: 'HTML',
+    reply_markup: remId ? reminderSetMarkup(remId) : undefined,
   })
 }
 
@@ -451,6 +483,12 @@ async function onMessage(msg: any) {
       link_preview_options: { is_disabled: true },
       reply_markup: rows(appRow()),
     })
+    await sendDayWidget(getOwner(msg.from.id, nameOf(msg.from), msg.from.username), chat.id).catch((e) => console.error('[widget]', (e as Error).message))
+    return
+  }
+  if (/^\/widget/.test(text)) {
+    const r = await sendDayWidget(getOwner(msg.from.id, nameOf(msg.from), msg.from.username), chat.id)
+    if (r.error) console.error('[widget] fallback to message:', r.error)
     return
   }
   if (/^\/(help|reshaps)/.test(text)) {
@@ -500,13 +538,14 @@ async function onMessage(msg: any) {
         dueAt: due,
         source: 'forward',
       })
-      await confirmReminder(chat.id, rem.dueAt, rem.text)
+      await confirmReminder(chat.id, rem.dueAt, rem.text, rem.id)
       return
     }
   }
   awaitingTime.delete(chat.id)
 
   // Пересланное или любое своё сообщение — меню действий для него
+  if (text.startsWith('/') && !msg.forward_origin) return
   const origin = msg.forward_origin
   const fromUser = origin?.sender_user
   const key = String(msg.message_id)
@@ -516,11 +555,39 @@ async function onMessage(msg: any) {
     id: fromUser?.id ?? 0,
     username: fromUser?.username ?? origin?.chat?.username,
   })
+  const f = forwards.get(`${chat.id}:${key}`)!
+  // Время прямо в тексте — ставим сразу, с кнопкой отмены
+  const natural = parseNatural(f.text)
+  if (natural) {
+    const rem = addReminder({
+      ownerId: msg.from.id,
+      contactId: f.id,
+      contactName: f.name,
+      contactUsername: f.username,
+      text: natural.text,
+      dueAt: natural.when,
+      source: 'forward',
+    })
+    await tg('sendMessage', {
+      chat_id: chat.id,
+      text: reminderSetText(rem.dueAt, rem.text),
+      parse_mode: 'HTML',
+      reply_parameters: { message_id: msg.message_id },
+      reply_markup: rows(
+        [
+          { text: '↩ Отменить', callback_data: `ru:x:${rem.id}` },
+          { text: '🕐 Другое время', callback_data: `ru:c:${rem.id}` },
+        ],
+        [{ text: '⋯ Другое действие', callback_data: `ru:m:${rem.id}:${key}` }],
+      ),
+    })
+    return
+  }
   await tg('sendMessage', {
     chat_id: chat.id,
-    text: 'Что сделать с сообщением?',
+    text: '⏰ Напомнить через…',
     reply_parameters: { message_id: msg.message_id },
-    reply_markup: actionsMarkup(key),
+    reply_markup: quickMenu(key),
   })
 }
 
@@ -744,6 +811,7 @@ function onChosen(r: any) {
     if (item) {
       item.shares = [...new Set([...(item.shares ?? []), r.inline_message_id])].slice(-50)
       save()
+      void refreshCopies(item)
     }
     return
   }
@@ -761,7 +829,18 @@ function onChosen(r: any) {
     })
     return
   }
-  if (r.inline_message_id) ensureDraft(r.result_id, r.inline_message_id)
+  if (r.inline_message_id) {
+    const item = ensureDraft(r.result_id, r.inline_message_id)
+    if (item) void refreshCopies(item)
+  }
+}
+
+/** Сразу после отправки правим карточку с полным reply_markup: клиенты получают свежую версию с кнопками */
+async function refreshCopies(item: Deal | Order | Project) {
+  await new Promise((res) => setTimeout(res, 1200))
+  if ('items' in item) await editProjectCard(item as Project)
+  else if ('step' in item) await editOrderCard(item as Order)
+  else await editDealCard(item as Deal)
 }
 
 // ---------- Кнопки ----------
@@ -945,6 +1024,51 @@ async function onCallback(cq: any) {
     }
   }
 
+  if (kind === 'wg') {
+    const msg = await widgetAction(from.id, `${a}:${b}`)
+    const owner = db.owners[String(from.id)]
+    if (owner) await refreshWidget(owner)
+    return answer(cq.id, msg)
+  }
+
+  if (kind === 'ru' || kind === 'rt') {
+    const remId = b
+    const rem = db.reminders.find((r) => r.id === remId && r.ownerId === from.id)
+    if (!rem) return answer(cq.id, 'Не нашёл напоминание')
+    const edit = (text: string, markup: ReturnType<typeof rows>) =>
+      tgSafe('editMessageText', { chat_id: cq.message.chat.id, message_id: cq.message.message_id, text, parse_mode: 'HTML', reply_markup: markup })
+    if (kind === 'rt') {
+      rem.dueAt = snoozeTarget(a)
+      rem.status = 'active'
+      save()
+      await edit(reminderSetText(rem.dueAt, rem.text), reminderSetMarkup(rem.id))
+      return answer(cq.id, `Напомню ${formatWhen(rem.dueAt)}`)
+    }
+    if (a === 'x') {
+      rem.status = 'done'
+      save()
+      await edit(`↩ Отменено\n<blockquote>${esc(short(rem.text, 200))}</blockquote>`, rows())
+      return answer(cq.id, 'Отменено')
+    }
+    if (a === 'c') {
+      const q = (v: string, t: string) => ({ text: t, callback_data: `rt:${v}:${rem.id}` })
+      await edit(
+        `🕐 Когда напомнить?\n<blockquote>${esc(short(rem.text, 200))}</blockquote>`,
+        rows([q('15', '15м'), q('60', '1ч'), q('180', '3ч'), q('ev', 'Вечер'), q('tm', 'Завтра')], [{ text: '↩ Отменить', callback_data: `ru:x:${rem.id}` }]),
+      )
+      return answer(cq.id)
+    }
+    if (a === 'm') {
+      rem.status = 'done'
+      save()
+      const key = data.split(':')[3]
+      if (!forwards.get(`${cq.message.chat.id}:${key}`)) return answer(cq.id, 'Перешли сообщение ещё раз', true)
+      await edit('Что сделать с сообщением?', quickMenu(key))
+      return answer(cq.id, 'Напоминание снято')
+    }
+    return answer(cq.id)
+  }
+
   const owner = db.owners[String(from.id)]
   if (kind === 'r' && owner) {
     const rem = db.reminders.find((r) => r.id === b && r.ownerId === owner.id)
@@ -1113,11 +1237,12 @@ async function onCallback(cq: any) {
       dueAt: snoozeTarget(a),
       source: 'forward',
     })
-    forwards.delete(key)
     await tgSafe('editMessageText', {
       chat_id: cq.message.chat.id,
       message_id: cq.message.message_id,
-      text: `⏰ Напомню ${formatWhen(rem.dueAt)}`,
+      text: reminderSetText(rem.dueAt, rem.text),
+      parse_mode: 'HTML',
+      reply_markup: reminderSetMarkup(rem.id),
     })
     return answer(cq.id, 'Поставил')
   }
@@ -1133,6 +1258,7 @@ export async function handleUpdate(u: any) {
     else if (u.inline_query) await onInline(u.inline_query)
     else if (u.chosen_inline_result) onChosen(u.chosen_inline_result)
     else if (u.callback_query) await onCallback(u.callback_query)
+    else if (u.widget_query) await onWidgetQuery(u.widget_query)
   } catch (err) {
     console.error('[update]', (err as Error).message)
   }

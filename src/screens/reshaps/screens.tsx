@@ -11,7 +11,7 @@ import { api, fmtWhen } from '../../lib/api.ts'
 import { canShareMessage, isTelegramEnv, shareMessage, showConfirm, showPopup, switchInline, useMainButton } from '../../lib/telegram.ts'
 import type { Act, Nav } from './Reshaps.tsx'
 import styles from './reshaps.module.css'
-import { ActionRow, CheckMark, Empty, Group, LargeHeader, Progress } from './ui.tsx'
+import { ActionRow, CheckMark, Empty, Group, LargeHeader, NewButton, Progress } from './ui.tsx'
 
 type Props = { data: AppState; act: Act; nav: Nav }
 
@@ -54,7 +54,9 @@ function CreateSheet({
   onClose,
   onSubmit,
   children,
+  idle,
 }: {
+  idle?: { text: string; onClick: () => void } | null
   open: boolean
   title: string
   action: string
@@ -63,7 +65,16 @@ function CreateSheet({
   onSubmit: () => void
   children: React.ReactNode
 }) {
-  useMainButton({ text: action, visible: open, enabled: valid, onClick: () => valid && onSubmit() })
+  useMainButton({
+    text: open ? action : idle?.text ?? '',
+    visible: open || Boolean(idle),
+    enabled: open ? valid : true,
+    onClick: () => {
+      if (open) {
+        if (valid) onSubmit()
+      } else idle?.onClick()
+    },
+  })
   return (
     <BottomSheet open={open} title={title} onClose={onClose}>
       <div className={styles.sheetBody}>
@@ -81,65 +92,102 @@ function CreateSheet({
 // ---------- Напоминания ----------
 
 const WHEN = [
-  { id: '30м', label: '30 мин' },
-  { id: '2ч', label: '2 часа' },
-  { id: 'вечером', label: 'Вечером' },
-  { id: 'завтра 10:00', label: 'Завтра 10:00' },
+  { id: '15м', label: '15м' },
+  { id: '1ч', label: '1ч' },
+  { id: '3ч', label: '3ч' },
+  { id: 'вечером', label: 'Вечер' },
+  { id: 'завтра', label: 'Завтра' },
   { id: 'custom', label: 'Своё' },
 ]
 
+const SNOOZE: Array<[string, number | string]> = [
+  ['+15м', 15],
+  ['+1ч', 60],
+  ['Завтра', 'tm'],
+]
+
+/** Быстрое добавление на одном экране: текст → чип времени → «Напомнить» */
 export function Reminders({ data, act }: Props) {
-  const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
-  const [when, setWhen] = useState('2ч')
+  const [when, setWhen] = useState('1ч')
+  const [touched, setTouched] = useState(false)
   const [custom, setCustom] = useState('')
+  const [busy, setBusy] = useState(false)
   const valid = text.trim().length > 0 && (when !== 'custom' || custom.trim().length > 0)
   const submit = async () => {
-    const ok = await act('/api/reminder', { text, when: when === 'custom' ? custom : when }, 'Напоминание поставлено')
+    if (!valid || busy) return
+    setBusy(true)
+    const ok = await act('/api/reminder', { text, when: when === 'custom' ? custom : when, auto: !touched }, 'Напоминание поставлено')
+    setBusy(false)
     if (ok) {
-      setOpen(false)
       setText('')
       setCustom('')
+      setTouched(false)
+      setWhen('1ч')
     }
   }
-  const onTap = async (id: string) => {
-    const choice = await showPopup({
-      title: 'Напоминание',
-      message: 'Что сделать?',
-      buttons: [
-        { id: 'snooze', type: 'default', text: 'Через час' },
-        { id: 'done', type: 'default', text: 'Готово' },
-        { id: 'delete', type: 'destructive', text: 'Удалить' },
-      ],
-    })
-    if (choice === 'snooze') void act(`/api/reminder/${id}`, { action: 'snooze', minutes: 60 }, 'Перенёс на час')
-    if (choice === 'done' || choice === 'delete') void act(`/api/reminder/${id}`, { action: choice }, 'Готово')
-  }
+  useMainButton({ text: 'Напомнить', visible: text.trim().length > 0, enabled: valid, loading: busy, onClick: () => void submit() })
   return (
     <div className={styles.page}>
-      <LargeHeader title="Напоминания" onAdd={() => setOpen(true)} />
-      <Group>
+      <LargeHeader title="Напоминания" />
+      <div className={styles.card}>
+        <div className={styles.quick}>
+          <input
+            className={styles.quickInput}
+            value={text}
+            placeholder="Позвонить маме завтра в 9"
+            enterKeyHint="done"
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') void submit()
+            }}
+          />
+          <SingleChips
+            items={WHEN}
+            value={when}
+            onChange={(v) => {
+              setWhen(v)
+              setTouched(true)
+            }}
+          />
+          {when === 'custom' ? <Input value={custom} placeholder="18:30, 45м, пт 12:00" onChange={setCustom} /> : null}
+        </div>
+      </div>
+      <p className={styles.groupFooter}>Время можно написать прямо в тексте: «через 2ч», «завтра в 9», «вечером»</p>
+      {!isTelegramEnv() && text.trim() ? (
+        <Button disabled={!valid} onClick={() => void submit()}>
+          Напомнить
+        </Button>
+      ) : null}
+      <Group title={data.reminders.length ? 'Скоро' : undefined}>
         {data.reminders.length ? (
           data.reminders.map((r) => (
-            <Cell
-              key={r.id}
-              icon={<BellRing />}
-              iconColor="orange"
-              title={r.text}
-              subtitle={r.contactName !== 'Заметка' ? r.contactName : undefined}
-              value={fmtWhen(r.dueAt)}
-              onClick={() => void onTap(r.id)}
-            />
+            <div key={r.id} className={styles.remRow}>
+              <div className={styles.remHead}>
+                <span className={styles.remText}>{r.text}</span>
+                <span className={styles.remWhen}>{fmtWhen(r.dueAt)}</span>
+              </div>
+              <div className={styles.remChips}>
+                {SNOOZE.map(([label, v]) => (
+                  <button
+                    key={label}
+                    type="button"
+                    className={styles.miniChip}
+                    onClick={() => void act(`/api/reminder/${r.id}`, { action: 'snooze', minutes: v === 'tm' ? undefined : v, to: v === 'tm' ? 'tm' : undefined }, 'Перенёс')}
+                  >
+                    {label}
+                  </button>
+                ))}
+                <button type="button" className={`${styles.miniChip} ${styles.miniDone}`} onClick={() => void act(`/api/reminder/${r.id}`, { action: 'done' }, 'Готово')}>
+                  ✓ Готово
+                </button>
+              </div>
+            </div>
           ))
         ) : (
-          <Empty icon={<BellRing size={34} />} title="Нет напоминаний" text="Нажми «+» или перешли сообщение боту" />
+          <Empty icon={<BellRing size={34} />} title="Нет напоминаний" text="Напиши, что напомнить, и выбери время" />
         )}
       </Group>
-      <CreateSheet open={open} title="Новое напоминание" action="Напомнить" valid={valid} onClose={() => setOpen(false)} onSubmit={() => void submit()}>
-        <Input value={text} placeholder="О чём напомнить" onChange={setText} />
-        <SingleChips items={WHEN} value={when} onChange={setWhen} />
-        {when === 'custom' ? <Input value={custom} placeholder="18:30, 45м, пт 12:00" onChange={setCustom} /> : null}
-      </CreateSheet>
     </div>
   )
 }
@@ -167,6 +215,7 @@ export function Deals({ data, act, nav }: Props) {
   return (
     <div className={styles.page}>
       <LargeHeader title="Договорились" onAdd={() => setOpen(true)} />
+      <NewButton onClick={() => setOpen(true)}>Новая договорённость</NewButton>
       <Group>
         {data.deals.length ? (
           data.deals.map((d) => (
@@ -185,7 +234,7 @@ export function Deals({ data, act, nav }: Props) {
           <Empty icon={<Handshake size={34} />} title="Пока пусто" text="Нажми «+» и отправь карточку второй стороне" />
         )}
       </Group>
-      <CreateSheet open={open} title="Договорённость" action="Создать" valid={text.trim().length > 0} onClose={() => setOpen(false)} onSubmit={() => void submit()}>
+      <CreateSheet idle={data.deals.length ? null : { text: 'Новая договорённость', onClick: () => setOpen(true) }} open={open} title="Договорённость" action="Создать" valid={text.trim().length > 0} onClose={() => setOpen(false)} onSubmit={() => void submit()}>
         <Input value={text} placeholder="Верну 500 грн до пт" onChange={setText} />
       </CreateSheet>
     </div>
@@ -266,6 +315,7 @@ export function Cards({ data, act, nav, kind }: Props & { kind: 'order' | 'task'
   return (
     <div className={styles.page}>
       <LargeHeader title={isTask ? 'Дела' : 'Заказы'} onAdd={() => setOpen(true)} />
+      <NewButton onClick={() => setOpen(true)}>{isTask ? 'Новое дело' : 'Новый заказ'}</NewButton>
       <Group title={done.length ? 'В работе' : undefined}>
         {active.length ? (
           active.map(row)
@@ -279,6 +329,7 @@ export function Cards({ data, act, nav, kind }: Props & { kind: 'order' | 'task'
       </Group>
       {done.length ? <Group title={isTask ? 'Готово' : 'Сдано'}>{done.map(row)}</Group> : null}
       <CreateSheet
+        idle={active.length ? null : { text: isTask ? 'Новое дело' : 'Новый заказ', onClick: () => setOpen(true) }}
         open={open}
         title={isTask ? 'Новое дело' : 'Новый заказ'}
         action="Создать"
@@ -425,6 +476,7 @@ export function Projects({ data, act, nav }: Props) {
   return (
     <div className={styles.page}>
       <LargeHeader title="Проекты" onAdd={() => setOpen(true)} />
+      <NewButton onClick={() => setOpen(true)}>Новый проект</NewButton>
       <Group>
         {data.projects.length ? (
           data.projects.map((p) => (
@@ -442,7 +494,7 @@ export function Projects({ data, act, nav }: Props) {
           <Empty icon={<FolderKanban size={34} />} title="Нет проектов" text="Нажми «+», добавь пункты и отправь в чат" />
         )}
       </Group>
-      <CreateSheet open={open} title="Новый проект" action="Создать" valid={Boolean(title.trim() && clean.length)} onClose={() => setOpen(false)} onSubmit={() => void submit()}>
+      <CreateSheet idle={data.projects.length ? null : { text: 'Новый проект', onClick: () => setOpen(true) }} open={open} title="Новый проект" action="Создать" valid={Boolean(title.trim() && clean.length)} onClose={() => setOpen(false)} onSubmit={() => void submit()}>
         <Input value={title} placeholder="Название, например Ремонт" onChange={setTitle} />
         {items.map((it, i) => (
           <Input key={i} value={it} placeholder={`Пункт ${i + 1}`} onChange={(v) => setItems((arr) => arr.map((x, j) => (j === i ? v : x)))} />
@@ -556,6 +608,7 @@ export function Notes({ data, act }: Props) {
   return (
     <div className={styles.page}>
       <LargeHeader title="Сохранённое" onAdd={() => setOpen(true)} />
+      <NewButton onClick={() => setOpen(true)}>Сохранить заметку</NewButton>
       {tags.length ? (
         <SingleChips
           items={[{ id: 'all', label: 'Все' }, ...tags.map((t) => ({ id: t, label: TAG_LABEL[t] ?? `#${t}` }))]}

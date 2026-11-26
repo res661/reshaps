@@ -13,6 +13,7 @@ state.webappUrl = process.env.WEBAPP_URL ?? ''
 
 const ALLOWED = [
   'message',
+  'widget_query',
   'callback_query',
   'inline_query',
   'chosen_inline_result',
@@ -47,6 +48,7 @@ async function setup() {
       { command: 'start', description: 'Что умеет Reshaps' },
       { command: 'reshaps', description: 'Меню функций' },
       { command: 'app', description: 'Открыть приложение' },
+      { command: 'widget', description: 'Виджет дня' },
     ],
   }).catch(() => {})
   await tg('setMyDescription', {

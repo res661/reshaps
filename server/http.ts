@@ -7,8 +7,8 @@ import { extname, join, normalize, resolve } from 'node:path'
 import type { AutoreplyStatus, Owner } from './db.ts'
 import type { Deal, Order, Project } from './db.ts'
 import { db, getOwner, newId, save, stepsOf } from './db.ts'
-import { HOUR, MIN, addReminder, editDealCard, editProjectCard, moveOrder, pendingThreads, setOrderNote, state } from './bot/core.ts'
-import { extractDeadline, parseWhen } from './parse.ts'
+import { HOUR, MIN, addReminder, editDealCard, editProjectCard, moveOrder, pendingThreads, setOrderNote, snoozeTarget, state } from './bot/core.ts'
+import { extractDeadline, parseNatural, parseWhen } from './parse.ts'
 import { validateInitData } from './validateInitData.ts'
 
 const DIST = resolve('dist')
@@ -194,7 +194,10 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string) {
     const rem = db.reminders.find((r) => r.id === m![1] && r.ownerId === owner.id)
     if (!rem) return send(res, 404, { error: 'not_found' })
     if (body.action === 'done' || body.action === 'delete') rem.status = 'done'
-    if (body.action === 'snooze') rem.dueAt = Date.now() + Math.max(1, Number(body.minutes) || 60) * MIN
+    if (body.action === 'snooze') {
+      rem.dueAt = body.to === 'tm' || body.to === 'ev' ? snoozeTarget(body.to) : Date.now() + Math.max(1, Number(body.minutes) || 60) * MIN
+      rem.status = 'active'
+    }
     save()
     return send(res, 200, snapshot(owner))
   }
@@ -326,8 +329,14 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string) {
     return send(res, 200, { ...snapshot(owner), created: deal.id })
   }
   if (path === '/api/reminder') {
-    const text = String(body.text ?? '').trim().slice(0, 500)
-    const due = parseWhen(String(body.when ?? ''))
+    let text = String(body.text ?? '').trim().slice(0, 500)
+    let due = parseWhen(String(body.when ?? ''))
+    // время прямо в тексте («позвонить завтра в 9») важнее чипа по умолчанию
+    const natural = body.auto ? parseNatural(text) : null
+    if (natural) {
+      due = natural.when
+      text = natural.text
+    }
     if (!text || !due || due <= Date.now()) return send(res, 400, { error: 'when' })
     addReminder({ ownerId: owner.id, contactId: 0, contactName: 'Заметка', text, dueAt: due, source: 'forward' })
     return send(res, 200, snapshot(owner))
