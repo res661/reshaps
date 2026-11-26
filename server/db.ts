@@ -150,12 +150,17 @@ function empty(): Data {
   return { owners: {}, connections: {}, reminders: [], threads: {}, deals: {}, orders: {}, notes: {}, projects: {}, drafts: {}, prepared: {}, forwards: {}, users: {} }
 }
 
+let purgedOnLoad = false
+
 function load(): Data {
   if (!existsSync(FILE)) return empty()
   try {
     const data = { ...empty(), ...(JSON.parse(readFileSync(FILE, 'utf8')) as Partial<Data>) }
     // Приватность: никакого текста чужих переписок в базе — только время и кто писал последним
-    for (const t of Object.values(data.threads)) delete (t as Record<string, unknown>).lastIncomingText
+    for (const t of Object.values(data.threads)) {
+      if ('lastIncomingText' in t) purgedOnLoad = true
+      delete (t as Record<string, unknown>).lastIncomingText
+    }
     return data
   } catch {
     return empty()
@@ -163,6 +168,8 @@ function load(): Data {
 }
 
 export const db: Data = load()
+// старые записи с текстом переписок сразу перезаписываем на диске
+if (purgedOnLoad) setTimeout(() => flush(), 0)
 
 let timer: NodeJS.Timeout | null = null
 export function save() {
