@@ -25,17 +25,47 @@ export type AppState = {
   settings: Settings
   reminders: Array<{ id: string; contactName: string; contactUsername?: string; text: string; dueAt: number }>
   unanswered: Array<{ contactId: number; name: string; username?: string; text: string; since: number; overdue: boolean }>
-  deals: Array<{ id: string; text: string; deadline?: number; status: 'pending' | 'agreed' | 'due' | 'done'; partner: string | null }>
-  orders: Array<{
-    id: string
-    title: string
-    price: string | null
-    deadline: number | null
-    step: number
-    stepName: string
-    clientName: string | null
-  }>
+  deals: Deal[]
+  orders: CardItem[]
+  notes: Note[]
+  created?: string
 }
+
+export type Deal = {
+  id: string
+  text: string
+  deadline?: number
+  status: 'pending' | 'agreed' | 'due' | 'done'
+  partner: string | null
+  shares: number
+}
+
+export type CardItem = {
+  id: string
+  kind: 'order' | 'task'
+  title: string
+  price: string | null
+  deadline: number | null
+  step: number
+  steps: string[]
+  stepName: string
+  note: string | null
+  clientName: string | null
+  ownerName: string
+  shares: number
+  watchers: number
+  updatedAt: number
+}
+
+export type Note = { id: string; text: string; tag: string; from?: string; createdAt: number }
+
+export type ViewResult =
+  | { type: 'card'; own: boolean; card: CardItem }
+  | {
+      type: 'deal'
+      own: boolean
+      deal: { id: string; text: string; deadline: number | null; status: Deal['status']; creator: string; partner: string | null }
+    }
 
 export class ApiError extends Error {
   status: number

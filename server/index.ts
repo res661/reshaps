@@ -23,8 +23,9 @@ const ALLOWED = [
 ]
 
 async function setup() {
-  const me = await tg<{ username: string }>('getMe')
+  const me = await tg<{ username: string; has_main_web_app?: boolean }>('getMe')
   state.botUsername = me.username
+  state.hasMainApp = Boolean(me.has_main_web_app)
   console.log(`[bot] @${me.username}`)
   if (state.webappUrl) {
     await tg('setChatMenuButton', {

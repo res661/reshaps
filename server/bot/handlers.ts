@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Deal, Order, Owner } from '../db.ts'
-import { db, getOwner, newId, save, touchUser } from '../db.ts'
+import { db, getOwner, newId, save, stepsOf, touchUser } from '../db.ts'
 import { extractDeadline, formatWhen, parseInlineReminder, parseOrder, parseReminderCommand, parseWhen } from '../parse.ts'
 import { esc, tg, tgSafe } from '../tg.ts'
 import {
@@ -12,7 +12,10 @@ import {
   describe,
   drafts,
   editDealCard,
+  dealControlMarkup,
   ensureDraft,
+  setOrderNote,
+
   getThread,
   inlineReminders,
   isStarted,
@@ -111,12 +114,15 @@ function publicMenu() {
   return {
     text: '<b>Reshaps</b> · выбери функцию',
     markup: rows(
-      [{ text: '⏰ Напомнить', switch_inline_query_current_chat: 'напомни 2ч ' }],
       [
+        { text: '⏰ Напомнить', switch_inline_query_current_chat: 'напомни 2ч ' },
         { text: '🤝 Договорились', switch_inline_query_current_chat: 'договор ' },
-        { text: '📦 Заказ', switch_inline_query_current_chat: 'заказ ' },
       ],
-      [{ text: 'Открыть Reshaps', url: `https://t.me/${state.botUsername}?start=menu` }],
+      [
+        { text: '📦 Заказ', switch_inline_query_current_chat: 'заказ ' },
+        { text: '✅ Дело', switch_inline_query_current_chat: 'дело ' },
+      ],
+      [{ text: '📌 Сохранить в Reshaps', url: `https://t.me/${state.botUsername}?start=save` }],
     ),
   }
 }
@@ -248,25 +254,46 @@ async function createBusinessOrder(owner: Owner, msg: any, raw: string) {
 function onboardingText() {
   const u = state.botUsername
   return [
-    'Привет! Я <b>Reshaps</b> — напоминания и договорённости прямо в Telegram 👋',
+    '<b>Reshaps</b> — живые карточки и напоминания прямо в Telegram',
     '',
-    '⏰ <b>Напомни про это</b>',
-    '• Перешли мне любое сообщение или просто напиши текст — выберешь, когда напомнить',
-    `• В любом чате: <code>@${u} напомни 2ч купить билеты</code>`,
-    '• В группе, где я есть: ответь на сообщение <code>.2ч</code> или <code>/remind 2ч</code>',
+    `В любом чате набери <code>@${u}</code> и пробел — откроется меню:`,
+    `<code>@${u} напомни 2ч купить билеты</code>`,
+    `<code>@${u} договор 500 грн до пт</code>`,
+    `<code>@${u} заказ Логотип до пт 3000 грн</code>`,
+    `<code>@${u} дело Забрать посылку</code>`,
     '',
-    `🤝 <b>Договорились</b> — <code>@${u} договор 500 грн до пт</code>, оба жмут ✅, напомню в срок`,
-    `📦 <b>Заказ</b> — <code>@${u} заказ Логотип до пт 3000 грн</code>: клиент видит статус в той же переписке`,
-    '📋 Меню в любом чате: просто напиши <code>@' + u + '</code> и пробел',
+    'Или перешли сюда любое сообщение — выберешь: напомнить, договорились, заказ, дело, сохранить',
     '',
-    'Время: <code>30м</code>, <code>2ч</code>, <code>18:30</code>, <code>вечером</code>, <code>завтра 10:00</code>, <code>пт</code>',
+    'Заказы и дела — живые: отправил в чат, меняешь статус — у человека обновляется сам',
     '',
-    '<i>С Telegram Premium можно подключить меня к личкам (Telegram для бизнеса → Чат-боты): автоответ, неотвеченные и «.2ч» прямо в личке</i>',
+    '<i>Ещё: в группах ответ <code>.2ч</code> или /remind, меню /reshaps</i>',
   ].join('\n')
 }
 
 const forwards = new Map<string, { text: string; name: string; id: number; username?: string; link?: string }>()
 const awaitingTime = new Map<number, string>()
+const awaitingNote = new Map<number, string>()
+
+function actionsMarkup(key: string): ReturnType<typeof rows> {
+  return rows(
+    [
+      { text: '⏰ Напомнить', callback_data: `fm:r:${key}` },
+      { text: '🤝 Договорились', callback_data: `fm:d:${key}` },
+    ],
+    [
+      { text: '📦 Заказ', callback_data: `fm:o:${key}` },
+      { text: '✅ Дело', callback_data: `fm:t:${key}` },
+    ],
+    [{ text: '📌 Сохранить', callback_data: `fm:s:${key}` }],
+  )
+}
+
+const TAGS: Array<[string, string]> = [
+  ['важное', '⭐ Важное'],
+  ['идеи', '💡 Идеи'],
+  ['ссылки', '🔗 Ссылки'],
+  ['покупки', '🛒 Покупки'],
+]
 
 function pickerMarkup(key: string): ReturnType<typeof rows> {
   return rows(
@@ -365,6 +392,35 @@ async function onMessage(msg: any) {
       })
       return
     }
+    if (param.startsWith('c_')) {
+      const id = param.slice(2)
+      const order = db.orders[id]
+      const deal = db.deals[id]
+      if (order) {
+        if (order.ownerId !== msg.from.id) {
+          order.watchers = [...new Set([...(order.watchers ?? []), msg.from.id])]
+          save()
+        }
+        const own = order.ownerId === msg.from.id
+        const r = renderOrder(order, own ? 'control' : 'share')
+        await tg('sendMessage', {
+          chat_id: chat.id,
+          text: r.text + (own ? '' : '\n\n🔔 Пришлю, когда статус изменится'),
+          parse_mode: 'HTML',
+          reply_markup: own ? r.markup : rows(appRow('Открыть в Reshaps', `card=${id}`)),
+        })
+        return
+      }
+      if (deal) {
+        const r = renderDeal(deal)
+        await tg('sendMessage', { chat_id: chat.id, text: r.text, parse_mode: 'HTML', reply_markup: rows(appRow('Открыть в Reshaps', `card=${id}`)) })
+        return
+      }
+    }
+    if (param === 'save') {
+      await tg('sendMessage', { chat_id: chat.id, text: '📌 Перешли сюда сообщение и нажми «Сохранить»' })
+      return
+    }
     if (param.startsWith('rt_')) {
       const tpl = inlineReminders.get(param.slice(3))
       if (tpl) {
@@ -398,6 +454,19 @@ async function onMessage(msg: any) {
     return
   }
 
+  // Ждём заметку к карточке
+  const noteFor = awaitingNote.get(chat.id)
+  if (noteFor && text && !msg.forward_origin && !text.startsWith('/')) {
+    awaitingNote.delete(chat.id)
+    const order = db.orders[noteFor]
+    if (order && order.ownerId === msg.from.id) {
+      await setOrderNote(order, text)
+      await tg('sendMessage', { chat_id: chat.id, text: '📝 Заметка обновлена во всех копиях карточки' })
+      return
+    }
+  }
+  awaitingNote.delete(chat.id)
+
   // Ждём «своё время» для предыдущего сообщения
   const waitingKey = awaitingTime.get(chat.id)
   if (waitingKey && text && !msg.forward_origin) {
@@ -429,7 +498,7 @@ async function onMessage(msg: any) {
   }
   awaitingTime.delete(chat.id)
 
-  // Пересланное или любое своё сообщение — сразу выбор времени
+  // Пересланное или любое своё сообщение — меню действий для него
   const origin = msg.forward_origin
   const fromUser = origin?.sender_user
   const key = String(msg.message_id)
@@ -441,52 +510,14 @@ async function onMessage(msg: any) {
   })
   await tg('sendMessage', {
     chat_id: chat.id,
-    text: '⏰ Когда напомнить?',
+    text: 'Что сделать с сообщением?',
     reply_parameters: { message_id: msg.message_id },
-    reply_markup: pickerMarkup(key),
+    reply_markup: actionsMarkup(key),
   })
 }
 
 // ---------- Инлайн ----------
 
-function menuArticles() {
-  const menu = publicMenu()
-  const content = { message_text: menu.text, parse_mode: 'HTML' }
-  return [
-    {
-      type: 'article',
-      id: 'hint-remind',
-      title: '⏰ Напомнить',
-      description: 'Допиши: напомни 2ч купить билеты',
-      input_message_content: content,
-      reply_markup: menu.markup,
-    },
-    {
-      type: 'article',
-      id: 'menu',
-      title: '📋 Меню Reshaps',
-      description: 'Договорились, Заказ, Напоминания, Автоответ',
-      input_message_content: content,
-      reply_markup: menu.markup,
-    },
-    {
-      type: 'article',
-      id: 'hint-deal',
-      title: '🤝 Договорились',
-      description: 'Допиши: договор 500 грн до пт',
-      input_message_content: content,
-      reply_markup: menu.markup,
-    },
-    {
-      type: 'article',
-      id: 'hint-order',
-      title: '📦 Заказ',
-      description: 'Допиши: заказ Логотип до пт 3000 грн',
-      input_message_content: content,
-      reply_markup: menu.markup,
-    },
-  ]
-}
 
 function reminderResult(q: any, when: number, text: string, title?: string) {
   const id = newId()
@@ -499,7 +530,7 @@ function reminderResult(q: any, when: number, text: string, title?: string) {
     title: title ?? `⏰ Напомнить ${formatWhen(when)}`,
     description: started ? short(body, 80) : '⚠️ Сначала нажми «Включить напоминания» вверху',
     input_message_content: {
-      message_text: `⏰ <b>Напомню</b> ${esc(nameOf(q.from))} ${formatWhen(when)}\n<blockquote>${esc(short(body, 500))}</blockquote>`,
+      message_text: `⏰ <b>${esc(short(body, 300))}</b>\n<i>Напомню ${esc(nameOf(q.from))} · ${formatWhen(when)}</i>`,
       parse_mode: 'HTML',
     },
     reply_markup: rows([{ text: '🔔 Мне тоже напомнить', callback_data: `ri:${id}` }]),
@@ -510,7 +541,7 @@ function reminderResults(q: any, body: string, explicit: boolean): any[] {
   const parsed = parseInlineReminder(body)
   if (parsed) return [reminderResult(q, parsed.when, parsed.text)]
   if (!explicit) return []
-  if (!body.trim()) return menuArticles().filter((r) => r.id === 'hint-remind')
+  if (!body.trim()) return []
   const now = Date.now()
   const evening = new Date()
   evening.setHours(19, 0, 0, 0)
@@ -524,20 +555,75 @@ function reminderResults(q: any, body: string, explicit: boolean): any[] {
   ]
 }
 
+function inlineButton(userId: number, raw: string) {
+  if (!isStarted(userId)) return { text: '🔔 Включи напоминания — нажми здесь', start_parameter: 'inline' }
+  const hint = /^заказ\s*$/i.test(raw)
+    ? 'Допиши: заказ Логотип до пт 3000 грн'
+    : /^(дело|задача)\s*$/i.test(raw)
+      ? 'Допиши: дело Забрать посылку до сб'
+      : /^договор\S*\s*$/i.test(raw)
+        ? 'Допиши: договор 500 грн до пт'
+        : /^напомни\S*\s*$/i.test(raw)
+          ? 'Допиши: напомни 2ч купить билеты'
+          : !raw
+            ? 'Пиши: напомни · договор · заказ · дело'
+            : 'Открыть Reshaps'
+  return { text: hint, start_parameter: 'inline' }
+}
+
+function shareArticle(item: Deal | Order, title: string, description: string) {
+  const isDeal = 'creator' in item
+  const r = isDeal ? renderDeal(item as Deal) : renderOrder(item as Order, 'share')
+  return {
+    type: 'article',
+    id: `s_${item.id}_${newId().slice(0, 4)}`,
+    title,
+    description,
+    input_message_content: { message_text: r.text, parse_mode: 'HTML', link_preview_options: { is_disabled: true } },
+    reply_markup: r.markup,
+  }
+}
+
+function shareResults(userId: number, id: string): any[] {
+  const order = db.orders[id]
+  if (order && order.ownerId === userId) {
+    const steps = stepsOf(order)
+    return [shareArticle(order, `📤 ${order.kind === 'task' ? 'Дело' : 'Заказ'}: ${order.title}`, `Лайв-карточка · сейчас «${steps[order.step]}»`)]
+  }
+  const deal = db.deals[id]
+  if (deal && (deal.creator.id === userId || deal.partner?.id === userId))
+    return [shareArticle(deal, `📤 Договорились: ${short(deal.text, 50)}`, 'Вторая сторона жмёт ✅')]
+  return []
+}
+
+function liveCardResults(userId: number): any[] {
+  const orders = Object.values(db.orders)
+    .filter((o) => o.ownerId === userId && o.step < stepsOf(o).length - 1)
+    .sort((a, b) => b.updatedAt - a.updatedAt)
+    .slice(0, 5)
+  return orders.map((o) =>
+    shareArticle(o, `📤 ${o.kind === 'task' ? 'Дело' : 'Заказ'}: ${o.title}`, `Лайв · ${stepsOf(o)[o.step]} · обновится у получателя сам`),
+  )
+}
+
 async function onInline(q: any) {
   touchUser(q.from.id, nameOf(q.from))
   const raw: string = (q.query ?? '').trim()
   let results: any[] = []
-  const orderMatch = raw.match(/^заказ\s*(.*)$/is)
+  const orderMatch = raw.match(/^(заказ|дело|задача)\s*(.*)$/is)
+  const shareMatch = raw.match(/^#(\w{4,12})$/)
   const remindMatch = raw.match(/^(напомни(?:ть)?|remind)(?:\s+(.*))?$/is)
-  if (!raw) results = menuArticles()
+  if (!raw) results = [...liveCardResults(q.from.id), reminderResult(q, Date.now() + 2 * HOUR, 'Вернуться к этому чату', '⏰ Напомнить мне через 2 часа')]
+  else if (shareMatch) results = shareResults(q.from.id, shareMatch[1])
   else if (remindMatch) results = reminderResults(q, remindMatch[2] ?? '', true)
   else if (orderMatch) {
-    const parsed = parseOrder(orderMatch[1])
-    if (!parsed.title) results = menuArticles().filter((r) => r.id === 'hint-order')
+    const isTask = !/^заказ/i.test(orderMatch[1])
+    const parsed = parseOrder(orderMatch[2])
+    if (!parsed.title) results = []
     else {
       const order: Order = {
         id: newId(),
+        kind: isTask ? 'task' : 'order',
         ownerId: q.from.id,
         ownerName: nameOf(q.from),
         title: parsed.title,
@@ -554,8 +640,10 @@ async function onInline(q: any) {
         {
           type: 'article',
           id: order.id,
-          title: `📦 Заказ: ${parsed.title}`,
-          description: [parsed.price, parsed.deadlineLabel ? `срок ${parsed.deadlineLabel}` : ''].filter(Boolean).join(' · ') || 'Статус: Принят',
+          title: `${isTask ? '✅ Дело' : '📦 Заказ'}: ${parsed.title}`,
+          description:
+            [parsed.price, parsed.deadlineLabel ? `срок ${parsed.deadlineLabel}` : ''].filter(Boolean).join(' · ') ||
+            `Статус: ${isTask ? 'Новое' : 'Принят'} · меняешь только ты`,
           input_message_content: { message_text: text, parse_mode: 'HTML', link_preview_options: { is_disabled: true } },
           reply_markup: markup,
         },
@@ -564,7 +652,7 @@ async function onInline(q: any) {
   } else {
     const explicitDeal = /^(договор(?:ились)?|уговор)/i.test(raw)
     const body = raw.replace(/^(договор(?:ились)?|уговор)\s*/i, '').trim()
-    if (!body) results = menuArticles().filter((r) => r.id === 'hint-deal')
+    if (!body) results = []
     else {
       const dl = extractDeadline(body)
       const deal: Deal = {
@@ -598,13 +686,20 @@ async function onInline(q: any) {
     results,
     cache_time: 0,
     is_personal: true,
-    button: isStarted(q.from.id)
-      ? { text: 'Открыть Reshaps', start_parameter: 'inline' }
-      : { text: '🔔 Включить напоминания', start_parameter: 'inline' },
+    button: inlineButton(q.from.id, raw),
   })
 }
 
 function onChosen(r: any) {
+  const share = String(r.result_id).match(/^s_(\w+)_\w+$/)
+  if (share && r.inline_message_id) {
+    const item = db.orders[share[1]] ?? db.deals[share[1]]
+    if (item) {
+      item.shares = [...new Set([...(item.shares ?? []), r.inline_message_id])].slice(-50)
+      save()
+    }
+    return
+  }
   const tpl = inlineReminders.get(r.result_id)
   if (tpl) {
     if (tpl.created) return
@@ -681,6 +776,17 @@ async function onCallback(cq: any) {
     if (!order) return answer(cq.id, 'Карточка устарела', true)
     if (cq.inline_message_id && !order.inlineMessageId && !order.business) order.inlineMessageId = cq.inline_message_id
     if (from.id !== order.ownerId) return answer(cq.id, `Статус меняет только ${order.ownerName}`, true)
+    if (cq.message?.chat?.type === 'private' && !cq.message.business_connection_id)
+      order.control = { chatId: cq.message.chat.id, messageId: cq.message.message_id }
+    if (a === 'note') {
+      awaitingNote.set(from.id, order.id)
+      await tgSafe('sendMessage', {
+        chat_id: from.id,
+        text: `📝 Напиши заметку к «${esc(order.title)}». Её увидят все, кому ты отправил карточку`,
+        parse_mode: 'HTML',
+      })
+      return answer(cq.id)
+    }
     const ok = await moveOrder(order, a === 'b' ? -1 : 1)
     return answer(cq.id, ok ? 'Статус обновлён' : '')
   }
@@ -799,6 +905,87 @@ async function onCallback(cq: any) {
       source: 'inline',
     })
     return answer(cq.id, `Напомню ${formatWhen(rem.dueAt)}`)
+  }
+
+  if (kind === 'fm' || kind === 'fs') {
+    const chatId = cq.message.chat.id
+    const key = `${chatId}:${b}`
+    const f = forwards.get(key)
+    if (!f) return answer(cq.id, 'Перешли сообщение ещё раз', true)
+    const edit = (text: string, markup: ReturnType<typeof rows>) =>
+      tgSafe('editMessageText', { chat_id: chatId, message_id: cq.message.message_id, text, parse_mode: 'HTML', reply_markup: markup, link_preview_options: { is_disabled: true } })
+    const now = Date.now()
+    if (kind === 'fs') {
+      const tag = a === 'none' ? '' : a
+      const note = { id: newId(), ownerId: from.id, text: f.text, tag, from: f.name !== 'Заметка' ? f.name : undefined, createdAt: now }
+      db.notes[note.id] = note
+      save()
+      forwards.delete(key)
+      await edit(`📌 Сохранено${tag ? ` · ${TAGS.find((t) => t[0] === tag)?.[1] ?? '#' + esc(tag)}` : ''}`, rows(appRow('Сохранённое', 'screen=notes')))
+      return answer(cq.id, 'Сохранено')
+    }
+    if (a === 'r') {
+      await edit('⏰ Когда напомнить?', pickerMarkup(b))
+      return answer(cq.id)
+    }
+    if (a === 's') {
+      const hash = f.text.match(/#([\p{L}\d_]{2,30})/u)?.[1]?.toLowerCase()
+      const tagRow = TAGS.map(([id, label]) => ({ text: label, callback_data: `fs:${id}:${b}` }))
+      await edit(
+        '📌 В какую папку?',
+        rows(
+          tagRow.slice(0, 2),
+          tagRow.slice(2),
+          hash && hash.length <= 20 ? [{ text: `#${hash}`, callback_data: `fs:${hash}:${b}` }] : [],
+          [{ text: 'Без папки', callback_data: `fs:none:${b}` }],
+        ),
+      )
+      return answer(cq.id)
+    }
+    forwards.delete(key)
+    const owner = getOwner(from.id, nameOf(from), from.username)
+    if (a === 'd') {
+      const dl = extractDeadline(short(f.text, 300))
+      const deal: Deal = {
+        id: newId(),
+        text: dl.rest || short(f.text, 300),
+        deadline: dl.deadline,
+        deadlineLabel: dl.label,
+        creator: { id: from.id, name: owner.name, confirmed: true },
+        status: 'pending',
+        createdAt: now,
+        shares: [],
+      }
+      db.deals[deal.id] = deal
+      save()
+      await edit(renderDeal(deal).text, dealControlMarkup(deal))
+      return answer(cq.id, 'Отправь карточку второй стороне')
+    }
+    if (a === 'o' || a === 't') {
+      const parsed = parseOrder(short(f.text, 200))
+      const order: Order = {
+        id: newId(),
+        kind: a === 't' ? 'task' : 'order',
+        ownerId: from.id,
+        ownerName: owner.name,
+        title: short(parsed.title || f.text, 80),
+        price: a === 'o' ? parsed.price : undefined,
+        deadline: parsed.deadline,
+        deadlineLabel: parsed.deadlineLabel,
+        step: 0,
+        clientName: a === 'o' && f.id ? f.name : undefined,
+        shares: [],
+        createdAt: now,
+        updatedAt: now,
+        control: { chatId, messageId: cq.message.message_id },
+      }
+      db.orders[order.id] = order
+      save()
+      const r = renderOrder(order, 'control')
+      await edit(r.text, r.markup)
+      return answer(cq.id, 'Карточка готова. «Отправить в чат» — и человек увидит прогресс')
+    }
+    return answer(cq.id)
   }
 
   if (kind === 'f') {

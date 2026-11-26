@@ -73,12 +73,25 @@ export type Deal = {
   status: 'pending' | 'agreed' | 'due' | 'done'
   remindedAt?: number
   createdAt: number
+  shares?: string[]
 }
 
 export const ORDER_STEPS = ['Принят', 'В работе', 'Готово', 'Сдано'] as const
+export const TASK_STEPS = ['Новое', 'В работе', 'Готово'] as const
+
+export function stepsOf(order: { kind?: 'order' | 'task' }): readonly string[] {
+  return order.kind === 'task' ? TASK_STEPS : ORDER_STEPS
+}
+
+export type Note = { id: string; ownerId: number; text: string; tag: string; from?: string; createdAt: number }
 
 export type Order = {
   id: string
+  kind?: 'order' | 'task'
+  note?: string
+  shares?: string[]
+  watchers?: number[]
+  control?: { chatId: number; messageId: number }
   ownerId: number
   ownerName: string
   title: string
@@ -103,13 +116,14 @@ type Data = {
   threads: Record<string, Thread>
   deals: Record<string, Deal>
   orders: Record<string, Order>
+  notes: Record<string, Note>
   users: Record<string, User>
 }
 
 const FILE = resolve(process.env.DATA_FILE ?? 'data/db.json')
 
 function empty(): Data {
-  return { owners: {}, connections: {}, reminders: [], threads: {}, deals: {}, orders: {}, users: {} }
+  return { owners: {}, connections: {}, reminders: [], threads: {}, deals: {}, orders: {}, notes: {}, users: {} }
 }
 
 function load(): Data {

@@ -1,13 +1,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Deal, Order, Owner, Reminder, Thread } from '../db.ts'
-import { ORDER_STEPS, db, getOwner, newId, save, threadKey, touchUser } from '../db.ts'
+import { db, getOwner, newId, save, stepsOf, threadKey, touchUser } from '../db.ts'
 import { formatWhen } from '../parse.ts'
 import { esc, tg, tgSafe } from '../tg.ts'
 
 export const MIN = 60_000
 export const HOUR = 60 * MIN
 
-export const state = { botUsername: 'reshapsbot', webappUrl: process.env.WEBAPP_URL ?? '' }
+export const state = { botUsername: 'reshapsbot', webappUrl: process.env.WEBAPP_URL ?? '', hasMainApp: false }
 
 export type Markup = { inline_keyboard: Array<Array<Record<string, unknown>>> }
 
@@ -24,8 +24,10 @@ export function openChatRow(username?: string) {
   return username ? [{ text: 'Открыть чат', url: `https://t.me/${username}` }] : []
 }
 
-export function appRow(text = 'Открыть Reshaps') {
-  return state.webappUrl ? [{ text, web_app: { url: state.webappUrl } }] : []
+export function appRow(text = 'Открыть Reshaps', query = '') {
+  if (!state.webappUrl) return []
+  const url = query ? `${state.webappUrl.replace(/\/$/, '')}/?${query}` : state.webappUrl
+  return [{ text, web_app: { url } }]
 }
 
 export function short(text: string, max = 300) {
@@ -213,40 +215,41 @@ export function dealPartiesStarted(deal: Deal) {
 }
 
 export function renderDeal(deal: Deal): { text: string; markup: Markup } {
-  const mark = (ok: boolean) => (ok ? '✅' : '⏳')
-  const lines = ['🤝 <b>Договорились</b>', `<blockquote>${esc(deal.text)}</blockquote>`]
-  if (deal.deadline) lines.push(`⏰ Срок: ${formatWhen(deal.deadline)}`)
-  lines.push('')
-  lines.push(`${mark(deal.creator.confirmed)} ${esc(deal.creator.name)}`)
-  lines.push(deal.partner ? `${mark(deal.partner.confirmed)} ${esc(deal.partner.name)}` : '⏳ Вторая сторона')
-  lines.push('')
   const status = {
-    pending: 'Обе стороны жмут ✅, чтобы договориться',
-    agreed: deal.deadline ? 'Договорились. Напомню обоим в срок' : 'Договорились',
-    due: '⏰ Срок наступил',
-    done: '✔️ Выполнено',
+    pending: `⏳ Ждём подтверждения  ${bar(1, 2)}`,
+    agreed: `🤝 Договорились  ${bar(2, 2)}`,
+    due: `⏰ Срок наступил  ${bar(2, 2)}`,
+    done: `✔️ Выполнено  ${bar(2, 2)}`,
   }[deal.status]
-  lines.push(`<i>${status}</i>`)
-  const bell = dealPartiesStarted(deal)
-    ? []
-    : [{ text: '🔔 Включить напоминания', url: `https://t.me/${state.botUsername}?start=d_${deal.id}` }]
+  const party = (p?: { name: string; confirmed: boolean }) => (p ? `${esc(p.name)} ${p.confirmed ? '✅' : '⏳'}` : '… ⏳')
+  const meta = [deal.deadline ? `до ${formatWhen(deal.deadline)}` : '', party(deal.creator), party(deal.partner)]
+  const lines = [`🤝 <b>${esc(deal.text)}</b>`, status, `<i>${meta.filter(Boolean).join(' · ')}</i>`]
   let markup: Markup
-  if (deal.status === 'pending') markup = rows([{ text: '✅ Подтверждаю', callback_data: `d:ok:${deal.id}` }], bell)
-  else if (deal.status === 'done') markup = rows()
-  else markup = rows([{ text: '✔️ Выполнено', callback_data: `d:done:${deal.id}` }], deal.deadline ? bell : [])
+  if (deal.status === 'pending') markup = rows([{ text: '✅ Подтверждаю', callback_data: `d:ok:${deal.id}` }], openRow(deal.id))
+  else if (deal.status === 'done') markup = rows(openRow(deal.id))
+  else markup = rows([{ text: '✔️ Выполнено', callback_data: `d:done:${deal.id}` }], openRow(deal.id))
   return { text: lines.join('\n'), markup }
 }
 
+export function dealControlMarkup(deal: Deal): Markup {
+  return rows(
+    deal.status !== 'done' && deal.status !== 'pending' ? [{ text: '✔️ Выполнено', callback_data: `d:done:${deal.id}` }] : [],
+    [{ text: '📤 Отправить в чат', switch_inline_query: `#${deal.id}` }],
+  )
+}
+
 export async function editDealCard(deal: Deal) {
-  if (!deal.inlineMessageId) return
   const { text, markup } = renderDeal(deal)
-  await tgSafe('editMessageText', {
-    inline_message_id: deal.inlineMessageId,
-    text,
-    parse_mode: 'HTML',
-    reply_markup: markup,
-    link_preview_options: { is_disabled: true },
-  })
+  const ids = [deal.inlineMessageId, ...(deal.shares ?? [])].filter(Boolean) as string[]
+  for (const id of [...new Set(ids)]) {
+    await tgSafe('editMessageText', {
+      inline_message_id: id,
+      text,
+      parse_mode: 'HTML',
+      reply_markup: markup,
+      link_preview_options: { is_disabled: true },
+    })
+  }
 }
 
 export async function remindDeal(deal: Deal) {
@@ -269,48 +272,99 @@ export async function remindDeal(deal: Deal) {
 
 // ---------- Заказ ----------
 
-export function renderOrder(order: Order): { text: string; markup: Markup } {
-  const lines = [`📦 <b>Заказ</b> · ${esc(order.title)}`]
-  if (order.price) lines.push(`💰 ${esc(order.price)}`)
-  if (order.deadline) lines.push(`⏰ Срок: ${formatWhen(order.deadline)}`)
-  lines.push('')
-  ORDER_STEPS.forEach((step, i) => {
-    const icon = i < order.step ? '✅' : i === order.step ? (i === ORDER_STEPS.length - 1 ? '🏁' : '🔵') : '⚪'
-    lines.push(i === order.step ? `${icon} <b>${step}</b>` : `${icon} ${step}`)
-  })
-  const d = new Date(order.updatedAt)
-  lines.push('')
-  lines.push(
-    `<i>Обновлено ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} · статус меняет ${esc(order.ownerName)}</i>`,
-  )
-  const btns: Array<Record<string, unknown>> = []
-  if (order.step > 0) btns.push({ text: '↩', callback_data: `o:b:${order.id}` })
-  if (order.step < ORDER_STEPS.length - 1)
-    btns.push({ text: `▶️ ${ORDER_STEPS[order.step + 1]}`, callback_data: `o:n:${order.id}` })
-  return { text: lines.join('\n'), markup: rows(btns) }
+export type CardMode = 'control' | 'share' | 'inline'
+
+function hhmm(ts: number) {
+  const d = new Date(ts)
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+
+export function openUrl(id: string) {
+  return state.hasMainApp
+    ? `https://t.me/${state.botUsername}?startapp=c_${id}`
+    : `https://t.me/${state.botUsername}?start=c_${id}`
+}
+
+export function openRow(id: string) {
+  return [{ text: 'Открыть', url: openUrl(id) }]
+}
+
+const ORDER_ICONS = ['📥', '🛠', '✅', '🏁']
+const TASK_ICONS = ['🆕', '🛠', '✅']
+
+function bar(done: number, total: number) {
+  return `${'▰'.repeat(done)}${'▱'.repeat(Math.max(0, total - done))}`
+}
+
+export function renderOrder(order: Order, mode: CardMode = 'inline'): { text: string; markup: Markup } {
+  const steps = stepsOf(order)
+  const isTask = order.kind === 'task'
+  const icon = (isTask ? TASK_ICONS : ORDER_ICONS)[order.step] ?? '•'
+  const last = order.step === steps.length - 1
+  const lines = [`${isTask ? '✅' : '📦'} <b>${esc(order.title)}</b>`, `${icon} ${steps[order.step]}  ${bar(order.step + 1, steps.length)}`]
+  if (order.note) lines.push(`📝 ${esc(order.note)}`)
+  const meta = [order.price ? esc(order.price) : '', order.deadline ? `до ${formatWhen(order.deadline)}` : '', `обновлено ${hhmm(order.updatedAt)}`]
+  lines.push(`<i>${meta.filter(Boolean).join(' · ')}</i>`)
+  const nav: Array<Record<string, unknown>> = []
+  if (order.step > 0) nav.push({ text: '↩', callback_data: `o:b:${order.id}` })
+  if (!last) nav.push({ text: `▶️ ${steps[order.step + 1]}`, callback_data: `o:n:${order.id}` })
+  let markup: Markup
+  if (mode === 'share') markup = rows(openRow(order.id))
+  else if (mode === 'control')
+    markup = rows(nav, [
+      { text: '📝 Заметка', callback_data: `o:note:${order.id}` },
+      { text: '📤 Отправить в чат', switch_inline_query: `#${order.id}` },
+    ])
+  else markup = rows(nav, openRow(order.id))
+  return { text: lines.join('\n'), markup }
 }
 
 export async function editOrderCard(order: Order) {
-  const { text, markup } = renderOrder(order)
-  const common = { text, parse_mode: 'HTML', reply_markup: markup, link_preview_options: { is_disabled: true } }
-  if (order.inlineMessageId) await tgSafe('editMessageText', { ...common, inline_message_id: order.inlineMessageId })
-  else if (order.business)
-    await tgSafe('editMessageText', {
-      ...common,
-      business_connection_id: order.business.connectionId,
-      chat_id: order.business.chatId,
-      message_id: order.business.messageId,
+  const edit = async (params: Record<string, unknown>, mode: CardMode) => {
+    const { text, markup } = renderOrder(order, mode)
+    return tgSafe('editMessageText', { ...params, text, parse_mode: 'HTML', reply_markup: markup, link_preview_options: { is_disabled: true } })
+  }
+  if (order.inlineMessageId) await edit({ inline_message_id: order.inlineMessageId }, 'inline')
+  if (order.business)
+    await edit(
+      { business_connection_id: order.business.connectionId, chat_id: order.business.chatId, message_id: order.business.messageId },
+      'inline',
+    )
+  for (const id of order.shares ?? []) await edit({ inline_message_id: id }, 'share')
+  if (order.control) await edit({ chat_id: order.control.chatId, message_id: order.control.messageId }, 'control')
+}
+
+async function notifyWatchers(order: Order) {
+  const steps = stepsOf(order)
+  for (const w of order.watchers ?? []) {
+    if (w === order.ownerId || !db.users[String(w)]?.started) continue
+    await tgSafe('sendMessage', {
+      chat_id: w,
+      text: `${order.kind === 'task' ? '✅' : '📦'} <b>${esc(order.title)}</b> → ${steps[order.step]}${order.note ? `\n📝 ${esc(order.note)}` : ''}`,
+      parse_mode: 'HTML',
+      disable_notification: order.step < steps.length - 1,
+      reply_markup: rows(openRow(order.id)),
     })
+  }
 }
 
 export async function moveOrder(order: Order, dir: 1 | -1) {
   const next = order.step + dir
-  if (next < 0 || next >= ORDER_STEPS.length) return false
+  if (next < 0 || next >= stepsOf(order).length) return false
   order.step = next
   order.updatedAt = Date.now()
   save()
   await editOrderCard(order)
+  await notifyWatchers(order)
   return true
+}
+
+export async function setOrderNote(order: Order, note: string) {
+  order.note = note.trim().slice(0, 300) || undefined
+  order.updatedAt = Date.now()
+  save()
+  await editOrderCard(order)
+  await notifyWatchers(order)
 }
 
 // ---------- Напоминания из инлайна ----------

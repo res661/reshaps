@@ -3,8 +3,10 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { createServer } from 'node:http'
 import { extname, join, normalize, resolve } from 'node:path'
 import type { AutoreplyStatus, Owner } from './db.ts'
-import { ORDER_STEPS, db, getOwner, save } from './db.ts'
-import { HOUR, MIN, addReminder, editDealCard, moveOrder, pendingThreads, state } from './bot/core.ts'
+import type { Deal, Order } from './db.ts'
+import { db, getOwner, newId, save, stepsOf } from './db.ts'
+import { HOUR, MIN, addReminder, editDealCard, moveOrder, pendingThreads, setOrderNote, state } from './bot/core.ts'
+import { extractDeadline, parseWhen } from './parse.ts'
 import { validateInitData } from './validateInitData.ts'
 
 const DIST = resolve('dist')
@@ -45,6 +47,26 @@ function auth(req: IncomingMessage): Owner | null {
   return getOwner(u.id, [u.first_name, u.last_name].filter(Boolean).join(' '), u.username)
 }
 
+function cardView(o: Order) {
+  const steps = stepsOf(o)
+  return {
+    id: o.id,
+    kind: o.kind ?? 'order',
+    title: o.title,
+    price: o.price ?? null,
+    deadline: o.deadline ?? null,
+    step: o.step,
+    steps,
+    stepName: steps[o.step],
+    note: o.note ?? null,
+    clientName: o.clientName ?? null,
+    ownerName: o.ownerName,
+    shares: (o.shares ?? []).length + (o.inlineMessageId ? 1 : 0),
+    watchers: (o.watchers ?? []).length,
+    updatedAt: o.updatedAt,
+  }
+}
+
 function snapshot(owner: Owner) {
   const now = Date.now()
   const unit = owner.settings.testMode ? MIN : HOUR
@@ -78,20 +100,17 @@ function snapshot(owner: Owner) {
         deadline: d.deadline,
         status: d.status,
         partner: d.creator.id === owner.id ? d.partner?.name ?? null : d.creator.name,
+        shares: (d.shares ?? []).length + (d.inlineMessageId ? 1 : 0),
       })),
     orders: Object.values(db.orders)
       .filter((o) => o.ownerId === owner.id)
       .sort((a, b) => b.updatedAt - a.updatedAt)
-      .slice(0, 50)
-      .map((o) => ({
-        id: o.id,
-        title: o.title,
-        price: o.price ?? null,
-        deadline: o.deadline ?? null,
-        step: o.step,
-        stepName: ORDER_STEPS[o.step],
-        clientName: o.clientName ?? null,
-      })),
+      .slice(0, 100)
+      .map((o) => cardView(o)),
+    notes: Object.values(db.notes)
+      .filter((n) => n.ownerId === owner.id)
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .slice(0, 200),
   }
 }
 
@@ -124,6 +143,25 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string) {
   const owner = auth(req)
   if (!owner) return send(res, 401, { error: 'unauthorized' })
   if (req.method === 'GET' && path === '/api/state') return send(res, 200, snapshot(owner))
+  const view = path.match(/^\/api\/view\/(\w+)$/)
+  if (req.method === 'GET' && view) {
+    const o = db.orders[view[1]]
+    if (o) {
+      if (o.ownerId !== owner.id) {
+        o.watchers = [...new Set([...(o.watchers ?? []), owner.id])]
+        save()
+      }
+      return send(res, 200, { type: 'card', own: o.ownerId === owner.id, card: cardView(o) })
+    }
+    const d = db.deals[view[1]]
+    if (d)
+      return send(res, 200, {
+        type: 'deal',
+        own: d.creator.id === owner.id,
+        deal: { id: d.id, text: d.text, deadline: d.deadline ?? null, status: d.status, creator: d.creator.name, partner: d.partner?.name ?? null },
+      })
+    return send(res, 404, { error: 'not_found' })
+  }
   if (req.method !== 'POST') return send(res, 405, { error: 'method' })
   const body = await readBody(req)
   if (path === '/api/settings') {
@@ -161,7 +199,75 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string) {
   if (m) {
     const o = db.orders[m[1]]
     if (!o || o.ownerId !== owner.id) return send(res, 404, { error: 'not_found' })
-    await moveOrder(o, body.action === 'back' ? -1 : 1)
+    if (body.action === 'note') await setOrderNote(o, String(body.note ?? ''))
+    else if (body.action === 'delete') delete db.orders[o.id]
+    else await moveOrder(o, body.action === 'back' ? -1 : 1)
+    save()
+    return send(res, 200, snapshot(owner))
+  }
+  if (path === '/api/card') {
+    const kind = body.kind === 'task' ? 'task' : 'order'
+    const title = String(body.title ?? '').trim().slice(0, 80)
+    if (!title) return send(res, 400, { error: 'title' })
+    const dl = body.deadline ? parseWhen(String(body.deadline)) : null
+    const now = Date.now()
+    const order: Order = {
+      id: newId(),
+      kind,
+      ownerId: owner.id,
+      ownerName: owner.name,
+      title,
+      price: kind === 'order' && body.price ? String(body.price).slice(0, 40) : undefined,
+      deadline: dl ?? undefined,
+      step: 0,
+      clientName: body.client ? String(body.client).slice(0, 60) : undefined,
+      shares: [],
+      createdAt: now,
+      updatedAt: now,
+    }
+    db.orders[order.id] = order
+    save()
+    return send(res, 200, { ...snapshot(owner), created: order.id })
+  }
+  if (path === '/api/deal') {
+    const raw = String(body.text ?? '').trim().slice(0, 300)
+    if (!raw) return send(res, 400, { error: 'text' })
+    const dl = extractDeadline(raw)
+    const deal: Deal = {
+      id: newId(),
+      text: dl.rest || raw,
+      deadline: dl.deadline,
+      deadlineLabel: dl.label,
+      creator: { id: owner.id, name: owner.name, confirmed: true },
+      status: 'pending',
+      createdAt: Date.now(),
+      shares: [],
+    }
+    db.deals[deal.id] = deal
+    save()
+    return send(res, 200, { ...snapshot(owner), created: deal.id })
+  }
+  if (path === '/api/reminder') {
+    const text = String(body.text ?? '').trim().slice(0, 500)
+    const due = parseWhen(String(body.when ?? ''))
+    if (!text || !due || due <= Date.now()) return send(res, 400, { error: 'when' })
+    addReminder({ ownerId: owner.id, contactId: 0, contactName: 'Заметка', text, dueAt: due, source: 'forward' })
+    return send(res, 200, snapshot(owner))
+  }
+  if (path === '/api/note') {
+    const text = String(body.text ?? '').trim().slice(0, 2000)
+    if (!text) return send(res, 400, { error: 'text' })
+    const note = { id: newId(), ownerId: owner.id, text, tag: String(body.tag ?? '').slice(0, 20), createdAt: Date.now() }
+    db.notes[note.id] = note
+    save()
+    return send(res, 200, snapshot(owner))
+  }
+  m = path.match(/^\/api\/note\/(\w+)$/)
+  if (m) {
+    const n = db.notes[m[1]]
+    if (!n || n.ownerId !== owner.id) return send(res, 404, { error: 'not_found' })
+    if (body.action === 'delete') delete db.notes[n.id]
+    save()
     return send(res, 200, snapshot(owner))
   }
   m = path.match(/^\/api\/deal\/(\w+)$/)

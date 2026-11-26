@@ -40,7 +40,7 @@ export function Cell({
       <span className={styles.right}>
         {loading ? <span className={styles.spinner} aria-hidden /> : null}
         {!loading && value ? <span className={styles.value}>{value}</span> : null}
-        {chevron ? <ChevronRight size={18} aria-hidden /> : null}
+        {chevron ? <ChevronRight size={20} strokeWidth={2.4} className={styles.chevron} aria-hidden /> : null}
       </span>
     </>
   )

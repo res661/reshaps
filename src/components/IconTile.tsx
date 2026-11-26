@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import styles from './IconTile.module.css'
 
-export type TileColor = 'blue' | 'red' | 'purple' | 'green' | 'orange' | 'cyan' | 'pink' | 'slate'
+export type TileColor = 'blue' | 'red' | 'purple' | 'green' | 'orange' | 'cyan' | 'pink' | 'slate' | 'grey' | 'yellow' | 'indigo'
 
 type IconTileProps = {
   color: TileColor

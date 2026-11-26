@@ -1,6 +1,6 @@
 .tile {
-  width: 36px;
-  height: 36px;
+  width: var(--tile);
+  height: var(--tile);
   border-radius: var(--radius-tile);
   display: inline-flex;
   align-items: center;
@@ -10,8 +10,9 @@
 }
 
 .tile svg {
-  width: 20px;
-  height: 20px;
+  width: 19px;
+  height: 19px;
+  stroke-width: 2.1;
 }
 
 .blue {
@@ -37,4 +38,21 @@
 }
 .slate {
   background: var(--tile-slate);
+}
+
+.grey {
+  background: var(--tile-grey);
+}
+
+.yellow {
+  background: var(--tile-yellow);
+}
+
+.indigo {
+  background: var(--tile-indigo);
+}
+
+.tile {
+  font-size: 15px;
+  font-weight: 600;
 }
