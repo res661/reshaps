@@ -49,3 +49,13 @@ BOT_TOKEN=
 ## Правила интерфейса
 
 Все следующие экраны собираются по [DESIGN.md](DESIGN.md).
+
+## Модуль «Личка» (прототип)
+
+Бот + Mini App для личных переписок: «напомни про это» (`.2ч` ответом на сообщение), неотвеченные, автоответ без Premium с кнопкой «Срочно», «Договорились» и «Заказ» через инлайн-режим, меню `/reshaps`.
+
+- Сервер: `server/index.ts` (Node 22.13+, без зависимостей, long polling, данные в `data/db.json`)
+- Mini App: `src/screens/lichka`
+- Запуск на Windows: `powershell -ExecutionPolicy Bypass -File start-reshaps.ps1` (туннель cloudflared, порт 3100)
+- Токен только в `.env` (`BOT_TOKEN=`), в репозиторий не попадает
+- Тесты разбора времени: `npm test`

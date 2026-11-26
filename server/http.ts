@@ -1,0 +1,221 @@
+import { createReadStream, existsSync, statSync } from 'node:fs'
+import type { IncomingMessage, ServerResponse } from 'node:http'
+import { createServer } from 'node:http'
+import { extname, join, normalize, resolve } from 'node:path'
+import type { AutoreplyStatus, Owner } from './db.ts'
+import { ORDER_STEPS, db, getOwner, save } from './db.ts'
+import { HOUR, MIN, addReminder, editDealCard, moveOrder, pendingThreads, state } from './bot/core.ts'
+import { validateInitData } from './validateInitData.ts'
+
+const DIST = resolve('dist')
+const TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.json': 'application/json',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+}
+
+function send(res: ServerResponse, code: number, body: unknown) {
+  res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+  res.end(JSON.stringify(body))
+}
+
+async function readBody(req: IncomingMessage): Promise<Record<string, unknown>> {
+  const chunks: Buffer[] = []
+  let size = 0
+  for await (const c of req) {
+    size += (c as Buffer).length
+    if (size > 64_000) throw new Error('too_big')
+    chunks.push(c as Buffer)
+  }
+  if (!chunks.length) return {}
+  return JSON.parse(Buffer.concat(chunks).toString('utf8')) as Record<string, unknown>
+}
+
+function auth(req: IncomingMessage): Owner | null {
+  const header = String(req.headers.authorization ?? '')
+  const initData = header.startsWith('tma ') ? header.slice(4) : ''
+  const result = validateInitData(initData, { maxAgeSec: 7 * 24 * 3600 })
+  if (!result.ok || !result.user) return null
+  const u = result.user
+  return getOwner(u.id, [u.first_name, u.last_name].filter(Boolean).join(' '), u.username)
+}
+
+function snapshot(owner: Owner) {
+  const now = Date.now()
+  const unit = owner.settings.testMode ? MIN : HOUR
+  return {
+    bot: state.botUsername,
+    me: { id: owner.id, name: owner.name },
+    connected: owner.connected,
+    rights: owner.rights,
+    settings: owner.settings,
+    reminders: db.reminders
+      .filter((r) => r.ownerId === owner.id && r.status === 'active')
+      .sort((a, b) => a.dueAt - b.dueAt)
+      .map((r) => ({ id: r.id, contactName: r.contactName, contactUsername: r.contactUsername, text: r.text, dueAt: r.dueAt })),
+    unanswered: pendingThreads(owner)
+      .sort((a, b) => a.lastIncomingAt - b.lastIncomingAt)
+      .map((t) => ({
+        contactId: t.contactId,
+        name: t.name,
+        username: t.username,
+        text: t.lastIncomingText,
+        since: t.lastIncomingAt,
+        overdue: now - t.lastIncomingAt >= owner.settings.unansweredHours * unit,
+      })),
+    deals: Object.values(db.deals)
+      .filter((d) => d.creator.id === owner.id || d.partner?.id === owner.id)
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .slice(0, 50)
+      .map((d) => ({
+        id: d.id,
+        text: d.text,
+        deadline: d.deadline,
+        status: d.status,
+        partner: d.creator.id === owner.id ? d.partner?.name ?? null : d.creator.name,
+      })),
+    orders: Object.values(db.orders)
+      .filter((o) => o.ownerId === owner.id)
+      .sort((a, b) => b.updatedAt - a.updatedAt)
+      .slice(0, 50)
+      .map((o) => ({
+        id: o.id,
+        title: o.title,
+        price: o.price ?? null,
+        deadline: o.deadline ?? null,
+        step: o.step,
+        stepName: ORDER_STEPS[o.step],
+        clientName: o.clientName ?? null,
+      })),
+  }
+}
+
+const STATUSES: AutoreplyStatus[] = ['busy', 'sleep', 'road', 'custom']
+const HHMM = /^\d{1,2}:\d{2}$/
+
+function applySettings(owner: Owner, body: Record<string, unknown>) {
+  const s = owner.settings
+  if (typeof body.unansweredEnabled === 'boolean') s.unansweredEnabled = body.unansweredEnabled
+  if (typeof body.unansweredHours === 'number' && body.unansweredHours >= 1 && body.unansweredHours <= 168)
+    s.unansweredHours = Math.round(body.unansweredHours)
+  if (typeof body.testMode === 'boolean') s.testMode = body.testMode
+  const a = body.autoreply as Record<string, unknown> | undefined
+  if (a && typeof a === 'object') {
+    if (typeof a.enabled === 'boolean') s.autoreply.enabled = a.enabled
+    if (typeof a.status === 'string' && STATUSES.includes(a.status as AutoreplyStatus)) s.autoreply.status = a.status as AutoreplyStatus
+    if (typeof a.customText === 'string') s.autoreply.customText = a.customText.slice(0, 500)
+    if (typeof a.cooldownHours === 'number' && a.cooldownHours >= 1 && a.cooldownHours <= 48)
+      s.autoreply.cooldownHours = Math.round(a.cooldownHours)
+    if (typeof a.scheduleEnabled === 'boolean') s.autoreply.scheduleEnabled = a.scheduleEnabled
+    if (typeof a.from === 'string' && HHMM.test(a.from)) s.autoreply.from = a.from
+    if (typeof a.to === 'string' && HHMM.test(a.to)) s.autoreply.to = a.to
+    // новые настройки — заново отвечаем всем
+    owner.autoreplySent = {}
+  }
+  save()
+}
+
+async function api(req: IncomingMessage, res: ServerResponse, path: string) {
+  const owner = auth(req)
+  if (!owner) return send(res, 401, { error: 'unauthorized' })
+  if (req.method === 'GET' && path === '/api/state') return send(res, 200, snapshot(owner))
+  if (req.method !== 'POST') return send(res, 405, { error: 'method' })
+  const body = await readBody(req)
+  if (path === '/api/settings') {
+    applySettings(owner, body)
+    return send(res, 200, snapshot(owner))
+  }
+  let m = path.match(/^\/api\/reminder\/(\w+)$/)
+  if (m) {
+    const rem = db.reminders.find((r) => r.id === m![1] && r.ownerId === owner.id)
+    if (!rem) return send(res, 404, { error: 'not_found' })
+    if (body.action === 'done' || body.action === 'delete') rem.status = 'done'
+    if (body.action === 'snooze') rem.dueAt = Date.now() + Math.max(1, Number(body.minutes) || 60) * MIN
+    save()
+    return send(res, 200, snapshot(owner))
+  }
+  m = path.match(/^\/api\/unanswered\/(-?\d+)$/)
+  if (m) {
+    const t = db.threads[`${owner.id}:${m[1]}`]
+    if (!t) return send(res, 404, { error: 'not_found' })
+    if (body.action === 'mute') t.muted = true
+    if (body.action === 'remind')
+      addReminder({
+        ownerId: owner.id,
+        contactId: t.contactId,
+        contactName: t.name,
+        contactUsername: t.username,
+        text: t.lastIncomingText,
+        dueAt: Date.now() + 2 * HOUR,
+        source: 'unanswered',
+      })
+    save()
+    return send(res, 200, snapshot(owner))
+  }
+  m = path.match(/^\/api\/order\/(\w+)$/)
+  if (m) {
+    const o = db.orders[m[1]]
+    if (!o || o.ownerId !== owner.id) return send(res, 404, { error: 'not_found' })
+    await moveOrder(o, body.action === 'back' ? -1 : 1)
+    return send(res, 200, snapshot(owner))
+  }
+  m = path.match(/^\/api\/deal\/(\w+)$/)
+  if (m) {
+    const d = db.deals[m[1]]
+    if (!d || (d.creator.id !== owner.id && d.partner?.id !== owner.id)) return send(res, 404, { error: 'not_found' })
+    if (body.action === 'done') d.status = 'done'
+    save()
+    await editDealCard(d)
+    return send(res, 200, snapshot(owner))
+  }
+  if (path === '/api/test-reminder') {
+    addReminder({
+      ownerId: owner.id,
+      contactId: 0,
+      contactName: 'Проверка',
+      text: 'Это тестовое напоминание из Reshaps. Так будут выглядеть напоминания о сообщениях',
+      dueAt: Date.now() + MIN,
+      source: 'forward',
+    })
+    return send(res, 200, snapshot(owner))
+  }
+  return send(res, 404, { error: 'not_found' })
+}
+
+function serveStatic(res: ServerResponse, urlPath: string) {
+  const clean = normalize(decodeURIComponent(urlPath)).replace(/^([/\\])+/, '')
+  let file = join(DIST, clean)
+  if (!file.startsWith(DIST) || !existsSync(file) || statSync(file).isDirectory()) file = join(DIST, 'index.html')
+  if (!existsSync(file)) {
+    res.writeHead(503, { 'content-type': 'text/plain; charset=utf-8' })
+    return res.end('Mini app не собран: npm run build')
+  }
+  const ext = extname(file)
+  res.writeHead(200, {
+    'content-type': TYPES[ext] ?? 'application/octet-stream',
+    'cache-control': ext === '.html' ? 'no-store' : 'public, max-age=31536000, immutable',
+  })
+  createReadStream(file).pipe(res)
+}
+
+export function startHttp(port: number) {
+  const server = createServer((req, res) => {
+    const url = new URL(req.url ?? '/', 'http://localhost')
+    if (url.pathname === '/health') return send(res, 200, { ok: true })
+    if (url.pathname.startsWith('/api/')) {
+      api(req, res, url.pathname).catch((err) => {
+        console.error('[api]', (err as Error).message)
+        send(res, 500, { error: 'server' })
+      })
+      return
+    }
+    serveStatic(res, url.pathname)
+  })
+  server.listen(port, () => console.log(`[http] http://localhost:${port}`))
+  return server
+}

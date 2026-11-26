@@ -1,0 +1,76 @@
+import { getInitData } from './telegram.ts'
+
+export type AutoreplyStatus = 'busy' | 'sleep' | 'road' | 'custom'
+
+export type Settings = {
+  unansweredEnabled: boolean
+  unansweredHours: number
+  testMode: boolean
+  autoreply: {
+    enabled: boolean
+    status: AutoreplyStatus
+    customText: string
+    cooldownHours: number
+    scheduleEnabled: boolean
+    from: string
+    to: string
+  }
+}
+
+export type AppState = {
+  bot: string
+  me: { id: number; name: string }
+  connected: boolean
+  rights: { canReply: boolean; canDeleteAll: boolean; canRead: boolean }
+  settings: Settings
+  reminders: Array<{ id: string; contactName: string; contactUsername?: string; text: string; dueAt: number }>
+  unanswered: Array<{ contactId: number; name: string; username?: string; text: string; since: number; overdue: boolean }>
+  deals: Array<{ id: string; text: string; deadline?: number; status: 'pending' | 'agreed' | 'due' | 'done'; partner: string | null }>
+  orders: Array<{
+    id: string
+    title: string
+    price: string | null
+    deadline: number | null
+    step: number
+    stepName: string
+    clientName: string | null
+  }>
+}
+
+export class ApiError extends Error {
+  status: number
+  constructor(status: number) {
+    super(`api ${status}`)
+    this.status = status
+  }
+}
+
+export async function api<T = AppState>(path: string, body?: unknown): Promise<T> {
+  const res = await fetch(path, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: { 'content-type': 'application/json', authorization: `tma ${getInitData()}` },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+  if (!res.ok) throw new ApiError(res.status)
+  return (await res.json()) as T
+}
+
+const MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек']
+
+export function fmtWhen(ts: number): string {
+  const d = new Date(ts)
+  const now = new Date()
+  const hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+  if (d.toDateString() === now.toDateString()) return hm
+  const tm = new Date(now.getTime() + 86_400_000)
+  if (d.toDateString() === tm.toDateString()) return `завтра ${hm}`
+  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${hm}`
+}
+
+export function fmtAgo(ts: number): string {
+  const min = Math.max(1, Math.round((Date.now() - ts) / 60_000))
+  if (min < 60) return `${min} мин`
+  const h = Math.round(min / 60)
+  if (h < 48) return `${h} ч`
+  return `${Math.round(h / 24)} дн`
+}

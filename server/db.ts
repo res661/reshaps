@@ -1,0 +1,195 @@
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+
+export type AutoreplyStatus = 'busy' | 'sleep' | 'road' | 'custom'
+
+export type Settings = {
+  unansweredEnabled: boolean
+  unansweredHours: number
+  testMode: boolean
+  autoreply: {
+    enabled: boolean
+    status: AutoreplyStatus
+    customText: string
+    cooldownHours: number
+    scheduleEnabled: boolean
+    from: string
+    to: string
+  }
+}
+
+export type Rights = { canReply: boolean; canDeleteAll: boolean; canRead: boolean; canDeleteSent?: boolean }
+
+export type Owner = {
+  id: number
+  name: string
+  username?: string
+  connectionId?: string
+  userChatId?: number
+  connected: boolean
+  rights: Rights
+  settings: Settings
+  autoreplySent: Record<string, number>
+  urgentSent: Record<string, number>
+}
+
+export type Reminder = {
+  id: string
+  ownerId: number
+  contactId: number
+  contactName: string
+  contactUsername?: string
+  text: string
+  dueAt: number
+  createdAt: number
+  status: 'active' | 'sent' | 'done'
+  source: 'business' | 'forward' | 'unanswered'
+}
+
+export type Thread = {
+  ownerId: number
+  contactId: number
+  name: string
+  username?: string
+  lastIncomingAt: number
+  lastIncomingText: string
+  lastOutgoingAt: number
+  nudged: boolean
+  muted: boolean
+}
+
+export type Party = { id: number; name: string; confirmed: boolean }
+
+export type Deal = {
+  id: string
+  text: string
+  deadline?: number
+  deadlineLabel?: string
+  inlineMessageId?: string
+  creator: Party
+  partner?: Party
+  status: 'pending' | 'agreed' | 'due' | 'done'
+  remindedAt?: number
+  createdAt: number
+}
+
+export const ORDER_STEPS = ['Принят', 'В работе', 'Готово', 'Сдано'] as const
+
+export type Order = {
+  id: string
+  ownerId: number
+  ownerName: string
+  title: string
+  price?: string
+  deadline?: number
+  deadlineLabel?: string
+  step: number
+  clientName?: string
+  inlineMessageId?: string
+  business?: { connectionId: string; chatId: number; messageId: number }
+  remindedAt?: number
+  createdAt: number
+  updatedAt: number
+}
+
+export type User = { id: number; name: string; started: boolean }
+
+type Data = {
+  owners: Record<string, Owner>
+  connections: Record<string, number>
+  reminders: Reminder[]
+  threads: Record<string, Thread>
+  deals: Record<string, Deal>
+  orders: Record<string, Order>
+  users: Record<string, User>
+}
+
+const FILE = resolve(process.env.DATA_FILE ?? 'data/db.json')
+
+function empty(): Data {
+  return { owners: {}, connections: {}, reminders: [], threads: {}, deals: {}, orders: {}, users: {} }
+}
+
+function load(): Data {
+  if (!existsSync(FILE)) return empty()
+  try {
+    return { ...empty(), ...(JSON.parse(readFileSync(FILE, 'utf8')) as Partial<Data>) }
+  } catch {
+    return empty()
+  }
+}
+
+export const db: Data = load()
+
+let timer: NodeJS.Timeout | null = null
+export function save() {
+  if (timer) return
+  timer = setTimeout(() => {
+    timer = null
+    flush()
+  }, 300)
+}
+
+export function flush() {
+  mkdirSync(dirname(FILE), { recursive: true })
+  const tmp = `${FILE}.tmp`
+  writeFileSync(tmp, JSON.stringify(db, null, 1))
+  renameSync(tmp, FILE)
+}
+
+export function newId(): string {
+  return Math.random().toString(36).slice(2, 10)
+}
+
+export function defaultSettings(): Settings {
+  return {
+    unansweredEnabled: true,
+    unansweredHours: 24,
+    testMode: false,
+    autoreply: {
+      enabled: false,
+      status: 'busy',
+      customText: '',
+      cooldownHours: 3,
+      scheduleEnabled: false,
+      from: '23:00',
+      to: '08:00',
+    },
+  }
+}
+
+export function getOwner(id: number, name = '', username?: string): Owner {
+  const key = String(id)
+  let owner = db.owners[key]
+  if (!owner) {
+    owner = {
+      id,
+      name,
+      username,
+      connected: false,
+      rights: { canReply: false, canDeleteAll: false, canRead: false },
+      settings: defaultSettings(),
+      autoreplySent: {},
+      urgentSent: {},
+    }
+    db.owners[key] = owner
+    save()
+  }
+  if (name) owner.name = name
+  if (username) owner.username = username
+  return owner
+}
+
+export function touchUser(id: number, name: string, started?: boolean): User {
+  const key = String(id)
+  const user = db.users[key] ?? { id, name, started: false }
+  user.name = name || user.name
+  if (started) user.started = true
+  db.users[key] = user
+  save()
+  return user
+}
+
+export function threadKey(ownerId: number, contactId: number) {
+  return `${ownerId}:${contactId}`
+}

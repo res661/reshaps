@@ -76,6 +76,8 @@ type TelegramWebApp = {
   ) => void
   onEvent: (event: string, cb: () => void) => void
   offEvent: (event: string, cb: () => void) => void
+  switchInlineQuery?: (query: string, chooseChatTypes?: string[]) => void
+  openTelegramLink?: (url: string) => void
   contentSafeAreaInset?: SafeInset
   safeAreaInset?: SafeInset
 }
@@ -417,4 +419,23 @@ export function showPopup(params: {
       resolve,
     })
   })
+}
+
+export function getInitData(): string {
+  return getTelegram()?.initData ?? ''
+}
+
+/** Открыть выбор чата и вставить «@бот query» в поле ввода */
+export function switchInline(query: string, fallbackUrl: string) {
+  const tg = getTelegram()
+  if (tg && isTelegramEnv() && tg.switchInlineQuery) {
+    try {
+      tg.switchInlineQuery(query, ['users', 'groups'])
+      return
+    } catch {
+      /* старый клиент */
+    }
+  }
+  if (tg?.openTelegramLink && isTelegramEnv()) tg.openTelegramLink(fallbackUrl)
+  else window.open(fallbackUrl, '_blank')
 }
