@@ -1,3 +1,5 @@
+import { tg } from './tg.ts'
+import { shareResultFor } from './bot/handlers.ts'
 import { createReadStream, existsSync, statSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { createServer } from 'node:http'
@@ -247,6 +249,29 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string) {
     db.orders[order.id] = order
     save()
     return send(res, 200, { ...snapshot(owner), created: order.id })
+  }
+  m = path.match(/^\/api\/prepare\/(\w+)$/)
+  if (m) {
+    const result = shareResultFor(owner.id, m[1])
+    if (!result) return send(res, 404, { error: 'not_found' })
+    try {
+      const prepared = await tg<{ id: string; expiration_date: number }>('savePreparedInlineMessage', {
+        user_id: owner.id,
+        result,
+        allow_user_chats: true,
+        allow_bot_chats: false,
+        allow_group_chats: true,
+        allow_channel_chats: true,
+      })
+      db.prepared[prepared.id] = { itemId: m[1], userId: owner.id, at: Date.now(), expiresAt: prepared.expiration_date * 1000 }
+      for (const [k, v] of Object.entries(db.prepared)) if (v.expiresAt < Date.now()) delete db.prepared[k]
+      save()
+      console.log('[prepared]', m[1], 'buttons:', (result.reply_markup?.inline_keyboard ?? []).flat().length)
+      return send(res, 200, { id: prepared.id })
+    } catch (err) {
+      console.error('[prepared] fail', (err as Error).message)
+      return send(res, 502, { error: 'prepare_failed' })
+    }
   }
   if (path === '/api/project') {
     const title = String(body.title ?? '').trim().slice(0, 60)

@@ -132,13 +132,17 @@ type Data = {
   orders: Record<string, Order>
   notes: Record<string, Note>
   projects: Record<string, Project>
+  /** Черновики инлайн-карточек: живут до выбора результата, переживают перезапуск */
+  drafts: Record<string, { at: number; kind: string; data: unknown }>
+  /** Подготовленные сообщения для WebApp.shareMessage */
+  prepared: Record<string, { itemId: string; userId: number; at: number; expiresAt: number }>
   users: Record<string, User>
 }
 
 const FILE = resolve(process.env.DATA_FILE ?? 'data/db.json')
 
 function empty(): Data {
-  return { owners: {}, connections: {}, reminders: [], threads: {}, deals: {}, orders: {}, notes: {}, projects: {}, users: {} }
+  return { owners: {}, connections: {}, reminders: [], threads: {}, deals: {}, orders: {}, notes: {}, projects: {}, drafts: {}, prepared: {}, users: {} }
 }
 
 function load(): Data {

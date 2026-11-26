@@ -77,6 +77,7 @@ type TelegramWebApp = {
   onEvent: (event: string, cb: () => void) => void
   offEvent: (event: string, cb: () => void) => void
   switchInlineQuery?: (query: string, chooseChatTypes?: string[]) => void
+  shareMessage?: (msgId: string, callback?: (sent: boolean) => void) => void
   openTelegramLink?: (url: string) => void
   isVersionAtLeast?: (version: string) => boolean
   requestFullscreen?: () => void
@@ -461,4 +462,22 @@ export function switchInline(query: string, fallbackUrl: string) {
   }
   if (tg?.openTelegramLink && isTelegramEnv()) tg.openTelegramLink(fallbackUrl)
   else window.open(fallbackUrl, '_blank')
+}
+
+/** Можно ли отправить подготовленное ботом сообщение (Bot API 8.0+) */
+export function canShareMessage(): boolean {
+  const tg = getTelegram()
+  return Boolean(tg && isTelegramEnv() && tg.shareMessage && tg.isVersionAtLeast?.('8.0'))
+}
+
+/** Открыть нативный выбор чата для подготовленного сообщения; true — отправлено */
+export function shareMessage(msgId: string): Promise<boolean> {
+  const tg = getTelegram()
+  return new Promise((resolve) => {
+    try {
+      tg?.shareMessage?.(msgId, (sent) => resolve(Boolean(sent)))
+    } catch {
+      resolve(false)
+    }
+  })
 }

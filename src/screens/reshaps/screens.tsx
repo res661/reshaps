@@ -8,7 +8,7 @@ import { Input } from '../../components/Input.tsx'
 import { Skeleton } from '../../components/Skeleton.tsx'
 import type { AppState, CardItem, ViewResult } from '../../lib/api.ts'
 import { api, fmtWhen } from '../../lib/api.ts'
-import { isTelegramEnv, showConfirm, showPopup, switchInline, useMainButton } from '../../lib/telegram.ts'
+import { canShareMessage, isTelegramEnv, shareMessage, showConfirm, showPopup, switchInline, useMainButton } from '../../lib/telegram.ts'
 import type { Act, Nav } from './Reshaps.tsx'
 import styles from './reshaps.module.css'
 import { ActionRow, CheckMark, Empty, Group, LargeHeader, Progress } from './ui.tsx'
@@ -18,7 +18,17 @@ type Props = { data: AppState; act: Act; nav: Nav }
 const ORDER_ICONS = ['📥', '🛠', '✅', '🏁']
 const TASK_ICONS = ['🆕', '🛠', '✅']
 
-function share(data: AppState, id: string) {
+/** Отправить живую карточку: сначала готовое сообщение с кнопками (shareMessage), иначе инлайн-режим */
+async function share(data: AppState, id: string) {
+  if (canShareMessage()) {
+    try {
+      const { id: msgId } = await api<{ id: string }>(`/api/prepare/${id}`, {})
+      await shareMessage(msgId)
+      return
+    } catch {
+      /* ниже — запасной путь */
+    }
+  }
   switchInline(`#${id}`, `https://t.me/${data.bot}`)
 }
 
@@ -190,7 +200,7 @@ export function DealDetail({ data, act, nav, id }: Props & { id: string }) {
     visible: Boolean(d) && status !== 'done',
     onClick: () => {
       if (!d) return
-      if (status === 'pending') share(data, d.id)
+      if (status === 'pending') void share(data, d.id)
       else void act(`/api/deal/${d.id}`, { action: 'done' }, 'Отмечено')
     },
   })
@@ -210,7 +220,7 @@ export function DealDetail({ data, act, nav, id }: Props & { id: string }) {
         </div>
       </div>
       <Group footer={d.shares ? `Карточка в ${d.shares} ${plural(d.shares, 'чате', 'чатах', 'чатах')} · обновляется сама` : 'Отправь карточку человеку — он нажмёт «Подтверждаю»'}>
-        <ActionRow icon={<Send size={20} />} onClick={() => share(data, d.id)}>
+        <ActionRow icon={<Send size={20} />} onClick={() => void share(data, d.id)}>
           Отправить в чат
         </ActionRow>
       </Group>
@@ -355,7 +365,7 @@ export function CardDetail({ data, act, nav, id }: Props & { id: string }) {
             : 'Отправь карточку — человек увидит, как меняется статус'
         }
       >
-        <ActionRow icon={<Send size={20} />} onClick={() => share(data, c.id)}>
+        <ActionRow icon={<Send size={20} />} onClick={() => void share(data, c.id)}>
           Отправить в чат
         </ActionRow>
         {c.step > 0 ? (
@@ -451,7 +461,7 @@ export function ProjectDetail({ data, act, nav, id }: Props & { id: string }) {
   const p = data.projects.find((x) => x.id === id)
   const [addOpen, setAddOpen] = useState(false)
   const [text, setText] = useState('')
-  useMainButton({ text: 'Отправить в чат', visible: Boolean(p) && !addOpen, onClick: () => p && share(data, p.id) })
+  useMainButton({ text: 'Отправить в чат', visible: Boolean(p) && !addOpen, onClick: () => p && void share(data, p.id) })
   if (!p) return <Missing nav={nav} />
   const total = p.items.length
   return (
@@ -498,7 +508,7 @@ export function ProjectDetail({ data, act, nav, id }: Props & { id: string }) {
         ) : null}
       </Group>
       <Group footer={p.shares ? `В ${p.shares} ${plural(p.shares, 'чате', 'чатах', 'чатах')} · обновляется у всех сам` : undefined}>
-        <ActionRow icon={<Send size={20} />} onClick={() => share(data, p.id)}>
+        <ActionRow icon={<Send size={20} />} onClick={() => void share(data, p.id)}>
           Отправить в чат
         </ActionRow>
         <ActionRow

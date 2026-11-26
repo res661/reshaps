@@ -206,7 +206,28 @@ export function inSchedule(owner: Owner, now = new Date()): boolean {
 
 // ---------- Договорились ----------
 
-export const drafts = new Map<string, { kind: 'deal'; deal: Deal } | { kind: 'order'; order: Order } | { kind: 'project'; project: Project }>()
+type Draft = { kind: 'deal'; deal: Deal } | { kind: 'order'; order: Order } | { kind: 'project'; project: Project }
+/** Черновики хранятся в db.json, чтобы карточка, отправленная до перезапуска, не «устаревала» */
+export const drafts = {
+  get(id: string): Draft | undefined {
+    return db.drafts[id]?.data as Draft | undefined
+  },
+  set(id: string, d: Draft) {
+    db.drafts[id] = { at: Date.now(), kind: d.kind, data: d }
+    const keys = Object.keys(db.drafts)
+    if (keys.length > 400) {
+      const old = keys.sort((a, b) => db.drafts[a].at - db.drafts[b].at).slice(0, keys.length - 300)
+      for (const k of old) delete db.drafts[k]
+    }
+    save()
+  },
+  delete(id: string) {
+    delete db.drafts[id]
+  },
+  get size() {
+    return Object.keys(db.drafts).length
+  },
+}
 
 export function dealPartiesStarted(deal: Deal) {
   const a = db.users[String(deal.creator.id)]?.started
@@ -309,7 +330,7 @@ export function renderOrder(order: Order, mode: CardMode = 'inline'): { text: st
   if (order.step > 0) nav.push({ text: '↩', callback_data: `o:b:${order.id}` })
   if (!last) nav.push({ text: `▶️ ${steps[order.step + 1]}`, callback_data: `o:n:${order.id}` })
   let markup: Markup
-  if (mode === 'share') markup = rows(openRow(order.id))
+  if (mode === 'share') markup = rows([{ text: '🔔 Следить', callback_data: `w:${order.id}` }, ...openRow(order.id)])
   else if (mode === 'control')
     markup = rows(nav, [
       { text: '📝 Заметка', callback_data: `o:note:${order.id}` },
@@ -381,7 +402,10 @@ export function renderProject(p: Project, withButtons = true): { text: string; m
   const btns: Array<Array<Record<string, unknown>>> = []
   if (withButtons)
     p.items.forEach((item, i) => {
-      if (item.doneBy) return
+      if (item.doneBy) {
+        btns.push([{ text: `✅ ${i + 1} · ${short(item.doneBy.name, 14)} — вернуть`, callback_data: `p:u:${p.id}:${i}` }])
+        return
+      }
       btns.push([
         { text: item.takenBy ? `✋ ${i + 1} · ${short(item.takenBy.name, 12)}` : `✋ Беру ${i + 1}`, callback_data: `p:t:${p.id}:${i}` },
         { text: `✅ Сделал ${i + 1}`, callback_data: `p:d:${p.id}:${i}` },

@@ -610,6 +610,11 @@ function shareResults(userId: number, id: string): any[] {
   return []
 }
 
+/** Готовый InlineQueryResult (с кнопками) для savePreparedInlineMessage */
+export function shareResultFor(userId: number, id: string): any | null {
+  return shareResults(userId, id)[0] ?? null
+}
+
 function liveCardResults(userId: number): any[] {
   const orders = Object.values(db.orders)
     .filter((o) => o.ownerId === userId && o.step < stepsOf(o).length - 1)
@@ -722,7 +727,6 @@ async function onInline(q: any) {
     }
   }
   // чистим старые черновики
-  if (drafts.size > 2000) for (const k of [...drafts.keys()].slice(0, 1000)) drafts.delete(k)
   await tgSafe('answerInlineQuery', {
     inline_query_id: q.id,
     results,
@@ -733,6 +737,7 @@ async function onInline(q: any) {
 }
 
 function onChosen(r: any) {
+  console.log('[chosen]', String(r.result_id).slice(0, 24), r.inline_message_id ? 'inline_message_id=yes' : 'inline_message_id=no')
   const share = String(r.result_id).match(/^s_(\w+)_\w+$/)
   if (share && r.inline_message_id) {
     const item = db.orders[share[1]] ?? db.deals[share[1]] ?? db.projects[share[1]]
@@ -816,7 +821,7 @@ async function onCallback(cq: any) {
     const item = ensureDraft(b, cq.inline_message_id)
     const project = item && 'items' in item ? (item as Project) : null
     if (!project) return answer(cq.id, 'Карточка устарела', true)
-    if (cq.inline_message_id && !project.inlineMessageId && !(project.shares ?? []).includes(cq.inline_message_id))
+    if (cq.inline_message_id && cq.inline_message_id !== project.inlineMessageId && !(project.shares ?? []).includes(cq.inline_message_id))
       project.shares = [...(project.shares ?? []), cq.inline_message_id]
     const it = project.items[Number(c)]
     if (!it) return answer(cq.id)
@@ -833,7 +838,13 @@ async function onCallback(cq: any) {
         it.takenBy = me
         msg = `Ты берёшь: ${short(it.text, 40)}`
       }
+    } else if (a === 'u') {
+      if (!it.doneBy) return answer(cq.id)
+      if (it.doneBy.id !== from.id && from.id !== project.ownerId) return answer(cq.id, `Вернуть может ${it.doneBy.name} или ${project.ownerName}`, true)
+      it.doneBy = undefined
+      msg = 'Вернул в работу'
     } else if (a === 'd') {
+      if (it.doneBy) return answer(cq.id, 'Уже сделано')
       it.doneBy = me
       if (!it.takenBy) it.takenBy = me
       msg = 'Отмечено ✅'
@@ -842,6 +853,22 @@ async function onCallback(cq: any) {
     save()
     await editProjectCard(project)
     return answer(cq.id, msg)
+  }
+
+  if (kind === 'w') {
+    const order = db.orders[a]
+    if (!order) return answer(cq.id, 'Карточка устарела', true)
+    if (cq.inline_message_id && cq.inline_message_id !== order.inlineMessageId && !(order.shares ?? []).includes(cq.inline_message_id)) {
+      order.shares = [...(order.shares ?? []), cq.inline_message_id].slice(-50)
+      save()
+    }
+    if (from.id === order.ownerId) return answer(cq.id, 'Это твоя карточка — статус меняй в Reshaps')
+    if (isStarted(from.id)) {
+      order.watchers = [...new Set([...(order.watchers ?? []), from.id])]
+      save()
+      return answer(cq.id, '🔔 Пришлю, когда статус изменится')
+    }
+    return tgSafe('answerCallbackQuery', { callback_query_id: cq.id, url: `https://t.me/${state.botUsername}?start=c_${order.id}` })
   }
 
   if (kind === 'o') {
