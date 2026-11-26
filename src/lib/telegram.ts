@@ -78,6 +78,10 @@ type TelegramWebApp = {
   offEvent: (event: string, cb: () => void) => void
   switchInlineQuery?: (query: string, chooseChatTypes?: string[]) => void
   openTelegramLink?: (url: string) => void
+  isVersionAtLeast?: (version: string) => boolean
+  requestFullscreen?: () => void
+  disableVerticalSwipes?: () => void
+  isFullscreen?: boolean
   contentSafeAreaInset?: SafeInset
   safeAreaInset?: SafeInset
 }
@@ -183,12 +187,28 @@ function clearThemeVars() {
 
 function syncSafeArea(tg: TelegramWebApp) {
   const root = document.documentElement
-  const content = tg.contentSafeAreaInset
-  if (!content) return
-  root.style.setProperty('--tg-content-safe-area-inset-top', `${content.top}px`)
-  root.style.setProperty('--tg-content-safe-area-inset-bottom', `${content.bottom}px`)
-  root.style.setProperty('--tg-content-safe-area-inset-left', `${content.left}px`)
-  root.style.setProperty('--tg-content-safe-area-inset-right', `${content.right}px`)
+  const pairs: Array<[string, SafeInset | undefined]> = [
+    ['--tg-safe-area-inset', tg.safeAreaInset],
+    ['--tg-content-safe-area-inset', tg.contentSafeAreaInset],
+  ]
+  for (const [prefix, inset] of pairs) {
+    if (!inset) continue
+    root.style.setProperty(`${prefix}-top`, `${inset.top ?? 0}px`)
+    root.style.setProperty(`${prefix}-bottom`, `${inset.bottom ?? 0}px`)
+    root.style.setProperty(`${prefix}-left`, `${inset.left ?? 0}px`)
+    root.style.setProperty(`${prefix}-right`, `${inset.right ?? 0}px`)
+  }
+  root.dataset.fullscreen = tg.isFullscreen ? 'true' : 'false'
+}
+
+const MOBILE = new Set(['ios', 'android', 'android_x'])
+
+/** На телефоне — полный экран (Bot API 8.0+) и без закрытия свайпом вниз */
+function goFullscreen(tg: TelegramWebApp) {
+  if (!MOBILE.has(tg.platform)) return
+  if (!tg.isVersionAtLeast?.('8.0')) return
+  safe(() => tg.requestFullscreen?.())
+  safe(() => tg.disableVerticalSwipes?.())
 }
 
 function applyTheme(tg: TelegramWebApp | null) {
@@ -232,6 +252,7 @@ export function initTelegram(): () => void {
     safe(() => tg.expand())
     safe(() => tg.setHeaderColor('secondary_bg_color'))
     safe(() => tg.setBackgroundColor?.('bg_color'))
+    goFullscreen(tg)
   }
   applyTheme(tg)
   if (!tg) return () => {}
@@ -244,7 +265,9 @@ export function initTelegram(): () => void {
   tg.onEvent('viewportChanged', onSafe)
   tg.onEvent('safeAreaChanged', onSafe)
   tg.onEvent('contentSafeAreaChanged', onSafe)
+  tg.onEvent('fullscreenChanged', onSafe)
   return () => {
+    tg.offEvent('fullscreenChanged', onSafe)
     tg.offEvent('themeChanged', onTheme)
     tg.offEvent('viewportChanged', onSafe)
     tg.offEvent('safeAreaChanged', onSafe)

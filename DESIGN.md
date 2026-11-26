@@ -188,6 +188,7 @@
 - `tg.ready()`
 - `tg.expand()`
 - `tg.setHeaderColor('secondary_bg_color')`
+- На телефоне (`ios`, `android`) при Bot API 8.0+ — `requestFullscreen()` и `disableVerticalSwipes()`
 - фон страницы `bg_color`, чтобы не мигала чужая заливка
 
 Дальше:
@@ -198,7 +199,7 @@
 - Главное действие экрана — MainButton через хук `useMainButton`. В браузере то же действие — обычная кнопка
 - Хаптика: `impact` light на нажатие, `notification` success или error на исход
 - Подтверждения через `showConfirm` и `showPopup`, не через `alert`. Вне Telegram те же вызовы открывают карточку в стиле системы
-- Нижний отступ: `env(safe-area-inset-bottom)` плюс `--tg-content-safe-area-inset-bottom`. Так же для верха и боков
+- Отступы: `max(env(safe-area-inset-*), --tg-safe-area-inset-*)` плюс `--tg-content-safe-area-inset-*`. В полноэкранном режиме верх не заходит под кнопки Telegram. Значения обновляются по `safeAreaChanged`, `contentSafeAreaChanged`, `fullscreenChanged`
 
 Проверка `initData` на сервере — `server/validateInitData.ts`. Это заготовка: HMAC по токену из `BOT_TOKEN`, без HTTP. Поле `hash` из строки проверки исключается, `signature` остаётся (отдельная схема Ed25519 для третьих сторон его как раз исключает).
 

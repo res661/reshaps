@@ -61,12 +61,23 @@
   --dur: 200ms;
   --ease: ease-out;
 
-  --safe-top: calc(env(safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px));
-  --safe-bottom: calc(
-    env(safe-area-inset-bottom, 0px) + var(--tg-content-safe-area-inset-bottom, 0px)
+  /* Системная зона (вырез, полоска жестов) + зона под кнопками Telegram в полноэкранном режиме */
+  --safe-top: calc(
+    max(env(safe-area-inset-top, 0px), var(--tg-safe-area-inset-top, 0px)) +
+      var(--tg-content-safe-area-inset-top, 0px)
   );
-  --safe-left: calc(env(safe-area-inset-left, 0px) + var(--tg-content-safe-area-inset-left, 0px));
-  --safe-right: calc(env(safe-area-inset-right, 0px) + var(--tg-content-safe-area-inset-right, 0px));
+  --safe-bottom: calc(
+    max(env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px)) +
+      var(--tg-content-safe-area-inset-bottom, 0px)
+  );
+  --safe-left: calc(
+    max(env(safe-area-inset-left, 0px), var(--tg-safe-area-inset-left, 0px)) +
+      var(--tg-content-safe-area-inset-left, 0px)
+  );
+  --safe-right: calc(
+    max(env(safe-area-inset-right, 0px), var(--tg-safe-area-inset-right, 0px)) +
+      var(--tg-content-safe-area-inset-right, 0px)
+  );
 
   color-scheme: dark;
   font-family: var(--font);
