@@ -1,16 +1,19 @@
 # Reshaps: cloudflared quick tunnel + bot server (long polling) on port 3100.
 # Does not touch TapTeddy (port 3000).
-# Run: powershell -ExecutionPolicy Bypass -File "$HOME\reshaps\start-reshaps.ps1"
+# Run: powershell -ExecutionPolicy Bypass -File "$HOME\reshaps\start-reshaps.ps1" [-KeepTunnel]
+#   -KeepTunnel: restart only the server, keep the running tunnel and its URL (BotFather Mini App URL stays valid).
+param([switch]$KeepTunnel)
 $ErrorActionPreference = "Continue"
 $dir = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $dir
 $port = 3100
 
 # 1. Stop old Reshaps processes only.
+$tunnelAlive = $KeepTunnel -and (Test-Path public_url.txt) -and (Get-CimInstance Win32_Process | Where-Object { $_.Name -eq "cloudflared.exe" -and $_.CommandLine -like "*localhost:$port*" })
 Get-CimInstance Win32_Process | Where-Object {
   ($_.Name -eq "node.exe" -and $_.CommandLine -like "*reshaps-lichka*") -or
   ($_.Name -eq "cmd.exe" -and $_.CommandLine -like "*reshaps-server.log*") -or
-  ($_.Name -eq "cloudflared.exe" -and $_.CommandLine -like "*localhost:$port*")
+  ($_.Name -eq "cloudflared.exe" -and $_.CommandLine -like "*localhost:$port*" -and -not $tunnelAlive)
 } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 # Whatever still listens on our port (older Reshaps without the marker).
 Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }
@@ -32,15 +35,18 @@ if (-not (Test-Path "node_modules")) { cmd /c "npm install --no-audit --no-fund"
 if (-not (Test-Path "dist\index.html")) { cmd /c "npm run build" | Out-Null }
 
 # 4. Tunnel.
+$url = $null
+if ($tunnelAlive) { $url = (Get-Content public_url.txt -TotalCount 1).Trim(); Write-Output "keeping tunnel $url" }
+if (-not $url) {
 if (Test-Path tunnel.log) { Remove-Item tunnel.log -Force }
 Start-Process -FilePath $cf -ArgumentList "tunnel","--no-autoupdate","--url","http://localhost:$port" -RedirectStandardError "$dir\tunnel.log" -RedirectStandardOutput "$dir\tunnel.out.log" -WindowStyle Hidden
-$url = $null
 for ($i = 0; $i -lt 60 -and -not $url; $i++) {
   Start-Sleep 1
   if (Test-Path tunnel.log) {
     $m = Select-String -Path tunnel.log -Pattern "https://[a-z0-9-]+\.trycloudflare\.com" | Select-Object -First 1
     if ($m) { $url = $m.Matches[0].Value }
   }
+}
 }
 if (-not $url) { Write-Output "tunnel URL not found, see tunnel.log"; exit 1 }
 Set-Content -Path public_url.txt -Value $url
