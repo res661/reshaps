@@ -22,6 +22,7 @@ import type { Deal, Order, Owner, Project } from '../db.ts'
 import { countTap, db, getOwner, newId, save } from '../db.ts'
 import { extractDeadline, formatWhen, parseOrder, parseProject, parseReminderCommand } from '../parse.ts'
 import { esc, tgSafe } from '../tg.ts'
+import { runTestK } from './testk.ts'
 import { newRequest, renderReview, sendReviewPhoto } from './reviews.ts'
 import { matchLiveCommand, newLive, sendLiveBusiness, sendProfile } from './live.ts'
 import {
@@ -167,6 +168,7 @@ export async function onBusinessMessage(msg: any) {
   const fromOwner = msg.from?.id === owner.id
   const text: string = (msg.text ?? '').trim()
 
+  if (msg.via_bot || msg.sender_business_bot) console.log(`[biz-msg] via_bot=${msg.via_bot ? 'yes' : 'no'} sender_business_bot=${msg.sender_business_bot ? 'yes' : 'no'} from_owner=${fromOwner} buttons=${countButtons(msg.reply_markup)}`)
   // Сообщения, отправленные ботом от имени владельца (автоответ, карточки), не считаются ответом
   if (msg.sender_business_bot || msg.is_from_offline) return
 
@@ -175,6 +177,11 @@ export async function onBusinessMessage(msg: any) {
       await deleteCommand(owner, msg)
       const menu = businessMenu(owner, msg.chat)
       await sendOwner(owner, menu.text, menu.markup, true)
+      return
+    }
+    if (/^[./]тестк$/i.test(text)) {
+      await deleteCommand(owner, msg)
+      await runTestK(owner, msg.business_connection_id, msg.chat.id)
       return
     }
     const liveCmd = matchLiveCommand(text, true)

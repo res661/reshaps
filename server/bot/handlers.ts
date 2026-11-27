@@ -4,6 +4,7 @@ import { countTap, db, getOwner, newId, save, stepsOf, touchUser } from '../db.t
 import { extractDeadline, formatWhen, parseInlineReminder, parseNatural, parseOrder, parseProject, parseReminderCommand, parseWhen } from '../parse.ts'
 import { esc, tg, tgSafe } from '../tg.ts'
 import { onBusinessMessage, onConnection } from './business.ts'
+import { onTestKStart, onTestKTap, testKInline, testKMark } from './testk.ts'
 import { renderReview, askCommentAfterRating, onReviewCallback, onReviewChosen, onReviewStart, onReviewText, onReviewsStart, requestForOrder, reviewArticle } from './reviews.ts'
 import { onWidgetQuery, refreshWidget, sendDayWidget, widgetAction } from './widget.ts'
 import { liveInlineResults, matchLiveCommand, newLive, onLiveCallback, onLiveChosen, onLiveStart, profileInlineResult, sendLivePrivate, sendProfile } from './live.ts'
@@ -256,6 +257,10 @@ async function onMessage(msg: any) {
     if (param.startsWith('reviews_')) {
       countTap('bot.reviews_page')
       await onReviewsStart(chat.id, param.slice(8))
+      return
+    }
+    if (param.startsWith('tk_')) {
+      await tg('sendMessage', { chat_id: chat.id, text: onTestKStart(msg.from.id, param.slice(3)) })
       return
     }
     if (param.startsWith('lv_')) {
@@ -547,6 +552,11 @@ async function onInline(q: any) {
   const remindMatch = raw.match(/^(напомни(?:ть)?|remind)(?:\s+(.*))?$/is)
   const reviewMatch = raw.match(/^(отзыв|оцени)\s*(.*)$/is)
   const liveMatch = matchLiveCommand(raw)
+  if (/^тестк$/i.test(raw)) {
+    testKMark(q.from.id)
+    await tgSafe('answerInlineQuery', { inline_query_id: q.id, results: testKInline(), cache_time: 0, is_personal: true })
+    return
+  }
   if (liveMatch?.kind === 'profile') {
     const r = await profileInlineResult(getOwner(q.from.id, nameOf(q.from), q.from.username))
     results = r ? [r] : []
@@ -754,6 +764,7 @@ async function onCallback(cq: any) {
   const [kind, a, b, c] = data.split(':')
   countTap(`cb.${kind}${kind === 'rv' || kind === 'wg' ? `.${a}` : ''}`)
 
+  if (kind === 'tk') return answer(cq.id, onTestKTap(cq, a), true)
   if (kind === 'lv') return answer(cq.id, await onLiveCallback(cq, a, b, c))
 
   if (kind === 'rv') {
