@@ -567,3 +567,15 @@
   width: 100%;
   margin-top: 6px;
 }
+
+.demoBadge {
+  margin: 6px auto -4px;
+  width: fit-content;
+  padding: 4px 12px;
+  border-radius: 99px;
+  background: rgba(191, 90, 242, 0.18);
+  color: #d9a6ff;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}

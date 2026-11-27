@@ -1,4 +1,5 @@
 import { getInitData } from './telegram.ts'
+import { DEMO, demoApi } from './demo.ts'
 
 export type ReviewCat = { id: string; name: string; emoji: string; rating: number; count: number; link?: string }
 
@@ -25,6 +26,7 @@ const TZ = (() => {
 
 /** Счётчик нажатий: только название функции, без данных */
 export function track(f: string) {
+  if (DEMO) return
   void fetch('/api/tap', {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `tma ${getInitData()}` },
@@ -58,6 +60,11 @@ export class ApiError extends Error {
 }
 
 export async function api<T = AppState>(path: string, body?: unknown, method?: 'GET' | 'POST' | 'DELETE'): Promise<T> {
+  if (DEMO) {
+    const r = await demoApi(path, body, method)
+    if (r === undefined) throw new ApiError(404)
+    return r as T
+  }
   const res = await fetch(path, {
     method: method ?? (body === undefined ? 'GET' : 'POST'),
     headers: { 'content-type': 'application/json', authorization: `tma ${getInitData()}`, 'x-tz': TZ },

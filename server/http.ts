@@ -305,6 +305,8 @@ export function startHttp(port: number) {
       })
       return
     }
+    // макет дизайна: сервер только раздаёт статику, данные — внутри приложения
+    if (process.env.RESHAPS_FULL !== '1' && (url.pathname.startsWith('/api/') || url.pathname.startsWith('/card/') || url.pathname.startsWith('/thumb/'))) return send(res, 410, { error: 'design_mode' })
     if (url.pathname.startsWith('/api/')) {
       api(req, res, url.pathname).catch((err) => {
         console.error('[api]', (err as Error).message)

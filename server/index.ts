@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { loadEnv } from './env.ts'
 loadEnv()
 
@@ -11,8 +12,24 @@ const { startHttp } = await import('./http.ts')
 const PORT = Number(process.env.PORT ?? 3100)
 state.webappUrl = process.env.WEBAPP_URL ?? ''
 
+// Режим «макет дизайна» (по умолчанию): бот отвечает только на /start кнопкой «Открыть»,
+// без инлайна, напоминаний, таймеров стриков и рисования карточек. Полная версия: RESHAPS_FULL=1
+const DESIGN = process.env.RESHAPS_FULL !== '1'
 // Свой чат с ботом + инлайн только для карточек из приложения. Без бизнес-подключений и чтения групп
-const ALLOWED = ['message', 'callback_query', 'inline_query', 'chosen_inline_result']
+const ALLOWED = DESIGN ? ['message'] : ['message', 'callback_query', 'inline_query', 'chosen_inline_result']
+
+async function designUpdate(u: any) {
+  const msg = u.message
+  if (!msg || msg.chat?.type !== 'private') return
+  if (!/^\/start\b/.test(String(msg.text ?? ''))) return
+  const url = state.webappUrl
+  await tg('sendMessage', {
+    chat_id: msg.chat.id,
+    text: '🎨 <b>Reshaps</b> — макет дизайна.\nОткрой приложение и посмотри экраны: всё на демо-данных, ничего не сохраняется и не отправляется.',
+    parse_mode: 'HTML',
+    reply_markup: url ? { inline_keyboard: [[{ text: 'Открыть', web_app: { url } }]] } : undefined,
+  })
+}
 
 async function setup() {
   const me = await tg<{ username: string; has_main_web_app?: boolean }>('getMe')
@@ -27,7 +44,7 @@ async function setup() {
   }
   await tg('deleteWebhook', { drop_pending_updates: false }).catch(() => {})
   await tg('setMyCommands', {
-    commands: [
+    commands: DESIGN ? [{ command: 'start', description: 'Открыть макет Reshaps' }] : [
       { command: 'start', description: 'Что умеет Reshaps' },
       { command: 'app', description: 'Открыть приложение' },
       { command: 'space', description: 'Общее пространство — ссылка для друга или группы' },
@@ -65,7 +82,7 @@ async function poll() {
         const kind = Object.keys(u).find((k) => k !== 'update_id') ?? '?'
         const t0 = Date.now()
         try {
-          await handleUpdate(u)
+          await (DESIGN ? designUpdate(u) : handleUpdate(u))
           console.log(`[upd] ${kind} ok ${Date.now() - t0}ms`)
         } catch (e) {
           console.error(`[upd] ${kind} failed:`, (e as Error).message)
@@ -80,7 +97,9 @@ async function poll() {
 
 startHttp(PORT)
 await setup()
-setInterval(() => void tick(), 15_000)
+// в макете — никаких фоновых задач (напоминания, стрики, перерисовка карточек)
+if (!DESIGN) setInterval(() => void tick(), 15_000)
+console.log(DESIGN ? '[mode] макет дизайна: только /start, без API и фоновых задач' : '[mode] полная версия')
 process.on('SIGINT', () => {
   flush()
   process.exit(0)

@@ -1,3 +1,4 @@
+import { DEMO, demoNotice } from './demo.ts'
 import { useEffect, useRef, useState } from 'react'
 
 export type TelegramColorScheme = 'light' | 'dark'
@@ -464,6 +465,10 @@ export function getInitData(): string {
 
 /** Поделиться ссылкой: нативное окно Telegram «Переслать», вне Telegram — системное «Поделиться» или копирование */
 export async function shareLink(url: string, text: string): Promise<'telegram' | 'shared' | 'copied'> {
+  if (DEMO) {
+    demoNotice('Макет: ссылки и отправка отключены')
+    return 'telegram'
+  }
   const tg = getTelegram()
   const share = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`
   if (tg?.openTelegramLink && isTelegramEnv()) {
@@ -487,6 +492,10 @@ export async function shareLink(url: string, text: string): Promise<'telegram' |
  * иначе — инлайн-режим @бота с запросом card_<id>. Вне Telegram — ссылка на инлайн.
  */
 export async function sendToChat(prepared: string | null, query: string, bot: string): Promise<'sent' | 'cancel' | 'inline' | 'link'> {
+  if (DEMO) {
+    demoNotice('Макет: отправка в чат отключена')
+    return 'cancel'
+  }
   const tg = getTelegram()
   if (tg && isTelegramEnv()) {
     if (prepared && tg.shareMessage && tg.isVersionAtLeast?.('8.0')) {

@@ -7,6 +7,7 @@ import { Skeleton } from '../../components/Skeleton.tsx'
 import { useToast } from '../../components/useToast.ts'
 import type { AppState } from '../../lib/api.ts'
 import { ApiError, api, track } from '../../lib/api.ts'
+import { DEMO } from '../../lib/demo.ts'
 import type { CardKind } from '../../lib/api.ts'
 import { AppGrid, MiniAppScreen } from './apps.tsx'
 import { SpaceScreen, SpacesScreen } from './spaces.tsx'
@@ -211,6 +212,7 @@ export function Reshaps() {
   }
   return (
     <div key={key} className={stack.length > 1 || dir === 'pop' ? styles[dir] : undefined}>
+      {DEMO ? <div className={styles.demoBadge}>🎨 Макет дизайна · демо-данные</div> : null}
       {screen}
     </div>
   )

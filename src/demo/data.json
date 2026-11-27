@@ -1,0 +1,2769 @@
+{
+ "state": {
+  "bot": "reshapsbot",
+  "me": {
+   "id": 1,
+   "name": "Рес"
+  },
+  "categories": [
+   {
+    "id": "cmanic",
+    "name": "Маникюр",
+    "emoji": "💅",
+    "createdAt": 1788025178338,
+    "rating": 4.8,
+    "count": 4,
+    "link": "https://t.me/reshapsbot?start=reviews_1_cmanic"
+   },
+   {
+    "id": "cbrows",
+    "name": "Брови",
+    "emoji": "✨",
+    "createdAt": 1788889178338,
+    "rating": 5,
+    "count": 2,
+    "link": "https://t.me/reshapsbot?start=reviews_1_cbrows"
+   },
+   {
+    "id": "cped",
+    "name": "Педикюр",
+    "emoji": "🦶",
+    "createdAt": 1790617178338,
+    "rating": 5,
+    "count": 1,
+    "link": "https://t.me/reshapsbot?start=reviews_1_cped"
+   }
+  ],
+  "reviewSummary": {
+   "rating": 4.9,
+   "count": 7
+  },
+  "reviewsLink": "https://t.me/reshapsbot?start=reviews_1",
+  "reminders": [
+   {
+    "id": "rm1",
+    "contactName": "Маша",
+    "contactUsername": "masha",
+    "text": "Скинуть фотки с поездки",
+    "dueAt": 1795811978338
+   },
+   {
+    "id": "rm2",
+    "contactName": "Вася",
+    "text": "Вернуть 1500 за пиццу",
+    "dueAt": 1795894778338
+   },
+   {
+    "id": "rm3",
+    "contactName": "Себе",
+    "text": "Купить подарок Кате",
+    "dueAt": 1796060378338
+   }
+  ],
+  "notes": [
+   {
+    "id": "n1",
+    "ownerId": 1,
+    "text": "Кафе «Пенка» на Мокотове — лучший флэт уайт",
+    "tag": "идеи",
+    "from": "Маша",
+    "createdAt": 1795783178338
+   },
+   {
+    "id": "n2",
+    "ownerId": 1,
+    "text": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    "tag": "ссылки",
+    "createdAt": 1795693178338
+   },
+   {
+    "id": "n3",
+    "ownerId": 1,
+    "text": "Паспорт продлить до марта",
+    "tag": "важное",
+    "createdAt": 1795585178338
+   },
+   {
+    "id": "n4",
+    "ownerId": 1,
+    "text": "Молоко, авокадо, гранола",
+    "tag": "покупки",
+    "from": "Вася",
+    "createdAt": 1795513178338
+   }
+  ],
+  "cards": [
+   {
+    "id": "v29d9xdj",
+    "kind": "poll",
+    "label": "Опрос дня",
+    "title": "Куда в субботу?",
+    "emoji": "📊",
+    "theme": "pink",
+    "summary": "Куда идём в субботу?",
+    "own": false,
+    "sent": 0,
+    "members": 0,
+    "updatedAt": 1795801178426
+   },
+   {
+    "id": "wa0zfsi6",
+    "kind": "mood",
+    "label": "Настроение",
+    "title": "Мы с тобой",
+    "emoji": "💖",
+    "theme": "pink",
+    "summary": "0 в карточке",
+    "own": false,
+    "sent": 0,
+    "members": 0,
+    "updatedAt": 1795801178404
+   },
+   {
+    "id": "obl8amri",
+    "kind": "list",
+    "label": "Список",
+    "title": "Ужин в пятницу",
+    "emoji": "🍝",
+    "theme": "green",
+    "summary": "0/4 готово",
+    "own": true,
+    "sent": 0,
+    "members": 0,
+    "updatedAt": 1795801178380
+   },
+   {
+    "id": "2bo7os2b",
+    "kind": "streak",
+    "label": "Стрик",
+    "title": "Мы с Машей",
+    "emoji": "💞",
+    "theme": "pink",
+    "summary": "🔥 23 · отметились 1/2",
+    "own": true,
+    "sent": 0,
+    "members": 2,
+    "updatedAt": 1795801178344,
+    "streak": {
+     "count": 23,
+     "best": 23,
+     "state": "risk",
+     "me": false,
+     "done": 1,
+     "need": 2,
+     "tier": "bronze",
+     "left": "5 ч 20 мин"
+    }
+   },
+   {
+    "id": "zoje52jy",
+    "kind": "streak",
+    "label": "Стрик",
+    "title": "Зал каждый день",
+    "emoji": "💪",
+    "theme": "green",
+    "summary": "🔥 30 · сегодня ✓",
+    "own": true,
+    "sent": 0,
+    "members": 3,
+    "updatedAt": 1795801178133,
+    "streak": {
+     "count": 30,
+     "best": 30,
+     "state": "lit",
+     "me": true,
+     "done": 3,
+     "need": 3,
+     "tier": "silver",
+     "left": "5 ч 20 мин"
+    }
+   },
+   {
+    "id": "dbi4qjow",
+    "kind": "streak",
+    "label": "Стрик",
+    "title": "Сто дней вместе",
+    "emoji": "👑",
+    "theme": "yellow",
+    "summary": "🔥 100 · сегодня ✓",
+    "own": true,
+    "sent": 0,
+    "members": 2,
+    "updatedAt": 1795801178104,
+    "streak": {
+     "count": 100,
+     "best": 100,
+     "state": "lit",
+     "me": true,
+     "done": 2,
+     "need": 2,
+     "tier": "gold",
+     "left": "5 ч 20 мин"
+    }
+   },
+   {
+    "id": "jcwuloj4",
+    "kind": "streak",
+    "label": "Стрик",
+    "title": "Английский",
+    "emoji": "📚",
+    "theme": "blue",
+    "summary": "🔥 0 · погас",
+    "own": true,
+    "sent": 0,
+    "members": 2,
+    "updatedAt": 1795801178071,
+    "streak": {
+     "count": 0,
+     "best": 6,
+     "state": "out",
+     "me": false,
+     "done": 0,
+     "need": 2,
+     "tier": "none",
+     "left": "5 ч 20 мин"
+    }
+   },
+   {
+    "id": "y6lr7nid",
+    "kind": "streak",
+    "label": "Стрик",
+    "title": "Мы с Машей",
+    "emoji": "💞",
+    "theme": "pink",
+    "summary": "🔥 12 · отметились 1/2",
+    "own": true,
+    "sent": 0,
+    "members": 2,
+    "updatedAt": 1795801178011,
+    "streak": {
+     "count": 12,
+     "best": 12,
+     "state": "risk",
+     "me": false,
+     "done": 1,
+     "need": 2,
+     "tier": "bronze",
+     "left": "5 ч 20 мин"
+    }
+   },
+   {
+    "id": "gm5ernb4",
+    "kind": "mood",
+    "label": "Настроение",
+    "title": "Мы с Машей",
+    "emoji": "💖",
+    "theme": "blue",
+    "summary": "3 в карточке",
+    "own": true,
+    "sent": 1,
+    "members": 3,
+    "updatedAt": 1795801177955
+   },
+   {
+    "id": "i55qdwdd",
+    "kind": "test",
+    "label": "Тест",
+    "title": "Насколько хорошо ты меня знаешь?",
+    "emoji": "💞",
+    "theme": "pink",
+    "summary": "прошли 2",
+    "own": true,
+    "sent": 1,
+    "members": 2,
+    "updatedAt": 1795801177914
+   },
+   {
+    "id": "uuex22e3",
+    "kind": "poll",
+    "label": "Опрос дня",
+    "title": "Опрос дня",
+    "emoji": "👑",
+    "theme": "pink",
+    "summary": "Кто из нас первым станет миллионером?",
+    "own": true,
+    "sent": 1,
+    "members": 4,
+    "updatedAt": 1795801177854
+   },
+   {
+    "id": "dzp4v1vc",
+    "kind": "quiz",
+    "label": "Викторина",
+    "title": "Квиз про космос",
+    "emoji": "🚀",
+    "theme": "orange",
+    "summary": "3 вопроса",
+    "own": true,
+    "sent": 1,
+    "members": 3,
+    "updatedAt": 1795801177762
+   },
+   {
+    "id": "i1qvg9d7",
+    "kind": "spy",
+    "label": "Шпион",
+    "title": "Шпион · пятница",
+    "emoji": "🕵️",
+    "theme": "purple",
+    "summary": "4 игрока",
+    "own": true,
+    "sent": 1,
+    "members": 4,
+    "updatedAt": 1795801177672
+   },
+   {
+    "id": "0qf613nx",
+    "kind": "list",
+    "label": "Список",
+    "title": "Поездка в горы",
+    "emoji": "🧳",
+    "theme": "green",
+    "summary": "2/5 готово",
+    "own": true,
+    "sent": 2,
+    "members": 4,
+    "updatedAt": 1795801177577
+   }
+  ],
+  "spaces": [
+   {
+    "id": "bptvmd6c",
+    "title": "Пятничная банда",
+    "emoji": "🍻",
+    "theme": "purple",
+    "kind": "group",
+    "own": false,
+    "members": 5,
+    "cards": 3,
+    "updatedAt": 1795801178448
+   },
+   {
+    "id": "nfnnvx6i",
+    "title": "Мы с Машей",
+    "emoji": "💞",
+    "theme": "pink",
+    "kind": "person",
+    "own": true,
+    "members": 2,
+    "cards": 3,
+    "updatedAt": 1795801178404
+   }
+  ],
+  "linkMode": "start",
+  "settings": {
+   "streakRemind": true,
+   "tz": "Europe/Warsaw"
+  }
+ },
+ "cards": {
+  "v29d9xdj": {
+   "id": "v29d9xdj",
+   "kind": "poll",
+   "label": "Опрос дня",
+   "title": "Куда в субботу?",
+   "emoji": "📊",
+   "theme": "pink",
+   "summary": "Куда идём в субботу?",
+   "own": false,
+   "sent": 0,
+   "members": 0,
+   "updatedAt": 1795801178426,
+   "streak": null,
+   "ownerName": "Вася",
+   "link": "https://t.me/reshapsbot?start=c_v29d9xdj",
+   "shareText": "📊 «Куда в субботу?» — открой в Reshaps",
+   "following": true,
+   "space": {
+    "id": "bptvmd6c",
+    "title": "Пятничная банда",
+    "emoji": "🍻"
+   },
+   "closed": false,
+   "phase": null,
+   "round": 0,
+   "membersList": [],
+   "items": null,
+   "questions": null,
+   "qIndex": 0,
+   "scores": null,
+   "myAnswers": null,
+   "question": "Куда идём в субботу?",
+   "pollMode": "names",
+   "options": [
+    "Кино",
+    "Боулинг",
+    "Караоке",
+    "Дома"
+   ],
+   "rawOptions": null,
+   "counts": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "myVote": null,
+   "bank": false,
+   "voted": null,
+   "myRole": null,
+   "reveal": null,
+   "presets": null,
+   "moods": null,
+   "image": "/demo/e3af56ff8b6dc998f0fc.jpg"
+  },
+  "wa0zfsi6": {
+   "id": "wa0zfsi6",
+   "kind": "mood",
+   "label": "Настроение",
+   "title": "Мы с тобой",
+   "emoji": "💖",
+   "theme": "pink",
+   "summary": "0 в карточке",
+   "own": false,
+   "sent": 0,
+   "members": 0,
+   "updatedAt": 1795801178404,
+   "streak": null,
+   "ownerName": "Маша",
+   "link": "https://t.me/reshapsbot?start=c_wa0zfsi6",
+   "shareText": "💖 «Мы с тобой» — открой в Reshaps",
+   "following": true,
+   "space": {
+    "id": "nfnnvx6i",
+    "title": "Мы с Машей",
+    "emoji": "💞"
+   },
+   "closed": false,
+   "phase": null,
+   "round": 0,
+   "membersList": [],
+   "items": null,
+   "questions": null,
+   "qIndex": 0,
+   "scores": null,
+   "myAnswers": null,
+   "question": null,
+   "pollMode": null,
+   "options": null,
+   "rawOptions": null,
+   "counts": null,
+   "myVote": null,
+   "bank": true,
+   "voted": null,
+   "myRole": null,
+   "reveal": null,
+   "presets": [
+    {
+     "emoji": "🥰",
+     "text": "Скучаю"
+    },
+    {
+     "emoji": "💼",
+     "text": "На работе"
+    },
+    {
+     "emoji": "🍝",
+     "text": "Ужинаю"
+    },
+    {
+     "emoji": "😴",
+     "text": "Сплю"
+    }
+   ],
+   "moods": [],
+   "image": "/demo/9e7c1916b14d032a80e0.jpg"
+  },
+  "obl8amri": {
+   "id": "obl8amri",
+   "kind": "list",
+   "label": "Список",
+   "title": "Ужин в пятницу",
+   "emoji": "🍝",
+   "theme": "green",
+   "summary": "0/4 готово",
+   "own": true,
+   "sent": 0,
+   "members": 0,
+   "updatedAt": 1795801178380,
+   "streak": null,
+   "ownerName": "Рес",
+   "link": "https://t.me/reshapsbot?start=c_obl8amri",
+   "shareText": "🍝 «Ужин в пятницу» — открой в Reshaps",
+   "following": true,
+   "space": {
+    "id": "nfnnvx6i",
+    "title": "Мы с Машей",
+    "emoji": "💞"
+   },
+   "closed": false,
+   "phase": null,
+   "round": 0,
+   "membersList": [],
+   "items": [
+    {
+     "text": "Паста"
+    },
+    {
+     "text": "Пармезан"
+    },
+    {
+     "text": "Вино"
+    },
+    {
+     "text": "Тирамису"
+    }
+   ],
+   "questions": null,
+   "qIndex": 0,
+   "scores": null,
+   "myAnswers": null,
+   "question": null,
+   "pollMode": null,
+   "options": null,
+   "rawOptions": null,
+   "counts": null,
+   "myVote": null,
+   "bank": true,
+   "voted": null,
+   "myRole": null,
+   "reveal": null,
+   "presets": null,
+   "moods": null,
+   "image": "/demo/61ee16c03cbdee6e623b.jpg"
+  },
+  "2bo7os2b": {
+   "id": "2bo7os2b",
+   "kind": "streak",
+   "label": "Стрик",
+   "title": "Мы с Машей",
+   "emoji": "💞",
+   "theme": "pink",
+   "summary": "🔥 23 · отметились 1/2",
+   "own": true,
+   "sent": 0,
+   "members": 2,
+   "updatedAt": 1795801178344,
+   "streak": {
+    "count": 23,
+    "best": 23,
+    "state": "risk",
+    "tier": "bronze",
+    "milestone": null,
+    "left": "5 ч 20 мин",
+    "me": false,
+    "members": [
+     {
+      "id": 1,
+      "name": "Рес",
+      "checked": false
+     },
+     {
+      "id": 102,
+      "name": "Маша",
+      "checked": true
+     }
+    ],
+    "freeze": true,
+    "tz": "Europe/Warsaw",
+    "days": [
+     {
+      "day": "2026-10-19",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-20",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-21",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-22",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-23",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-24",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-25",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-26",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-27",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-28",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-29",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-30",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-31",
+      "status": "before"
+     },
+     {
+      "day": "2026-11-01",
+      "status": "before"
+     },
+     {
+      "day": "2026-11-02",
+      "status": "before"
+     },
+     {
+      "day": "2026-11-03",
+      "status": "before"
+     },
+     {
+      "day": "2026-11-04",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-05",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-06",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-07",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-08",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-09",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-10",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-11",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-12",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-13",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-14",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-15",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-16",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-17",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-18",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-19",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-20",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-21",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-22",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-23",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-24",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-25",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-26",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-27",
+      "status": "today"
+     },
+     {
+      "day": "2026-11-28",
+      "status": "future"
+     },
+     {
+      "day": "2026-11-29",
+      "status": "future"
+     }
+    ],
+    "total": 23
+   },
+   "ownerName": "Рес",
+   "link": "https://t.me/reshapsbot?start=c_2bo7os2b",
+   "shareText": "💞 «Мы с Машей» — открой в Reshaps",
+   "following": true,
+   "space": {
+    "id": "nfnnvx6i",
+    "title": "Мы с Машей",
+    "emoji": "💞"
+   },
+   "closed": false,
+   "phase": null,
+   "round": 0,
+   "membersList": [
+    {
+     "id": 1,
+     "name": "Рес"
+    },
+    {
+     "id": 102,
+     "name": "Маша"
+    }
+   ],
+   "items": null,
+   "questions": null,
+   "qIndex": 0,
+   "scores": null,
+   "myAnswers": null,
+   "question": null,
+   "pollMode": null,
+   "options": null,
+   "rawOptions": null,
+   "counts": null,
+   "myVote": null,
+   "bank": true,
+   "voted": null,
+   "myRole": null,
+   "reveal": null,
+   "presets": null,
+   "moods": null,
+   "image": "/demo/7e9457c7e12caa02ac40.jpg"
+  },
+  "zoje52jy": {
+   "id": "zoje52jy",
+   "kind": "streak",
+   "label": "Стрик",
+   "title": "Зал каждый день",
+   "emoji": "💪",
+   "theme": "green",
+   "summary": "🔥 30 · сегодня ✓",
+   "own": true,
+   "sent": 0,
+   "members": 3,
+   "updatedAt": 1795801178133,
+   "streak": {
+    "count": 30,
+    "best": 30,
+    "state": "lit",
+    "tier": "silver",
+    "milestone": 30,
+    "left": "5 ч 20 мин",
+    "me": true,
+    "members": [
+     {
+      "id": 1,
+      "name": "Рес",
+      "checked": true
+     },
+     {
+      "id": 101,
+      "name": "Вася",
+      "checked": true
+     },
+     {
+      "id": 103,
+      "name": "Дима",
+      "checked": true
+     }
+    ],
+    "freeze": true,
+    "tz": "Europe/Warsaw",
+    "days": [
+     {
+      "day": "2026-10-19",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-20",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-21",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-22",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-23",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-24",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-25",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-26",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-27",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-28",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-29",
+      "status": "done"
+     },
+     {
+      "day": "2026-10-30",
+      "status": "done"
+     },
+     {
+      "day": "2026-10-31",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-01",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-02",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-03",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-04",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-05",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-06",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-07",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-08",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-09",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-10",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-11",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-12",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-13",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-14",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-15",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-16",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-17",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-18",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-19",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-20",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-21",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-22",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-23",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-24",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-25",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-26",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-27",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-28",
+      "status": "future"
+     },
+     {
+      "day": "2026-11-29",
+      "status": "future"
+     }
+    ],
+    "total": 30
+   },
+   "ownerName": "Рес",
+   "link": "https://t.me/reshapsbot?start=c_zoje52jy",
+   "shareText": "💪 «Зал каждый день» — открой в Reshaps",
+   "following": true,
+   "space": null,
+   "closed": false,
+   "phase": null,
+   "round": 0,
+   "membersList": [
+    {
+     "id": 1,
+     "name": "Рес"
+    },
+    {
+     "id": 101,
+     "name": "Вася"
+    },
+    {
+     "id": 103,
+     "name": "Дима"
+    }
+   ],
+   "items": null,
+   "questions": null,
+   "qIndex": 0,
+   "scores": null,
+   "myAnswers": null,
+   "question": null,
+   "pollMode": null,
+   "options": null,
+   "rawOptions": null,
+   "counts": null,
+   "myVote": null,
+   "bank": true,
+   "voted": null,
+   "myRole": null,
+   "reveal": null,
+   "presets": null,
+   "moods": null,
+   "image": "/demo/28bea234aec7a5d54fb4.jpg"
+  },
+  "dbi4qjow": {
+   "id": "dbi4qjow",
+   "kind": "streak",
+   "label": "Стрик",
+   "title": "Сто дней вместе",
+   "emoji": "👑",
+   "theme": "yellow",
+   "summary": "🔥 100 · сегодня ✓",
+   "own": true,
+   "sent": 0,
+   "members": 2,
+   "updatedAt": 1795801178104,
+   "streak": {
+    "count": 100,
+    "best": 100,
+    "state": "lit",
+    "tier": "gold",
+    "milestone": 100,
+    "left": "5 ч 20 мин",
+    "me": true,
+    "members": [
+     {
+      "id": 1,
+      "name": "Рес",
+      "checked": true
+     },
+     {
+      "id": 102,
+      "name": "Маша",
+      "checked": true
+     }
+    ],
+    "freeze": true,
+    "tz": "Europe/Warsaw",
+    "days": [
+     {
+      "day": "2026-10-19",
+      "status": "done"
+     },
+     {
+      "day": "2026-10-20",
+      "status": "done"
+     },
+     {
+      "day": "2026-10-21",
+      "status": "done"
+     },
+     {
+      "day": "2026-10-22",
+      "status": "done"
+     },
+     {
+      "day": "2026-10-23",
+      "status": "done"
+     },
+     {
+      "day": "2026-10-24",
+      "status": "done"
+     },
+     {
+      "day": "2026-10-25",
+      "status": "done"
+     },
+     {
+      "day": "2026-10-26",
+      "status": "done"
+     },
+     {
+      "day": "2026-10-27",
+      "status": "done"
+     },
+     {
+      "day": "2026-10-28",
+      "status": "done"
+     },
+     {
+      "day": "2026-10-29",
+      "status": "done"
+     },
+     {
+      "day": "2026-10-30",
+      "status": "done"
+     },
+     {
+      "day": "2026-10-31",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-01",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-02",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-03",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-04",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-05",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-06",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-07",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-08",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-09",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-10",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-11",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-12",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-13",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-14",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-15",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-16",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-17",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-18",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-19",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-20",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-21",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-22",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-23",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-24",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-25",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-26",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-27",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-28",
+      "status": "future"
+     },
+     {
+      "day": "2026-11-29",
+      "status": "future"
+     }
+    ],
+    "total": 100
+   },
+   "ownerName": "Рес",
+   "link": "https://t.me/reshapsbot?start=c_dbi4qjow",
+   "shareText": "👑 «Сто дней вместе» — открой в Reshaps",
+   "following": true,
+   "space": null,
+   "closed": false,
+   "phase": null,
+   "round": 0,
+   "membersList": [
+    {
+     "id": 1,
+     "name": "Рес"
+    },
+    {
+     "id": 102,
+     "name": "Маша"
+    }
+   ],
+   "items": null,
+   "questions": null,
+   "qIndex": 0,
+   "scores": null,
+   "myAnswers": null,
+   "question": null,
+   "pollMode": null,
+   "options": null,
+   "rawOptions": null,
+   "counts": null,
+   "myVote": null,
+   "bank": true,
+   "voted": null,
+   "myRole": null,
+   "reveal": null,
+   "presets": null,
+   "moods": null,
+   "image": "/demo/6c02297e37612dca4cfe.jpg"
+  },
+  "jcwuloj4": {
+   "id": "jcwuloj4",
+   "kind": "streak",
+   "label": "Стрик",
+   "title": "Английский",
+   "emoji": "📚",
+   "theme": "blue",
+   "summary": "🔥 0 · погас",
+   "own": true,
+   "sent": 0,
+   "members": 2,
+   "updatedAt": 1795801178071,
+   "streak": {
+    "count": 0,
+    "best": 6,
+    "state": "out",
+    "tier": "none",
+    "milestone": null,
+    "left": "5 ч 20 мин",
+    "me": false,
+    "members": [
+     {
+      "id": 1,
+      "name": "Рес",
+      "checked": false
+     },
+     {
+      "id": 104,
+      "name": "Катя",
+      "checked": false
+     }
+    ],
+    "freeze": false,
+    "tz": "Europe/Warsaw",
+    "days": [
+     {
+      "day": "2026-10-19",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-20",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-21",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-22",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-23",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-24",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-25",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-26",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-27",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-28",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-29",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-30",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-31",
+      "status": "before"
+     },
+     {
+      "day": "2026-11-01",
+      "status": "before"
+     },
+     {
+      "day": "2026-11-02",
+      "status": "before"
+     },
+     {
+      "day": "2026-11-03",
+      "status": "before"
+     },
+     {
+      "day": "2026-11-04",
+      "status": "before"
+     },
+     {
+      "day": "2026-11-05",
+      "status": "before"
+     },
+     {
+      "day": "2026-11-06",
+      "status": "before"
+     },
+     {
+      "day": "2026-11-07",
+      "status": "before"
+     },
+     {
+      "day": "2026-11-08",
+      "status": "before"
+     },
+     {
+      "day": "2026-11-09",
+      "status": "before"
+     },
+     {
+      "day": "2026-11-10",
+      "status": "before"
+     },
+     {
+      "day": "2026-11-11",
+      "status": "before"
+     },
+     {
+      "day": "2026-11-12",
+      "status": "before"
+     },
+     {
+      "day": "2026-11-13",
+      "status": "before"
+     },
+     {
+      "day": "2026-11-14",
+      "status": "before"
+     },
+     {
+      "day": "2026-11-15",
+      "status": "before"
+     },
+     {
+      "day": "2026-11-16",
+      "status": "before"
+     },
+     {
+      "day": "2026-11-17",
+      "status": "before"
+     },
+     {
+      "day": "2026-11-18",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-19",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-20",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-21",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-22",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-23",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-24",
+      "status": "frozen"
+     },
+     {
+      "day": "2026-11-25",
+      "status": "miss"
+     },
+     {
+      "day": "2026-11-26",
+      "status": "miss"
+     },
+     {
+      "day": "2026-11-27",
+      "status": "today"
+     },
+     {
+      "day": "2026-11-28",
+      "status": "future"
+     },
+     {
+      "day": "2026-11-29",
+      "status": "future"
+     }
+    ],
+    "total": 6
+   },
+   "ownerName": "Рес",
+   "link": "https://t.me/reshapsbot?start=c_jcwuloj4",
+   "shareText": "📚 «Английский» — открой в Reshaps",
+   "following": true,
+   "space": null,
+   "closed": false,
+   "phase": null,
+   "round": 0,
+   "membersList": [
+    {
+     "id": 1,
+     "name": "Рес"
+    },
+    {
+     "id": 104,
+     "name": "Катя"
+    }
+   ],
+   "items": null,
+   "questions": null,
+   "qIndex": 0,
+   "scores": null,
+   "myAnswers": null,
+   "question": null,
+   "pollMode": null,
+   "options": null,
+   "rawOptions": null,
+   "counts": null,
+   "myVote": null,
+   "bank": true,
+   "voted": null,
+   "myRole": null,
+   "reveal": null,
+   "presets": null,
+   "moods": null,
+   "image": "/demo/70de6e29d39e8972e651.jpg"
+  },
+  "y6lr7nid": {
+   "id": "y6lr7nid",
+   "kind": "streak",
+   "label": "Стрик",
+   "title": "Мы с Машей",
+   "emoji": "💞",
+   "theme": "pink",
+   "summary": "🔥 12 · отметились 1/2",
+   "own": true,
+   "sent": 0,
+   "members": 2,
+   "updatedAt": 1795801178011,
+   "streak": {
+    "count": 12,
+    "best": 12,
+    "state": "risk",
+    "tier": "bronze",
+    "milestone": null,
+    "left": "5 ч 20 мин",
+    "me": false,
+    "members": [
+     {
+      "id": 1,
+      "name": "Рес",
+      "checked": false
+     },
+     {
+      "id": 102,
+      "name": "Маша",
+      "checked": true
+     }
+    ],
+    "freeze": true,
+    "tz": "Europe/Warsaw",
+    "days": [
+     {
+      "day": "2026-10-19",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-20",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-21",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-22",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-23",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-24",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-25",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-26",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-27",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-28",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-29",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-30",
+      "status": "before"
+     },
+     {
+      "day": "2026-10-31",
+      "status": "before"
+     },
+     {
+      "day": "2026-11-01",
+      "status": "before"
+     },
+     {
+      "day": "2026-11-02",
+      "status": "before"
+     },
+     {
+      "day": "2026-11-03",
+      "status": "before"
+     },
+     {
+      "day": "2026-11-04",
+      "status": "before"
+     },
+     {
+      "day": "2026-11-05",
+      "status": "before"
+     },
+     {
+      "day": "2026-11-06",
+      "status": "before"
+     },
+     {
+      "day": "2026-11-07",
+      "status": "before"
+     },
+     {
+      "day": "2026-11-08",
+      "status": "before"
+     },
+     {
+      "day": "2026-11-09",
+      "status": "before"
+     },
+     {
+      "day": "2026-11-10",
+      "status": "before"
+     },
+     {
+      "day": "2026-11-11",
+      "status": "before"
+     },
+     {
+      "day": "2026-11-12",
+      "status": "before"
+     },
+     {
+      "day": "2026-11-13",
+      "status": "before"
+     },
+     {
+      "day": "2026-11-14",
+      "status": "before"
+     },
+     {
+      "day": "2026-11-15",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-16",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-17",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-18",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-19",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-20",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-21",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-22",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-23",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-24",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-25",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-26",
+      "status": "done"
+     },
+     {
+      "day": "2026-11-27",
+      "status": "today"
+     },
+     {
+      "day": "2026-11-28",
+      "status": "future"
+     },
+     {
+      "day": "2026-11-29",
+      "status": "future"
+     }
+    ],
+    "total": 12
+   },
+   "ownerName": "Рес",
+   "link": "https://t.me/reshapsbot?start=c_y6lr7nid",
+   "shareText": "💞 «Мы с Машей» — открой в Reshaps",
+   "following": true,
+   "space": null,
+   "closed": false,
+   "phase": null,
+   "round": 0,
+   "membersList": [
+    {
+     "id": 1,
+     "name": "Рес"
+    },
+    {
+     "id": 102,
+     "name": "Маша"
+    }
+   ],
+   "items": null,
+   "questions": null,
+   "qIndex": 0,
+   "scores": null,
+   "myAnswers": null,
+   "question": null,
+   "pollMode": null,
+   "options": null,
+   "rawOptions": null,
+   "counts": null,
+   "myVote": null,
+   "bank": true,
+   "voted": null,
+   "myRole": null,
+   "reveal": null,
+   "presets": null,
+   "moods": null,
+   "image": "/demo/64a8a07b15a38860fc41.jpg"
+  },
+  "gm5ernb4": {
+   "id": "gm5ernb4",
+   "kind": "mood",
+   "label": "Настроение",
+   "title": "Мы с Машей",
+   "emoji": "💖",
+   "theme": "blue",
+   "summary": "3 в карточке",
+   "own": true,
+   "sent": 1,
+   "members": 3,
+   "updatedAt": 1795801177955,
+   "streak": null,
+   "ownerName": "Рес",
+   "link": "https://t.me/reshapsbot?start=c_gm5ernb4",
+   "shareText": "💖 «Мы с Машей» — открой в Reshaps",
+   "following": true,
+   "space": null,
+   "closed": false,
+   "phase": null,
+   "round": 0,
+   "membersList": [
+    {
+     "id": 1,
+     "name": "Рес"
+    },
+    {
+     "id": 102,
+     "name": "Маша"
+    },
+    {
+     "id": 101,
+     "name": "Вася"
+    }
+   ],
+   "items": null,
+   "questions": null,
+   "qIndex": 0,
+   "scores": null,
+   "myAnswers": null,
+   "question": null,
+   "pollMode": null,
+   "options": null,
+   "rawOptions": null,
+   "counts": null,
+   "myVote": null,
+   "bank": true,
+   "voted": null,
+   "myRole": null,
+   "reveal": null,
+   "presets": [
+    {
+     "emoji": "⚡",
+     "text": "Заряжен на 90%"
+    },
+    {
+     "emoji": "🤗",
+     "text": "Хочу обниматься"
+    },
+    {
+     "emoji": "🔥",
+     "text": "Завал по работе"
+    },
+    {
+     "emoji": "🚇",
+     "text": "Еду в метро"
+    },
+    {
+     "emoji": "😴",
+     "text": "Сплю"
+    },
+    {
+     "emoji": "🎮",
+     "text": "Свободен"
+    }
+   ],
+   "moods": [
+    {
+     "id": 1,
+     "name": "Рес",
+     "emoji": "⚡",
+     "text": "Заряжен на 90%",
+     "at": 1795801177954
+    },
+    {
+     "id": 102,
+     "name": "Маша",
+     "emoji": "☕",
+     "text": "Пью кофе на балконе",
+     "at": 1795801177955
+    },
+    {
+     "id": 101,
+     "name": "Вася",
+     "emoji": "🚇",
+     "text": "Еду в метро",
+     "at": 1795801177955
+    }
+   ],
+   "image": "/demo/587e6d13e39618e463cf.jpg"
+  },
+  "i55qdwdd": {
+   "id": "i55qdwdd",
+   "kind": "test",
+   "label": "Тест",
+   "title": "Насколько хорошо ты меня знаешь?",
+   "emoji": "💞",
+   "theme": "pink",
+   "summary": "прошли 2",
+   "own": true,
+   "sent": 1,
+   "members": 2,
+   "updatedAt": 1795801177914,
+   "streak": null,
+   "ownerName": "Рес",
+   "link": "https://t.me/reshapsbot?start=c_i55qdwdd",
+   "shareText": "💞 «Насколько хорошо ты меня знаешь?» — открой в Reshaps",
+   "following": true,
+   "space": null,
+   "closed": false,
+   "phase": null,
+   "round": 0,
+   "membersList": [
+    {
+     "id": 102,
+     "name": "Маша"
+    },
+    {
+     "id": 101,
+     "name": "Вася"
+    }
+   ],
+   "items": null,
+   "questions": [
+    {
+     "q": "Мой любимый напиток?",
+     "options": [
+      "Кофе",
+      "Чай",
+      "Какао",
+      "Сок"
+     ],
+     "correct": 0
+    },
+    {
+     "q": "Сова или жаворонок?",
+     "options": [
+      "Сова",
+      "Жаворонок"
+     ],
+     "correct": 0
+    },
+    {
+     "q": "Куда бы я полетел(а)?",
+     "options": [
+      "Море",
+      "Горы",
+      "Мегаполис",
+      "Деревня"
+     ],
+     "correct": 1
+    },
+    {
+     "q": "Кошки или собаки?",
+     "options": [
+      "Кошки",
+      "Собаки"
+     ],
+     "correct": 1
+    }
+   ],
+   "qIndex": 0,
+   "scores": [
+    {
+     "id": 101,
+     "name": "Вася",
+     "score": 4,
+     "answered": 4
+    },
+    {
+     "id": 102,
+     "name": "Маша",
+     "score": 3,
+     "answered": 4
+    }
+   ],
+   "myAnswers": null,
+   "question": null,
+   "pollMode": null,
+   "options": null,
+   "rawOptions": null,
+   "counts": null,
+   "myVote": null,
+   "bank": true,
+   "voted": null,
+   "myRole": null,
+   "reveal": null,
+   "presets": null,
+   "moods": null,
+   "image": "/demo/03334b428d22ea5ba8e6.jpg"
+  },
+  "uuex22e3": {
+   "id": "uuex22e3",
+   "kind": "poll",
+   "label": "Опрос дня",
+   "title": "Опрос дня",
+   "emoji": "👑",
+   "theme": "pink",
+   "summary": "Кто из нас первым станет миллионером?",
+   "own": true,
+   "sent": 1,
+   "members": 4,
+   "updatedAt": 1795801177854,
+   "streak": null,
+   "ownerName": "Рес",
+   "link": "https://t.me/reshapsbot?start=c_uuex22e3",
+   "shareText": "👑 «Опрос дня» — открой в Reshaps",
+   "following": true,
+   "space": null,
+   "closed": false,
+   "phase": "end",
+   "round": 0,
+   "membersList": [
+    {
+     "id": 101,
+     "name": "Вася"
+    },
+    {
+     "id": 102,
+     "name": "Маша"
+    },
+    {
+     "id": 103,
+     "name": "Дима"
+    },
+    {
+     "id": 104,
+     "name": "Катя"
+    }
+   ],
+   "items": null,
+   "questions": null,
+   "qIndex": 0,
+   "scores": null,
+   "myAnswers": null,
+   "question": "Кто из нас первым станет миллионером?",
+   "pollMode": "members",
+   "options": [
+    "Вася",
+    "Маша",
+    "Дима",
+    "Катя"
+   ],
+   "rawOptions": null,
+   "counts": [
+    1,
+    3,
+    0,
+    1
+   ],
+   "myVote": null,
+   "bank": true,
+   "voted": null,
+   "myRole": null,
+   "reveal": null,
+   "presets": null,
+   "moods": null,
+   "image": "/demo/eb62ea2438bfb3130ad2.jpg"
+  },
+  "dzp4v1vc": {
+   "id": "dzp4v1vc",
+   "kind": "quiz",
+   "label": "Викторина",
+   "title": "Квиз про космос",
+   "emoji": "🚀",
+   "theme": "orange",
+   "summary": "3 вопроса",
+   "own": true,
+   "sent": 1,
+   "members": 3,
+   "updatedAt": 1795801177762,
+   "streak": null,
+   "ownerName": "Рес",
+   "link": "https://t.me/reshapsbot?start=c_dzp4v1vc",
+   "shareText": "🚀 «Квиз про космос» — открой в Reshaps",
+   "following": true,
+   "space": {
+    "id": "bptvmd6c",
+    "title": "Пятничная банда",
+    "emoji": "🍻"
+   },
+   "closed": false,
+   "phase": "end",
+   "round": 0,
+   "membersList": [
+    {
+     "id": 101,
+     "name": "Вася"
+    },
+    {
+     "id": 102,
+     "name": "Маша"
+    },
+    {
+     "id": 103,
+     "name": "Дима"
+    }
+   ],
+   "items": null,
+   "questions": [
+    {
+     "q": "Самая большая планета?",
+     "options": [
+      "Сатурн",
+      "Юпитер",
+      "Нептун"
+     ],
+     "correct": 1
+    },
+    {
+     "q": "Сколько минут в сутках?",
+     "options": [
+      "1240",
+      "1440",
+      "1640"
+     ],
+     "correct": 1
+    },
+    {
+     "q": "Ближайшая к Солнцу планета?",
+     "options": [
+      "Венера",
+      "Меркурий",
+      "Марс"
+     ],
+     "correct": 1
+    }
+   ],
+   "qIndex": 2,
+   "scores": [
+    {
+     "id": 101,
+     "name": "Вася",
+     "score": 3,
+     "answered": 3
+    },
+    {
+     "id": 102,
+     "name": "Маша",
+     "score": 1,
+     "answered": 2
+    },
+    {
+     "id": 103,
+     "name": "Дима",
+     "score": 1,
+     "answered": 2
+    }
+   ],
+   "myAnswers": null,
+   "question": null,
+   "pollMode": null,
+   "options": null,
+   "rawOptions": null,
+   "counts": null,
+   "myVote": null,
+   "bank": true,
+   "voted": null,
+   "myRole": null,
+   "reveal": null,
+   "presets": null,
+   "moods": null,
+   "image": "/demo/1b432c708486ea0cd215.jpg"
+  },
+  "i1qvg9d7": {
+   "id": "i1qvg9d7",
+   "kind": "spy",
+   "label": "Шпион",
+   "title": "Шпион · пятница",
+   "emoji": "🕵️",
+   "theme": "purple",
+   "summary": "4 игрока",
+   "own": true,
+   "sent": 1,
+   "members": 4,
+   "updatedAt": 1795801177672,
+   "streak": null,
+   "ownerName": "Рес",
+   "link": "https://t.me/reshapsbot?start=c_i1qvg9d7",
+   "shareText": "🕵️ «Шпион · пятница» — открой в Reshaps",
+   "following": true,
+   "space": {
+    "id": "bptvmd6c",
+    "title": "Пятничная банда",
+    "emoji": "🍻"
+   },
+   "closed": false,
+   "phase": "end",
+   "round": 1,
+   "membersList": [
+    {
+     "id": 1,
+     "name": "Рес"
+    },
+    {
+     "id": 101,
+     "name": "Вася"
+    },
+    {
+     "id": 102,
+     "name": "Маша"
+    },
+    {
+     "id": 103,
+     "name": "Дима"
+    }
+   ],
+   "items": null,
+   "questions": null,
+   "qIndex": 0,
+   "scores": null,
+   "myAnswers": null,
+   "question": null,
+   "pollMode": null,
+   "options": null,
+   "rawOptions": null,
+   "counts": null,
+   "myVote": null,
+   "bank": true,
+   "voted": 4,
+   "myRole": "📍 Локация: Ресторан\n\nСреди вас есть шпион — он не знает, где вы. Задавай вопросы и вычисли его.",
+   "reveal": {
+    "spy": "Маша",
+    "location": "Ресторан",
+    "tally": [
+     {
+      "name": "Маша",
+      "n": 3
+     },
+     {
+      "name": "Дима",
+      "n": 1
+     }
+    ]
+   },
+   "presets": null,
+   "moods": null,
+   "image": "/demo/5a2b200684dcfee8ee48.jpg"
+  },
+  "0qf613nx": {
+   "id": "0qf613nx",
+   "kind": "list",
+   "label": "Список",
+   "title": "Поездка в горы",
+   "emoji": "🧳",
+   "theme": "green",
+   "summary": "2/5 готово",
+   "own": true,
+   "sent": 2,
+   "members": 4,
+   "updatedAt": 1795801177577,
+   "streak": null,
+   "ownerName": "Рес",
+   "link": "https://t.me/reshapsbot?start=c_0qf613nx",
+   "shareText": "🧳 «Поездка в горы» — открой в Reshaps",
+   "following": true,
+   "space": null,
+   "closed": false,
+   "phase": null,
+   "round": 0,
+   "membersList": [
+    {
+     "id": 101,
+     "name": "Вася"
+    },
+    {
+     "id": 102,
+     "name": "Маша"
+    },
+    {
+     "id": 103,
+     "name": "Дима"
+    },
+    {
+     "id": 104,
+     "name": "Катя"
+    }
+   ],
+   "items": [
+    {
+     "text": "Билеты",
+     "by": {
+      "id": 101,
+      "name": "Вася"
+     }
+    },
+    {
+     "text": "Жильё",
+     "by": {
+      "id": 102,
+      "name": "Маша"
+     },
+     "done": true
+    },
+    {
+     "text": "Страховка",
+     "by": {
+      "id": 104,
+      "name": "Катя"
+     }
+    },
+    {
+     "text": "Маршрут",
+     "done": true,
+     "by": {
+      "id": 103,
+      "name": "Дима"
+     }
+    },
+    {
+     "text": "Аптечка"
+    }
+   ],
+   "questions": null,
+   "qIndex": 0,
+   "scores": null,
+   "myAnswers": null,
+   "question": null,
+   "pollMode": null,
+   "options": null,
+   "rawOptions": null,
+   "counts": null,
+   "myVote": null,
+   "bank": true,
+   "voted": null,
+   "myRole": null,
+   "reveal": null,
+   "presets": null,
+   "moods": null,
+   "image": "/demo/7b437b8d728576e95103.jpg"
+  }
+ },
+ "spaces": {
+  "bptvmd6c": {
+   "id": "bptvmd6c",
+   "title": "Пятничная банда",
+   "emoji": "🍻",
+   "theme": "purple",
+   "kind": "group",
+   "own": false,
+   "members": 5,
+   "cards": 3,
+   "updatedAt": 1795801178448,
+   "member": true,
+   "ownerName": "Вася",
+   "people": [
+    {
+     "id": 101,
+     "name": "Вася"
+    },
+    {
+     "id": 1,
+     "name": "Рес"
+    },
+    {
+     "id": 103,
+     "name": "Дима"
+    },
+    {
+     "id": 104,
+     "name": "Катя"
+    },
+    {
+     "id": 102,
+     "name": "Маша"
+    }
+   ],
+   "list": [
+    {
+     "id": "dzp4v1vc",
+     "kind": "quiz",
+     "label": "Викторина",
+     "title": "Квиз про космос",
+     "emoji": "🚀",
+     "theme": "orange",
+     "summary": "3 вопроса",
+     "own": true,
+     "sent": 1,
+     "members": 3,
+     "updatedAt": 1795801177762
+    },
+    {
+     "id": "i1qvg9d7",
+     "kind": "spy",
+     "label": "Шпион",
+     "title": "Шпион · пятница",
+     "emoji": "🕵️",
+     "theme": "purple",
+     "summary": "4 игрока",
+     "own": true,
+     "sent": 1,
+     "members": 4,
+     "updatedAt": 1795801177672
+    },
+    {
+     "id": "v29d9xdj",
+     "kind": "poll",
+     "label": "Опрос дня",
+     "title": "Куда в субботу?",
+     "emoji": "📊",
+     "theme": "pink",
+     "summary": "Куда идём в субботу?",
+     "own": false,
+     "sent": 0,
+     "members": 0,
+     "updatedAt": 1795801178426
+    }
+   ],
+   "link": "https://t.me/reshapsbot?start=s_bptvmd6c",
+   "shareText": "🍻 Залетай в наше пространство «Пятничная банда» в Reshaps — стрики, списки и игры вместе",
+   "mode": "start"
+  },
+  "nfnnvx6i": {
+   "id": "nfnnvx6i",
+   "title": "Мы с Машей",
+   "emoji": "💞",
+   "theme": "pink",
+   "kind": "person",
+   "own": true,
+   "members": 2,
+   "cards": 3,
+   "updatedAt": 1795801178404,
+   "member": true,
+   "ownerName": "Рес",
+   "people": [
+    {
+     "id": 1,
+     "name": "Рес"
+    },
+    {
+     "id": 102,
+     "name": "Маша"
+    }
+   ],
+   "list": [
+    {
+     "id": "wa0zfsi6",
+     "kind": "mood",
+     "label": "Настроение",
+     "title": "Мы с тобой",
+     "emoji": "💖",
+     "theme": "pink",
+     "summary": "0 в карточке",
+     "own": false,
+     "sent": 0,
+     "members": 0,
+     "updatedAt": 1795801178404
+    },
+    {
+     "id": "obl8amri",
+     "kind": "list",
+     "label": "Список",
+     "title": "Ужин в пятницу",
+     "emoji": "🍝",
+     "theme": "green",
+     "summary": "0/4 готово",
+     "own": true,
+     "sent": 0,
+     "members": 0,
+     "updatedAt": 1795801178380
+    },
+    {
+     "id": "2bo7os2b",
+     "kind": "streak",
+     "label": "Стрик",
+     "title": "Мы с Машей",
+     "emoji": "💞",
+     "theme": "pink",
+     "summary": "🔥 23 · отметились 1/2",
+     "own": true,
+     "sent": 0,
+     "members": 2,
+     "updatedAt": 1795801178344,
+     "streak": {
+      "count": 23,
+      "best": 23,
+      "state": "risk",
+      "me": false,
+      "done": 1,
+      "need": 2,
+      "tier": "bronze",
+      "left": "5 ч 20 мин"
+     }
+    }
+   ],
+   "link": "https://t.me/reshapsbot?start=s_nfnnvx6i",
+   "shareText": "💞 Залетай в наше пространство «Мы с Машей» в Reshaps — стрики, списки и игры вместе",
+   "mode": "start"
+  }
+ },
+ "reviews": {
+  "1": {
+   "id": 1,
+   "own": true,
+   "name": "Рес",
+   "category": null,
+   "categories": [
+    {
+     "id": "cmanic",
+     "name": "Маникюр",
+     "emoji": "💅",
+     "rating": 4.8,
+     "count": 4
+    },
+    {
+     "id": "cbrows",
+     "name": "Брови",
+     "emoji": "✨",
+     "rating": 5,
+     "count": 2
+    },
+    {
+     "id": "cped",
+     "name": "Педикюр",
+     "emoji": "🦶",
+     "rating": 5,
+     "count": 1
+    }
+   ],
+   "rating": 4.9,
+   "count": 7,
+   "link": "https://t.me/reshapsbot?start=reviews_1",
+   "dist": [
+    6,
+    1,
+    0,
+    0,
+    0
+   ],
+   "reviews": [
+    {
+     "id": "rv0",
+     "stars": 5,
+     "service": "Маникюр",
+     "comment": "Лучший маникюр в городе, держится третью неделю!",
+     "author": "Аня",
+     "createdAt": 1795793978338
+    },
+    {
+     "id": "rv1",
+     "stars": 5,
+     "service": "Маникюр",
+     "comment": "Аккуратно, быстро и очень уютно",
+     "author": "Ольга",
+     "createdAt": 1795729178338
+    },
+    {
+     "id": "rv2",
+     "stars": 5,
+     "service": "Брови",
+     "comment": "Брови мечты 😍",
+     "author": "Катя",
+     "createdAt": 1795693178338
+    },
+    {
+     "id": "rv3",
+     "stars": 4,
+     "service": "Маникюр",
+     "comment": "Всё отлично, немного задержались по времени",
+     "author": "Света",
+     "createdAt": 1795621178338
+    },
+    {
+     "id": "rv4",
+     "stars": 5,
+     "service": "Педикюр",
+     "comment": "Очень приятно и стерильно",
+     "author": "Ира",
+     "createdAt": 1795531178338
+    },
+    {
+     "id": "rv5",
+     "stars": 5,
+     "service": "Брови",
+     "comment": null,
+     "author": "Даша",
+     "createdAt": 1795441178338
+    },
+    {
+     "id": "rv6",
+     "stars": 5,
+     "service": "Маникюр",
+     "comment": "Хожу только сюда",
+     "author": "Марина",
+     "createdAt": 1795297178338
+    }
+   ]
+  },
+  "1/cmanic": {
+   "id": 1,
+   "own": true,
+   "name": "Рес",
+   "category": {
+    "id": "cmanic",
+    "name": "Маникюр",
+    "emoji": "💅",
+    "createdAt": 1788025178338
+   },
+   "categories": [
+    {
+     "id": "cmanic",
+     "name": "Маникюр",
+     "emoji": "💅",
+     "rating": 4.8,
+     "count": 4
+    },
+    {
+     "id": "cbrows",
+     "name": "Брови",
+     "emoji": "✨",
+     "rating": 5,
+     "count": 2
+    },
+    {
+     "id": "cped",
+     "name": "Педикюр",
+     "emoji": "🦶",
+     "rating": 5,
+     "count": 1
+    }
+   ],
+   "rating": 4.8,
+   "count": 4,
+   "link": "https://t.me/reshapsbot?start=reviews_1_cmanic",
+   "dist": [
+    3,
+    1,
+    0,
+    0,
+    0
+   ],
+   "reviews": [
+    {
+     "id": "rv0",
+     "stars": 5,
+     "service": "Маникюр",
+     "comment": "Лучший маникюр в городе, держится третью неделю!",
+     "author": "Аня",
+     "createdAt": 1795793978338
+    },
+    {
+     "id": "rv1",
+     "stars": 5,
+     "service": "Маникюр",
+     "comment": "Аккуратно, быстро и очень уютно",
+     "author": "Ольга",
+     "createdAt": 1795729178338
+    },
+    {
+     "id": "rv3",
+     "stars": 4,
+     "service": "Маникюр",
+     "comment": "Всё отлично, немного задержались по времени",
+     "author": "Света",
+     "createdAt": 1795621178338
+    },
+    {
+     "id": "rv6",
+     "stars": 5,
+     "service": "Маникюр",
+     "comment": "Хожу только сюда",
+     "author": "Марина",
+     "createdAt": 1795297178338
+    }
+   ]
+  },
+  "1/cbrows": {
+   "id": 1,
+   "own": true,
+   "name": "Рес",
+   "category": {
+    "id": "cbrows",
+    "name": "Брови",
+    "emoji": "✨",
+    "createdAt": 1788889178338
+   },
+   "categories": [
+    {
+     "id": "cmanic",
+     "name": "Маникюр",
+     "emoji": "💅",
+     "rating": 4.8,
+     "count": 4
+    },
+    {
+     "id": "cbrows",
+     "name": "Брови",
+     "emoji": "✨",
+     "rating": 5,
+     "count": 2
+    },
+    {
+     "id": "cped",
+     "name": "Педикюр",
+     "emoji": "🦶",
+     "rating": 5,
+     "count": 1
+    }
+   ],
+   "rating": 5,
+   "count": 2,
+   "link": "https://t.me/reshapsbot?start=reviews_1_cbrows",
+   "dist": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "reviews": [
+    {
+     "id": "rv2",
+     "stars": 5,
+     "service": "Брови",
+     "comment": "Брови мечты 😍",
+     "author": "Катя",
+     "createdAt": 1795693178338
+    },
+    {
+     "id": "rv5",
+     "stars": 5,
+     "service": "Брови",
+     "comment": null,
+     "author": "Даша",
+     "createdAt": 1795441178338
+    }
+   ]
+  },
+  "1/cped": {
+   "id": 1,
+   "own": true,
+   "name": "Рес",
+   "category": {
+    "id": "cped",
+    "name": "Педикюр",
+    "emoji": "🦶",
+    "createdAt": 1790617178338
+   },
+   "categories": [
+    {
+     "id": "cmanic",
+     "name": "Маникюр",
+     "emoji": "💅",
+     "rating": 4.8,
+     "count": 4
+    },
+    {
+     "id": "cbrows",
+     "name": "Брови",
+     "emoji": "✨",
+     "rating": 5,
+     "count": 2
+    },
+    {
+     "id": "cped",
+     "name": "Педикюр",
+     "emoji": "🦶",
+     "rating": 5,
+     "count": 1
+    }
+   ],
+   "rating": 5,
+   "count": 1,
+   "link": "https://t.me/reshapsbot?start=reviews_1_cped",
+   "dist": [
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "reviews": [
+    {
+     "id": "rv4",
+     "stars": 5,
+     "service": "Педикюр",
+     "comment": "Очень приятно и стерильно",
+     "author": "Ира",
+     "createdAt": 1795531178338
+    }
+   ]
+  }
+ },
+ "mydata": {
+  "profile": null,
+  "note": "демо"
+ },
+ "previews": {
+  "streak": "/demo/e9adb580b7d14039f5fc.jpg",
+  "list": "/demo/c683703798ec9377c47e.jpg",
+  "spy": "/demo/6efd87cfe2266a327ac1.jpg",
+  "quiz": "/demo/df8e37ade0cf0adebf86.jpg",
+  "poll": "/demo/a46a0db0a72408d7916b.jpg",
+  "test": "/demo/76476fd2a8056065cb81.jpg",
+  "mood": "/demo/af07f57461ebd53a3159.jpg"
+ }
+}

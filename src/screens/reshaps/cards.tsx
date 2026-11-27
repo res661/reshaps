@@ -5,6 +5,7 @@ import { Cell } from '../../components/Cell.tsx'
 import { useToast } from '../../components/useToast.ts'
 import type { AppState, CardDetail, CardKind, Question, StreakDay, StreakInfo } from '../../lib/api.ts'
 import { ApiError, api, fmtAgo, track } from '../../lib/api.ts'
+import { DEMO, demoNotice } from '../../lib/demo.ts'
 import { getTelegram, hapticError, hapticPress, hapticSuccess, isTelegramEnv, sendToChat, shareLink, showConfirm, showPopup, useMainButton } from '../../lib/telegram.ts'
 import type { Nav } from './Reshaps.tsx'
 import styles from './reshaps.module.css'
@@ -819,6 +820,7 @@ export function CardScreen({ data, nav, id, reload }: { data: AppState; nav: Nav
     }
     if (act === 'p') {
       if (d.own) return showToast('Это твой тест — отправь его друзьям', 'success')
+      if (DEMO) return demoNotice('Макет: прохождение теста отключено')
       const url = `https://t.me/${data.bot}?start=t_${d.id}`
       const tg = getTelegram()
       if (tg?.openTelegramLink && isTelegramEnv()) tg.openTelegramLink(url)
