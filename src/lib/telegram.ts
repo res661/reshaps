@@ -78,6 +78,8 @@ type TelegramWebApp = {
   onEvent: (event: string, cb: () => void) => void
   offEvent: (event: string, cb: () => void) => void
   openTelegramLink?: (url: string) => void
+  switchInlineQuery?: (query: string, chooseChatTypes?: string[]) => void
+  shareMessage?: (msgId: string, callback?: (sent: boolean) => void) => void
   isVersionAtLeast?: (version: string) => boolean
   requestFullscreen?: () => void
   disableVerticalSwipes?: () => void
@@ -478,4 +480,36 @@ export async function shareLink(url: string, text: string): Promise<'telegram' |
   }
   await navigator.clipboard?.writeText(`${text} ${url}`).catch(() => {})
   return 'copied'
+}
+
+/**
+ * «Отправить в чат»: сначала подготовленное сообщение (окно выбора чата прямо в приложении, Bot API 8.0),
+ * иначе — инлайн-режим @бота с запросом card_<id>. Вне Telegram — ссылка на инлайн.
+ */
+export async function sendToChat(prepared: string | null, query: string, bot: string): Promise<'sent' | 'cancel' | 'inline' | 'link'> {
+  const tg = getTelegram()
+  if (tg && isTelegramEnv()) {
+    if (prepared && tg.shareMessage && tg.isVersionAtLeast?.('8.0')) {
+      const sent = await new Promise<boolean | null>((resolve) => {
+        try {
+          tg.shareMessage!(prepared, (ok) => resolve(Boolean(ok)))
+        } catch {
+          resolve(null)
+        }
+      })
+      if (sent !== null) return sent ? 'sent' : 'cancel'
+    }
+    if (tg.switchInlineQuery) {
+      try {
+        tg.switchInlineQuery(query, ['users', 'groups'])
+        return 'inline'
+      } catch {
+        /* старый клиент */
+      }
+    }
+  }
+  const url = `https://t.me/share/url?url=${encodeURIComponent(`@${bot} ${query}`)}`
+  if (tg?.openTelegramLink && isTelegramEnv()) tg.openTelegramLink(url)
+  else window.open(url, '_blank')
+  return 'link'
 }

@@ -59,6 +59,52 @@ export type Review = {
 
 export type User = { id: number; name: string; started: boolean }
 
+export type Member = { id: number; name: string }
+export type CardKind = 'list' | 'spy' | 'quiz' | 'poll' | 'test' | 'mood'
+export type Question = { q: string; options: string[]; correct?: number }
+/**
+ * Живая карточка. Храним только то, что нужно для отрисовки: имена нажавших, их выбор.
+ * Чужих сообщений нет — карточка видит лишь нажатия кнопок.
+ */
+export type LiveCard = {
+  id: string
+  kind: CardKind
+  ownerId: number
+  ownerName: string
+  title: string
+  emoji: string
+  theme: string
+  /** inline_message_id всех копий карточки в чатах */
+  inline: string[]
+  /** Как отправлена: картинкой или текстом (все копии одинаковые) */
+  media?: 'photo' | 'text'
+  createdAt: number
+  updatedAt: number
+  closed?: boolean
+  members: Member[]
+  // list
+  items?: Array<{ text: string; by?: Member; done?: boolean }>
+  // spy / quiz
+  phase?: 'lobby' | 'play' | 'vote' | 'end'
+  round?: number
+  location?: string
+  spyId?: number
+  /** голоса: кто → за кого/какой вариант (на карточке — только счётчики) */
+  votes?: Record<string, number>
+  // quiz / test
+  questions?: Question[]
+  qIndex?: number
+  answers?: Record<string, number[]>
+  // poll
+  question?: string
+  pollMode?: 'members' | 'names'
+  options?: string[]
+  bank?: boolean
+  // mood
+  presets?: Array<{ emoji: string; text: string }>
+  moods?: Record<string, { emoji: string; text: string; at: number }>
+}
+
 type Data = {
   owners: Record<string, Owner>
   reminders: Reminder[]
@@ -66,18 +112,20 @@ type Data = {
   /** Сообщения, присланные боту, ждут выбора действия (сутки) */
   forwards: Record<string, { text: string; name: string; id: number; username?: string; at?: number }>
   reviewRequests: Record<string, ReviewRequest>
+  /** Живые карточки из приложения (списки, игры, опросы, тесты, настроение) */
+  cards: Record<string, LiveCard>
   reviews: Record<string, Review>
   /** Счётчик нажатий по функциям: только «функция → число», без пользователей и текста */
   taps: Record<string, number>
   users: Record<string, User>
 }
 
-const KEYS = ['owners', 'reminders', 'notes', 'forwards', 'reviewRequests', 'reviews', 'taps', 'users'] as const
+const KEYS = ['owners', 'reminders', 'notes', 'forwards', 'reviewRequests', 'reviews', 'taps', 'users', 'cards'] as const
 
 const FILE = resolve(process.env.DATA_FILE ?? 'data/db.json')
 
 function empty(): Data {
-  return { owners: {}, reminders: [], notes: {}, forwards: {}, reviewRequests: {}, reviews: {}, taps: {}, users: {} }
+  return { owners: {}, reminders: [], notes: {}, forwards: {}, reviewRequests: {}, reviews: {}, taps: {}, users: {}, cards: {} }
 }
 
 let purgedOnLoad = false

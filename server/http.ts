@@ -9,6 +9,9 @@ import { countTap, db, getOwner, newId, save } from './db.ts'
 import { parseNatural, parseWhen } from './parse.ts'
 import { myData, wipeMyData } from './privacy.ts'
 import { validateInitData } from './validateInitData.ts'
+import { cardsApi, myCards } from './live/api.ts'
+import { cardJpeg } from './live/send.ts'
+import { thumbPng } from './cards/thumbs.ts'
 
 const DIST = resolve('dist')
 const TYPES: Record<string, string> = {
@@ -78,6 +81,7 @@ function snapshot(owner: Owner) {
       .filter((n) => n.ownerId === owner.id)
       .sort((a, b) => b.createdAt - a.createdAt)
       .slice(0, 200),
+    cards: myCards(owner.id),
   }
 }
 
@@ -139,6 +143,10 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string) {
         createdAt: r.createdAt,
       })),
     })
+  }
+  if (path.startsWith('/api/cards')) {
+    const r = await cardsApi(req.method ?? 'GET', path, { id: owner.id, name: owner.name }, req.method === 'POST' ? await readBody(req) : {})
+    if (r) return send(res, r.code, r.body)
   }
   if (req.method !== 'POST') return send(res, 405, { error: 'method' })
   const body = await readBody(req)
@@ -254,6 +262,28 @@ export function startHttp(port: number) {
   const server = createServer((req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost')
     if (url.pathname === '/health') return send(res, 200, { ok: true })
+    const card = url.pathname.match(/^\/card\/([a-f0-9]{20})\.jpg$/)
+    if (card) {
+      const buf = cardJpeg(card[1])
+      if (!buf) {
+        res.writeHead(404)
+        return res.end()
+      }
+      res.writeHead(200, { 'content-type': 'image/jpeg', 'content-length': buf.length, 'cache-control': 'public, max-age=86400' })
+      return res.end(buf)
+    }
+    const thumb = url.pathname.match(/^\/thumb\/(\w+)\.png$/)
+    if (thumb) {
+      void thumbPng(thumb[1]).then((buf) => {
+        if (!buf) {
+          res.writeHead(404)
+          return res.end()
+        }
+        res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' })
+        res.end(buf)
+      })
+      return
+    }
     if (url.pathname.startsWith('/api/')) {
       api(req, res, url.pathname).catch((err) => {
         console.error('[api]', (err as Error).message)

@@ -1,4 +1,4 @@
-import { Bell, Search, ShieldCheck, X } from 'lucide-react'
+import { Bell, Layers, Search, ShieldCheck, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BottomSheet } from '../../components/BottomSheet.tsx'
 import { Button } from '../../components/Button.tsx'
@@ -7,7 +7,9 @@ import { Skeleton } from '../../components/Skeleton.tsx'
 import { useToast } from '../../components/useToast.ts'
 import type { AppState } from '../../lib/api.ts'
 import { ApiError, api, track } from '../../lib/api.ts'
-import { getTelegram, hapticError, hapticPress, hapticSuccess, isTelegramEnv, useBackButton, useMainButton } from '../../lib/telegram.ts'
+import type { CardKind } from '../../lib/api.ts'
+import { getTelegram, hapticError, hapticPress, hapticSuccess, isTelegramEnv, showPopup, useBackButton, useMainButton } from '../../lib/telegram.ts'
+import { CardRow, CardScreen, CardSetup, GamesHub, MyCards } from './cards.tsx'
 import type { Feature, ScreenName as FeatureScreen } from './catalog.ts'
 import { BANNERS, FEATURES, SECTIONS, WHERE_LABEL, WORKING } from './catalog.ts'
 import { Policy, Privacy } from './privacy.tsx'
@@ -25,6 +27,8 @@ export type Route =
   | { name: 'reviews'; id: string; cat?: string }
   | { name: 'catedit'; id?: string }
   | { name: 'rate'; id: string }
+  | { name: 'newcard'; kind: CardKind; edit?: string }
+  | { name: 'card'; id: string }
 
 export type Act = (path: string, body: unknown, ok?: string) => Promise<AppState | null>
 export type Nav = { push: (r: Route) => void; back: () => void; replace: (r: Route) => void }
@@ -39,8 +43,13 @@ function initialStack(): Route[] {
   const reviews = params.get('reviews') ?? rvStart[0] ?? ''
   const rvCat = params.get('cat') ?? rvStart[1]
   if (/^\d+$/.test(reviews)) return [{ name: 'home' }, { name: 'reviews', id: reviews, cat: rvCat || undefined }]
+  const card = params.get('card') ?? (start.startsWith('card_') ? start.slice(5) : '')
+  if (/^\w{4,16}$/.test(card)) return [{ name: 'home' }, { name: 'card', id: card }]
+  const kinds = ['list', 'spy', 'quiz', 'poll', 'test', 'mood']
+  const nk = params.get('new') ?? (start.startsWith('new_') ? start.slice(4) : '')
+  if (kinds.includes(nk)) return [{ name: 'home' }, { name: 'newcard', kind: nk as CardKind }]
   const screen = params.get('screen')
-  if (screen === 'notes' || screen === 'reminders' || screen === 'myreviews') return [{ name: 'home' }, { name: screen }]
+  if (screen === 'notes' || screen === 'reminders' || screen === 'myreviews' || screen === 'mycards' || screen === 'games') return [{ name: 'home' }, { name: screen }]
   return [{ name: 'home' }]
 }
 
@@ -110,7 +119,7 @@ export function Reshaps() {
   )
 
   const route = stack[stack.length - 1]
-  const key = `${stack.length}-${route.name}-${'id' in route ? route.id : ''}`
+  const key = `${stack.length}-${route.name}-${'id' in route ? route.id : ''}-${'kind' in route ? route.kind : ''}`
 
   if (!data) {
     return (
@@ -167,6 +176,18 @@ export function Reshaps() {
     case 'rate':
       screen = <RateScreen data={data} nav={nav} id={route.id} />
       break
+    case 'newcard':
+      screen = <CardSetup data={data} nav={nav} kind={route.kind} edit={route.edit} reload={() => void load()} />
+      break
+    case 'card':
+      screen = <CardScreen data={data} nav={nav} id={route.id} reload={() => void load()} />
+      break
+    case 'mycards':
+      screen = <MyCards data={data} nav={nav} />
+      break
+    case 'games':
+      screen = <GamesHub data={data} nav={nav} onSoon={() => void showPopup({ title: 'Скоро', message: 'Эта игра в работе. Пока — «Шпион» и «Викторина».' })} />
+      break
   }
   return (
     <div key={key} className={stack.length > 1 || dir === 'pop' ? styles[dir] : undefined}>
@@ -181,6 +202,14 @@ function count(data: AppState, f: Feature): string | undefined {
   if (f.id === 'reminders') return data.reminders.length ? String(data.reminders.length) : undefined
   if (f.id === 'notes') return data.notes.length ? String(data.notes.length) : undefined
   if (f.id === 'reviews') return data.reviewSummary.count ? `${data.reviewSummary.rating.toFixed(1)} ★` : undefined
+  if (f.card) {
+    const n = data.cards.filter((x) => x.kind === f.card && x.own).length
+    return n ? String(n) : undefined
+  }
+  if (f.id === 'games') {
+    const n = data.cards.filter((x) => (x.kind === 'spy' || x.kind === 'quiz') && x.own).length
+    return n ? String(n) : undefined
+  }
   return undefined
 }
 
@@ -291,10 +320,11 @@ function SoonSheet({ f, onClose }: { f: Feature | null; onClose: () => void }) {
 function Home({ data, nav }: { data: AppState; nav: Nav }) {
   const [query, setQuery] = useState('')
   const [soon, setSoon] = useState<Feature | null>(null)
-  useMainButton({ text: '⭐ Попросить отзыв', visible: !soon, onClick: () => nav.push({ name: 'askreview' }) })
+  useMainButton({ text: '✨ Новая карточка в чат', visible: !soon, onClick: () => nav.push({ name: 'mycards' }) })
   const open = (f: Feature) => {
     track(`row.${f.id}`)
-    if (WORKING.has(f.id) && f.screen) nav.push({ name: f.screen })
+    if (WORKING.has(f.id) && f.card) nav.push({ name: 'newcard', kind: f.card })
+    else if (WORKING.has(f.id) && f.screen) nav.push({ name: f.screen })
     else setSoon(f)
   }
   const openId = (id: string) => {
@@ -308,7 +338,7 @@ function Home({ data, nav }: { data: AppState; nav: Nav }) {
       <header className={styles.largeHeader}>
         <div>
           <h1 className={styles.largeTitle}>Reshaps</h1>
-          <p className={styles.subtitle}>Всё для общения в Telegram</p>
+          <p className={styles.subtitle}>Второй слой Telegram</p>
         </div>
       </header>
       <label className={styles.search}>
@@ -333,6 +363,12 @@ function Home({ data, nav }: { data: AppState; nav: Nav }) {
       ) : (
         <>
           <Banners open={openId} />
+          <Group title="Мои карточки">
+            {data.cards.slice(0, 3).map((card) => (
+              <CardRow key={card.id} card={card} nav={nav} />
+            ))}
+            <Cell icon={<Layers />} iconColor="purple" title={data.cards.length ? 'Все карточки' : 'Создать живую карточку'} subtitle={data.cards.length ? undefined : 'Настрой здесь → отправь в любой чат'} value={data.cards.length ? String(data.cards.length) : undefined} chevron onClick={() => nav.push({ name: 'mycards' })} />
+          </Group>
           {SECTIONS.map((s) => (
             <Group key={s.id} title={s.title}>
               {FEATURES.filter((f) => f.section === s.id).map((f) => (

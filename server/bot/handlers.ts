@@ -7,6 +7,7 @@ import { countTap, db, getOwner, newId, save, touchUser } from '../db.ts'
 import { formatWhen, parseNatural, parseWhen } from '../parse.ts'
 import { esc, tg, tgSafe } from '../tg.ts'
 import { onReviewCallback, onReviewStart, onReviewText, onReviewsStart } from './reviews.ts'
+import { onLiveCallback, onChosen, onInlineQuery, onLiveStart, onLiveText, onTestCallback } from '../live/bot.ts'
 import { addReminder, appRow, describe, nameOf, rows, short, snoozeTarget, state } from './core.ts'
 
 type Fwd = { text: string; name: string; id: number; username?: string; at?: number }
@@ -30,9 +31,10 @@ const TIME_HINT = 'Напиши время: <code>18:30</code>, <code>45м</code
 
 function onboardingText() {
   return [
-    '<b>Reshaps</b> — отзывы о твоей работе в одной ссылке.',
+    '<b>Reshaps</b> — второй слой Telegram.',
     '',
-    '⭐ Открой приложение → «Попросить отзыв» → отправь ссылку клиенту. Он оценит за 10 секунд.',
+    '✨ Настрой в приложении живую карточку — список дел, «Шпион», викторину, опрос дня, тест «насколько знаешь меня» или настроение — и нажми «Отправить в чат». Кнопки работают у всех, карточка обновляется на глазах.',
+    '⭐ Отзывы о работе одной ссылкой.',
     '⏰ Перешли сюда любое сообщение — напомню о нём или сохраню.',
   ].join('\n')
 }
@@ -81,6 +83,7 @@ async function onMessage(msg: any) {
   getOwner(msg.from.id, nameOf(msg.from), msg.from.username)
 
   const start = text.match(/^\/start(?:\s+(\S+))?/)
+  if (!start && text && !text.startsWith('/') && !msg.forward_origin && (await onLiveText(msg))) return
   if (!start && text && !text.startsWith('/') && (await onReviewText(msg))) return
   if (start) {
     awaitingTime.delete(chat.id)
@@ -88,6 +91,10 @@ async function onMessage(msg: any) {
     if (param.startsWith('review_')) {
       countTap('bot.review_start')
       await onReviewStart(chat.id, msg.from, param.slice(7))
+      return
+    }
+    if (await onLiveStart(chat.id, msg.from, param)) {
+      countTap(`bot.live_${param.split('_')[0]}`)
       return
     }
     if (param.startsWith('reviews_')) {
@@ -100,7 +107,7 @@ async function onMessage(msg: any) {
       text: onboardingText(),
       parse_mode: 'HTML',
       link_preview_options: { is_disabled: true },
-      reply_markup: rows(appRow('⭐ Попросить отзыв', 'screen=askreview'), appRow()),
+      reply_markup: rows(appRow('✨ Создать карточку'), appRow('⭐ Попросить отзыв', 'screen=askreview')),
     })
     return
   }
@@ -170,6 +177,9 @@ async function onCallback(cq: any) {
   const data: string = cq.data ?? ''
   const from = cq.from
   const m = cq.message
+  // живые карточки: кнопки работают в любых чатах (инлайн-сообщения)
+  if (await onLiveCallback(cq)) return
+  if (await onTestCallback(cq)) return
   const [kind, a, b, c] = data.split(':')
   countTap(`cb.${kind}${kind === 'rv' ? `.${a}` : ''}`)
   // кнопки работают только в чате с ботом
@@ -280,6 +290,8 @@ export async function handleUpdate(u: any) {
   try {
     if (u.message) await onMessage(u.message)
     else if (u.callback_query) await onCallback(u.callback_query)
+    else if (u.inline_query) await onInlineQuery(u.inline_query)
+    else if (u.chosen_inline_result) onChosen(u.chosen_inline_result)
   } catch (err) {
     console.error('[update]', (err as Error).message)
   }

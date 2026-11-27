@@ -32,6 +32,7 @@ export type AppState = {
   reviewsLink: string
   reminders: Array<{ id: string; contactName: string; contactUsername?: string; text: string; dueAt: number }>
   notes: Note[]
+  cards: CardBrief[]
   created?: string
 }
 
@@ -73,4 +74,45 @@ export function fmtAgo(ts: number): string {
   const h = Math.round(min / 60)
   if (h < 48) return `${h} ч`
   return `${Math.round(h / 24)} дн`
+}
+
+export type CardKind = 'list' | 'spy' | 'quiz' | 'poll' | 'test' | 'mood'
+export type Question = { q: string; options: string[]; correct?: number }
+export type CardBrief = {
+  id: string
+  kind: CardKind
+  label: string
+  title: string
+  emoji: string
+  theme: string
+  summary: string
+  own: boolean
+  sent: number
+  members: number
+  updatedAt: number
+}
+export type CardDetail = CardBrief & {
+  ownerName: string
+  closed: boolean
+  phase: 'lobby' | 'play' | 'vote' | 'end' | null
+  round: number
+  membersList: Array<{ id: number; name: string }>
+  items: Array<{ text: string; by?: { id: number; name: string }; done?: boolean }> | null
+  questions: Question[] | null
+  qIndex: number
+  scores: Array<{ id: number; name: string; score: number; answered: number }> | null
+  myAnswers: number[] | null
+  question: string | null
+  pollMode: 'members' | 'names' | null
+  options: string[] | null
+  rawOptions: string[] | null
+  counts: number[] | null
+  myVote: number | null
+  bank: boolean
+  voted: number | null
+  myRole: string | null
+  reveal: { spy: string; location?: string; tally: Array<{ name: string; n: number }> } | null
+  presets: Array<{ emoji: string; text: string }> | null
+  moods: Array<{ id: number; name: string; emoji: string; text: string; at: number }> | null
+  toast?: string | null
 }

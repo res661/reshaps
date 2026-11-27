@@ -30,10 +30,20 @@ import {
   Map as MapIcon,
   Gamepad2,
   PartyPopper,
+  Brain,
+  BarChart3,
+  HeartHandshake,
+  Smile,
+  Clapperboard,
+  Hourglass,
+  Inbox,
+  Gavel,
+  Flame,
 } from 'lucide-react'
 import type { TileColor } from '../../components/IconTile.tsx'
 
-export type ScreenName = 'reminders' | 'notes' | 'myreviews'
+export type ScreenName = 'reminders' | 'notes' | 'myreviews' | 'games' | 'mycards'
+export type CardKind = 'list' | 'spy' | 'quiz' | 'poll' | 'test' | 'mood'
 export type Where = 'chat' | 'app' | 'bot' | 'dm'
 
 export type Step = { text: string; code?: string }
@@ -48,15 +58,18 @@ export type Feature = {
   live: boolean
   premium?: boolean
   screen?: ScreenName
+  /** Живая карточка: экран настройки этого типа */
+  card?: CardKind
   keywords: string
   what: string
   steps: Step[]
   where: Where[]
 }
 
-export type SectionId = 'time' | 'people' | 'money' | 'world' | 'fun' | 'friends' | 'work' | 'auto' | 'channels'
+export type SectionId = 'live' | 'time' | 'people' | 'money' | 'world' | 'fun' | 'friends' | 'work' | 'auto' | 'channels'
 
 export const SECTIONS: Array<{ id: SectionId; title: string }> = [
+  { id: 'live', title: 'Живые карточки · в любой чат' },
   { id: 'time', title: 'Время' },
   { id: 'people', title: 'Люди' },
   { id: 'money', title: 'Деньги' },
@@ -69,7 +82,7 @@ export const SECTIONS: Array<{ id: SectionId; title: string }> = [
 ]
 
 /** Работают сейчас — остальное «Скоро» и открывается превью */
-export const WORKING = new Set(['reminders', 'notes', 'reviews'])
+export const WORKING = new Set(['reminders', 'notes', 'reviews', 'projects', 'games', 'spy', 'quiz', 'poll', 'test', 'mood'])
 
 export const WHERE_LABEL: Record<Where, string> = {
   chat: 'В чате',
@@ -204,14 +217,15 @@ export const FEATURES: Feature[] = [
   {
     id: 'spy',
     title: 'Шпион',
-    tagline: 'Игра на 3 минуты прямо в чате',
+    tagline: 'Лобби в чате, роль — каждому лично',
     icon: VenetianMask,
     color: 'indigo',
     section: 'friends',
-    live: false,
-    keywords: 'игра шпион мафия',
-    what: 'Роли приходят каждому лично прямо внутри группы. Ведущий не нужен, раунд на пару минут.',
-    steps: [{ text: 'Набери @reshapsbot шпион' }, { text: 'Каждый получает роль' }, { text: 'Ищите шпиона' }],
+    live: true,
+    card: 'spy',
+    keywords: 'игра шпион мафия вечеринка',
+    what: 'Лобби прямо в чате: жмёте «Играю», ведущий запускает раунд. Роль каждый видит сам по кнопке «Моя роль» — шпиону место не показывают. Потом голосуете кнопками.',
+    steps: [{ text: 'Нажми «Отправить в чат»' }, { text: 'Друзья жмут «Играю», ты — «Начать»' }, { text: '«Моя роль» → вопросы → голосование' }],
     where: ['chat'],
   },
   {
@@ -250,19 +264,16 @@ export const FEATURES: Feature[] = [
   },
   {
     id: 'projects',
-    title: 'Проект',
-    tagline: 'Общий список, где каждый берёт свою часть',
+    title: 'Списки и задачи',
+    tagline: 'Общий список — каждый жмёт «Беру» и ✅',
     icon: FolderKanban,
-    color: 'blue',
-    section: 'work',
-    live: false,
-    keywords: 'проект команда список задачи беру сделал',
-    what: 'Карточка с пунктами для команды или друзей. Любой участник чата жмёт «Беру» и «Сделал», карточка обновляется у всех: кто что взял, что готово и общий прогресс.',
-    steps: [
-      { text: 'В чате набери', code: '@reshapsbot проект Ремонт: обои; плитка; свет' },
-      { text: 'Или создай здесь и нажми «Отправить в чат»' },
-      { text: 'Участники жмут «Беру» и «Сделал»' },
-    ],
+    color: 'green',
+    section: 'live',
+    live: true,
+    card: 'list',
+    keywords: 'проект команда список задачи беру сделал trello notion покупки',
+    what: 'Карточка с пунктами для команды, семьи или друзей. Любой в чате жмёт «Беру» и ✅ — у всех видно, кто что взял, что готово и общий прогресс.',
+    steps: [{ text: 'Впиши пункты, выбери эмодзи и цвет' }, { text: 'Нажми «Отправить в чат»' }, { text: 'Все жмут «Беру» и ✅ — карточка обновляется сама' }],
     where: ['chat', 'app'],
   },
   {
@@ -495,15 +506,72 @@ export const FEATURES: Feature[] = [
   {
     id: 'games',
     title: 'Мини-игры',
-    tagline: 'Игры на пару минут с друзьями',
+    tagline: 'Шпион, викторина — телефон как пульт',
     icon: Gamepad2,
     color: 'indigo',
+    section: 'live',
+    live: true,
+    screen: 'games',
+    keywords: 'игры мини-игры друзья викторина шпион бункер мафия jackbox kahoot',
+    what: 'Игры для компании прямо в чате: лобби, кнопки вместо пульта, рейтинг на карточке.',
+    steps: [{ text: 'Выбери игру' }, { text: 'Отправь лобби в чат' }, { text: 'Играйте кнопками' }],
+    where: ['chat', 'app'],
+  },
+  {
+    id: 'quiz',
+    title: 'Викторина',
+    tagline: 'Свои вопросы за минуту и рейтинг чата',
+    icon: Brain,
+    color: 'orange',
     section: 'fun',
-    live: false,
-    keywords: 'игры мини-игры друзья викторина',
-    what: 'Быстрые игры прямо в приложении: викторины, угадайки, дуэли. Зови друзей ссылкой, рейтинг — на всех.',
-    steps: [{ text: 'Выбери игру' }, { text: 'Позови друга ссылкой' }, { text: 'Сыграйте за 2 минуты' }],
-    where: ['app'],
+    live: true,
+    card: 'quiz',
+    keywords: 'викторина квиз вопросы kahoot игра рейтинг',
+    what: 'Напиши вопросы с вариантами — в чате все отвечают кнопками, ведущий листает «Дальше», рейтинг обновляется на карточке.',
+    steps: [{ text: 'Добавь вопросы и отметь верный ответ' }, { text: 'Отправь в чат и нажми «Старт»' }, { text: 'Все отвечают — кто первый в рейтинге?' }],
+    where: ['chat'],
+  },
+  {
+    id: 'poll',
+    title: 'Опрос дня',
+    tagline: '«Кто из нас первым станет миллионером?»',
+    icon: BarChart3,
+    color: 'pink',
+    section: 'live',
+    live: true,
+    card: 'poll',
+    keywords: 'опрос анонимный голосование кто из нас друзья вопрос',
+    what: 'Анонимный опрос про участников чата: варианты — те, кто нажал «Я в опросе», или имена, которые ты вписал. Кто за кого — не видно никому.',
+    steps: [{ text: 'Выбери вопрос из подборки или свой' }, { text: 'Отправь в чат' }, { text: 'Голосуйте — результаты живые' }],
+    where: ['chat'],
+  },
+  {
+    id: 'test',
+    title: 'Тест «Насколько знаешь меня»',
+    tagline: 'Для друзей и пар — с рейтингом',
+    icon: HeartHandshake,
+    color: 'red',
+    section: 'live',
+    live: true,
+    card: 'test',
+    keywords: 'тест пара друзья знаешь меня вопросы девушка парень',
+    what: 'Ответь на вопросы о себе — друзья проходят тест в чате с ботом, а на карточке рейтинг: кто знает тебя лучше всех.',
+    steps: [{ text: 'Выбери вопросы и свои ответы' }, { text: 'Отправь в чат или другу' }, { text: 'Смотри, кто набрал больше' }],
+    where: ['chat', 'bot'],
+  },
+  {
+    id: 'mood',
+    title: 'Настроение',
+    tagline: 'Живой виджет вайба для пары и друзей',
+    icon: Smile,
+    color: 'cyan',
+    section: 'live',
+    live: true,
+    card: 'mood',
+    keywords: 'настроение вайб статус пара друзья виджет zenly',
+    what: 'Общая карточка, где у каждого свой вайб: «Заряжен на 90%», «Хочу обниматься», «Еду в метро». Одно касание — и все видят.',
+    steps: [{ text: 'Настрой варианты и цвет' }, { text: 'Отправь паре или друзьям' }, { text: 'Меняйте вайб одним касанием' }],
+    where: ['chat'],
   },
   {
     id: 'wrapped',
@@ -518,12 +586,79 @@ export const FEATURES: Feature[] = [
     steps: [{ text: 'Открой в декабре' }, { text: 'Пролистай свои итоги' }, { text: 'Поделись в сторис' }],
     where: ['app'],
   },
+  {
+    id: 'cinema',
+    title: 'Кинозал YouTube',
+    tagline: 'Смотрите видео синхронно с реакциями',
+    icon: Clapperboard,
+    color: 'red',
+    section: 'fun',
+    live: false,
+    keywords: 'кино youtube вместе смотреть синхронно rave teleparty',
+    what: 'Комната просмотра: вставь ссылку на YouTube — у всех идёт секунда в секунду, пауза у одного ставит всех, реакции летят поверх видео.',
+    steps: [{ text: 'Вставь ссылку' }, { text: 'Отправь комнату в чат' }, { text: 'Смотрите вместе' }],
+    where: ['chat', 'app'],
+  },
+  {
+    id: 'capsule',
+    title: 'Капсула времени',
+    tagline: 'Послание, которое откроется в нужный день',
+    icon: Hourglass,
+    color: 'purple',
+    section: 'time',
+    live: false,
+    keywords: 'капсула времени послание будущее голосовое видео день рождения',
+    what: 'Запиши голосовое, видео или письмо себе, другу или партнёру — оно под замком до даты: «1 января», «в день рождения», «через год».',
+    steps: [{ text: 'Запиши послание' }, { text: 'Выбери дату и получателя' }, { text: 'В этот день оно откроется' }],
+    where: ['app', 'chat'],
+  },
+  {
+    id: 'anonq',
+    title: 'Анонимные вопросы',
+    tagline: 'Инбокс вопросов от подписчиков, как NGL',
+    icon: Inbox,
+    color: 'slate',
+    section: 'channels',
+    live: false,
+    keywords: 'анонимные вопросы ngl инбокс подписчики',
+    what: 'Ссылка для подписчиков: присылают вопросы анонимно, ты отвечаешь красивой карточкой в канал.',
+    steps: [{ text: 'Поставь ссылку в канал' }, { text: 'Получай вопросы' }, { text: 'Отвечай карточкой' }],
+    where: ['app', 'chat'],
+  },
+  {
+    id: 'auction',
+    title: 'Аукцион слотов',
+    tagline: '15-минутные разборы — тому, кто больше даст',
+    icon: Gavel,
+    color: 'yellow',
+    section: 'channels',
+    live: false,
+    keywords: 'аукцион слоты консультация разбор ставки',
+    what: 'Выставь слоты на разбор или созвон — подписчики делают ставки в карточке, победитель получает время.',
+    steps: [{ text: 'Создай слоты' }, { text: 'Отправь в канал' }, { text: 'Лучшая ставка забирает слот' }],
+    where: ['chat'],
+  },
+  {
+    id: 'challenges',
+    title: 'Челленджи',
+    tagline: 'Задание на 7 дней с отметками участников',
+    icon: Flame,
+    color: 'orange',
+    section: 'channels',
+    live: false,
+    keywords: 'челлендж марафон задание аудитория платный',
+    what: 'Челлендж для аудитории: каждый день задание, участники отмечаются кнопкой, лидеры — на карточке. Можно сделать платным.',
+    steps: [{ text: 'Опиши задания' }, { text: 'Отправь в канал' }, { text: 'Участники отмечаются' }],
+    where: ['chat'],
+  },
 ]
 
 export const BANNERS: Array<{ id: string; label: string; title: string; feature: string; from: string; to: string; icon: LucideIcon }> = [
+  { id: 'spy', label: 'Новое · в чат', title: 'Шпион прямо в группе', feature: 'spy', from: '#5e5ce6', to: '#bf5af2', icon: VenetianMask },
+  { id: 'poll', label: 'Новое · в чат', title: 'Кто из нас первым станет миллионером?', feature: 'poll', from: '#ff375f', to: '#ff9f0a', icon: BarChart3 },
+  { id: 'mood', label: 'Новое · для пары', title: 'Живое настроение', feature: 'mood', from: '#64d2ff', to: '#0a84ff', icon: Smile },
+  { id: 'lists', label: 'Новое · в чат', title: 'Общий список: «Беру» и ✅', feature: 'projects', from: '#30d158', to: '#00a86b', icon: FolderKanban },
+  { id: 'test', label: 'Новое', title: 'Насколько хорошо ты меня знаешь?', feature: 'test', from: '#ff6482', to: '#d70015', icon: HeartHandshake },
   { id: 'reviews', label: 'Работает', title: 'Отзывы одной ссылкой', feature: 'reviews', from: '#5e5ce6', to: '#3634a3', icon: Star },
-  { id: 'wishlist', label: 'Скоро', title: 'Вишлисты для друзей', feature: 'wishlist', from: '#ff375f', to: '#bf5af2', icon: Gift },
-  { id: 'live', label: 'Скоро', title: 'Живые карточки', feature: 'orders', from: '#ff9f0a', to: '#ff375f', icon: Package },
-  { id: 'meetup', label: 'Скоро', title: 'План с друзьями', feature: 'meetup', from: '#bf5af2', to: '#5e5ce6', icon: CalendarClock },
-  { id: 'world', label: 'Скоро', title: 'Цены по странам', feature: 'prices', from: '#0a84ff', to: '#30d158', icon: Globe },
+  { id: 'cinema', label: 'Скоро', title: 'Кинозал YouTube', feature: 'cinema', from: '#ff453a', to: '#bf5af2', icon: Clapperboard },
 ]

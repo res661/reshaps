@@ -3,6 +3,7 @@
  * Отдаём записи из базы как есть, без пересказа: что лежит в data/db.json, то и видно.
  */
 import { db, save } from './db.ts'
+import { forgetAvatar } from './cards/avatars.ts'
 
 export function myData(uid: number) {
   const key = String(uid)
@@ -14,6 +15,10 @@ export function myData(uid: number) {
     reviews: Object.values(db.reviews).filter((r) => r.ownerId === uid),
     reviewsGiven: Object.values(db.reviews).filter((r) => r.authorId === uid),
     requests: Object.values(db.reviewRequests).filter((r) => r.ownerId === uid),
+    cards: Object.values(db.cards).filter((c) => c.ownerId === uid),
+    cardsJoined: Object.values(db.cards)
+      .filter((c) => c.ownerId !== uid && c.members.some((m) => m.id === uid))
+      .map((c) => ({ id: c.id, title: c.title, kind: c.kind, mood: c.moods?.[uid] ?? null, answers: c.answers?.[uid] ?? null })),
     pending: Object.entries(db.forwards)
       .filter(([k]) => k.startsWith(`${uid}:`))
       .map(([k, v]) => ({ key: k, ...v })),
@@ -36,5 +41,18 @@ export function wipeMyData(uid: number) {
   }
   for (const [k, r] of Object.entries(db.reviewRequests)) if (r.ownerId === uid) delete db.reviewRequests[k]
   for (const k of Object.keys(db.forwards)) if (k.startsWith(`${uid}:`)) delete db.forwards[k]
+  // живые карточки: свои удаляем, из чужих убираем себя (имя, голос, ответы, настроение)
+  for (const [k, c] of Object.entries(db.cards)) {
+    if (c.ownerId === uid) {
+      delete db.cards[k]
+      continue
+    }
+    c.members = c.members.filter((m) => m.id !== uid)
+    if (c.votes) delete c.votes[uid]
+    if (c.answers) delete c.answers[uid]
+    if (c.moods) delete c.moods[uid]
+    for (const it of c.items ?? []) if (it.by?.id === uid) it.by = undefined
+  }
+  forgetAvatar(uid)
   save()
 }

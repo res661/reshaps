@@ -11,8 +11,8 @@ const { startHttp } = await import('./http.ts')
 const PORT = Number(process.env.PORT ?? 3100)
 state.webappUrl = process.env.WEBAPP_URL ?? ''
 
-// Только свой чат с ботом и кнопки в нём: без инлайна, групп и бизнес-подключений
-const ALLOWED = ['message', 'callback_query']
+// Свой чат с ботом + инлайн только для карточек из приложения. Без бизнес-подключений и чтения групп
+const ALLOWED = ['message', 'callback_query', 'inline_query', 'chosen_inline_result']
 
 async function setup() {
   const me = await tg<{ username: string }>('getMe')
@@ -31,9 +31,10 @@ async function setup() {
     ],
   }).catch(() => {})
   await tg('setMyDescription', {
-    description: 'Reshaps — отзывы о твоей работе в одной ссылке. Создай ссылку «Оценить» в приложении и отправь клиенту: звёзды и пара слов за 10 секунд. А ещё напоминания и сохранённое.',
+    description:
+      'Reshaps — второй слой Telegram. Настрой в приложении живую карточку и отправь в любой чат: общий список дел, «Шпион» и викторины, анонимный опрос про друзей, тест «насколько знаешь меня», настроение пары. Кнопки работают у всех, карточка обновляется на глазах. А ещё отзывы, напоминания и сохранённое.',
   }).catch(() => {})
-  await tg('setMyShortDescription', { short_description: 'Отзывы о твоей работе в одной ссылке' }).catch(() => {})
+  await tg('setMyShortDescription', { short_description: 'Живые карточки для чатов: списки, игры, опросы, тесты, настроение' }).catch(() => {})
 }
 
 let offset = 0
