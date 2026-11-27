@@ -1,6 +1,7 @@
 import { myData, wipeMyData } from './privacy.ts'
-import { LAST_NAME_MAX, clearStatus, rememberCustom, setStatus } from './bot/status.ts'
+import { STATUS_MAX, clearStatus, rememberCustom, setStatus } from './bot/status.ts'
 import { tg } from './tg.ts'
+import { newRequest, reviewStats, reviewsLink } from './bot/reviews.ts'
 import { shareResultFor } from './bot/handlers.ts'
 import { createReadStream, existsSync, statSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -8,8 +9,8 @@ import { createServer } from 'node:http'
 import { extname, join, normalize, resolve } from 'node:path'
 import type { AutoreplyStatus, Owner } from './db.ts'
 import type { Deal, Order, Project } from './db.ts'
-import { db, getOwner, newId, save, stepsOf } from './db.ts'
-import { HOUR, MIN, addReminder, editDealCard, editProjectCard, moveOrder, pendingThreads, setOrderNote, snoozeTarget, state } from './bot/core.ts'
+import { countTap, db, getOwner, newId, save, stepsOf } from './db.ts'
+import { HOUR, MIN, addReminder, autoreplyText, editDealCard, editProjectCard, moveOrder, pendingThreads, setOrderNote, snoozeTarget, state } from './bot/core.ts'
 import { extractDeadline, parseNatural, parseWhen } from './parse.ts'
 import { validateInitData } from './validateInitData.ts'
 
@@ -93,8 +94,14 @@ function snapshot(owner: Owner) {
     rights: owner.rights,
     status: owner.status ? { emoji: owner.status.emoji, text: owner.status.text, until: owner.status.until ?? null } : null,
     recentStatuses: owner.recentStatuses ?? [],
-    nameBase: owner.status?.original ?? owner.realName ?? { first: owner.name.split(' ')[0], last: owner.name.split(' ').slice(1).join(' ') },
-    lastNameMax: LAST_NAME_MAX,
+    statusMax: STATUS_MAX,
+    autoreplyPreview: autoreplyText(owner).split('\n')[0],
+    services: owner.services ?? [],
+    reviewSummary: (() => {
+      const st = reviewStats(owner.id)
+      return { rating: st.rating, count: st.count }
+    })(),
+    reviewsLink: reviewsLink(owner.id),
     settings: owner.settings,
     reminders: db.reminders
       .filter((r) => r.ownerId === owner.id && r.status === 'active')
@@ -170,7 +177,7 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string) {
   if (path === '/api/status') {
     const body = (await readBody(req)) as Record<string, unknown>
     if (body.clear) {
-      await clearStatus(owner)
+      clearStatus(owner)
       return send(res, 200, snapshot(owner))
     }
     if (body.forget) {
@@ -182,7 +189,7 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string) {
     const emoji = String(body.emoji ?? '').slice(0, 16)
     const text = String(body.text ?? '').slice(0, 64)
     const m = body.minutes === 'morning' ? 'morning' : typeof body.minutes === 'number' ? body.minutes : undefined
-    const err = await setStatus(owner, emoji, text, m)
+    const err = setStatus(owner, emoji, text, m)
     if (err) return send(res, 400, { error: err })
     if (body.custom) rememberCustom(owner, emoji, text.trim())
     return send(res, 200, snapshot(owner))
@@ -190,7 +197,6 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string) {
   if (path === '/api/mydata') {
     if (req.method === 'GET') return send(res, 200, myData(owner.id))
     if (req.method === 'DELETE') {
-      await clearStatus(owner)
       wipeMyData(owner.id)
       return send(res, 200, { ok: true })
     }
@@ -215,6 +221,24 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string) {
         deal: { id: d.id, text: d.text, deadline: d.deadline ?? null, status: d.status, creator: d.creator.name, partner: d.partner?.name ?? null },
       })
     return send(res, 404, { error: 'not_found' })
+  }
+  const rv = path.match(/^\/api\/reviews\/(\d+)$/)
+  if (rv && req.method === 'GET') {
+    const uid = Number(rv[1])
+    const target = db.owners[String(uid)]
+    const st = reviewStats(uid)
+    return send(res, 200, {
+      id: uid,
+      own: uid === owner.id,
+      name: target?.name ?? 'Пользователь',
+      services: target?.services ?? [],
+      rating: st.rating,
+      count: st.count,
+      link: reviewsLink(uid),
+      dist: [5, 4, 3, 2, 1].map((n) => st.list.filter((r) => r.stars === n).length),
+      // публично показываем только имя автора (без фамилии и id)
+      reviews: st.list.slice(0, 100).map((r) => ({ id: r.id, stars: r.stars, service: r.service, comment: r.comment ?? null, author: r.authorName.split(' ')[0], createdAt: r.createdAt })),
+    })
   }
   if (req.method !== 'POST') return send(res, 405, { error: 'method' })
   const body = await readBody(req)
@@ -285,6 +309,23 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string) {
     db.orders[order.id] = order
     save()
     return send(res, 200, { ...snapshot(owner), created: order.id })
+  }
+  if (path === '/api/tap') {
+    const body = await readBody(req)
+    if (typeof body.f === 'string') countTap(`app.${body.f}`)
+    return send(res, 200, { ok: true })
+  }
+  if (path === '/api/services') {
+    const body = await readBody(req)
+    const list = Array.isArray(body.services) ? body.services : []
+    owner.services = [...new Set(list.map((x) => String(x).trim().replace(/\s+/g, ' ').slice(0, 40)).filter(Boolean))].slice(0, 10)
+    save()
+    return send(res, 200, snapshot(owner))
+  }
+  if (path === '/api/review-request') {
+    const body = await readBody(req)
+    const rq = newRequest(owner, typeof body.service === 'string' ? body.service : undefined)
+    return send(res, 200, { ...snapshot(owner), created: rq.id })
   }
   m = path.match(/^\/api\/prepare\/(\w+)$/)
   if (m) {

@@ -17,6 +17,27 @@ export type Settings = {
   }
 }
 
+export type PublicReviews = {
+  id: number
+  own: boolean
+  name: string
+  services: string[]
+  rating: number
+  count: number
+  link: string
+  dist?: number[]
+  reviews: Array<{ id: string; stars: number; service: string; comment: string | null; author: string; createdAt: number }>
+}
+
+/** Счётчик нажатий: только название функции, без данных */
+export function track(f: string) {
+  void fetch('/api/tap', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `tma ${getInitData()}` },
+    body: JSON.stringify({ f }),
+  }).catch(() => {})
+}
+
 export type NameStatus = { emoji: string; text: string; until: number | null }
 
 export type AppState = {
@@ -26,8 +47,11 @@ export type AppState = {
   rights: { canReply: boolean; canDeleteAll: boolean; canRead: boolean; canEditName?: boolean }
   status: NameStatus | null
   recentStatuses: Array<{ emoji: string; text: string }>
-  nameBase: { first: string; last: string }
-  lastNameMax: number
+  statusMax: number
+  services: string[]
+  reviewSummary: { rating: number; count: number }
+  reviewsLink: string
+  autoreplyPreview: string
   settings: Settings
   reminders: Array<{ id: string; contactName: string; contactUsername?: string; text: string; dueAt: number }>
   unanswered: Array<{ contactId: number; name: string; username?: string; since: number; overdue: boolean }>

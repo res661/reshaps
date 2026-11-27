@@ -20,8 +20,8 @@ export type Settings = {
 
 export type Rights = { canReply: boolean; canDeleteAll: boolean; canRead: boolean; canDeleteSent?: boolean; canEditName?: boolean }
 
-/** Статус в имени: в фамилию дописываем «· 🚗 в дороге», настоящее имя храним, чтобы вернуть */
-export type NameStatus = { emoji: string; text: string; until?: number; setAt: number; original: { first: string; last: string } }
+/** Статус внутри Reshaps (для автоответа). Имя в Telegram не меняется */
+export type NameStatus = { emoji: string; text: string; until?: number; setAt: number }
 
 export type Owner = {
   id: number
@@ -35,8 +35,10 @@ export type Owner = {
   autoreplySent: Record<string, number>
   urgentSent: Record<string, number>
   status?: NameStatus
-  /** Имя и фамилия из Telegram без статуса — для превью */
-  realName?: { first: string; last: string }
+  /** Услуги, за которые можно оставить отзыв */
+  services?: string[]
+  /** Прошлая версия могла дописать статус в фамилию — вернули ли настоящее имя */
+  nameRestored?: boolean
   /** Недавние свои статусы — плитки для повторного выбора */
   recentStatuses?: Array<{ emoji: string; text: string }>
   /** Закреплённый «Виджет дня» в чате с ботом */
@@ -132,6 +134,34 @@ export type Order = {
   updatedAt: number
 }
 
+/** Запрос отзыва — живая карточка. Один отзыв на карточку */
+export type ReviewRequest = {
+  id: string
+  ownerId: number
+  ownerName: string
+  services: string[]
+  service?: string
+  orderId?: string
+  /** draft — ещё не отправлена (инлайн), open — ждёт оценки, done — оценена */
+  status: 'draft' | 'open' | 'done'
+  reviewId?: string
+  inlineMessageId?: string
+  business?: { connectionId: string; chatId: number; messageId: number }
+  createdAt: number
+}
+
+export type Review = {
+  id: string
+  ownerId: number
+  requestId: string
+  service: string
+  stars: number
+  comment?: string
+  authorId: number
+  authorName: string
+  createdAt: number
+}
+
 export type User = { id: number; name: string; started: boolean }
 
 type Data = {
@@ -149,13 +179,17 @@ type Data = {
   forwards: Record<string, { text: string; name: string; id: number; username?: string; link?: string; at?: number }>
   /** Подготовленные сообщения для WebApp.shareMessage */
   prepared: Record<string, { itemId: string; userId: number; at: number; expiresAt: number }>
+  reviewRequests: Record<string, ReviewRequest>
+  reviews: Record<string, Review>
+  /** Счётчик нажатий по функциям: только «функция → число», без пользователей и текста */
+  taps: Record<string, number>
   users: Record<string, User>
 }
 
 const FILE = resolve(process.env.DATA_FILE ?? 'data/db.json')
 
 function empty(): Data {
-  return { owners: {}, connections: {}, reminders: [], threads: {}, deals: {}, orders: {}, notes: {}, projects: {}, drafts: {}, prepared: {}, forwards: {}, users: {} }
+  return { owners: {}, connections: {}, reminders: [], threads: {}, deals: {}, orders: {}, notes: {}, projects: {}, drafts: {}, prepared: {}, forwards: {}, users: {}, reviewRequests: {}, reviews: {}, taps: {} }
 }
 
 let purgedOnLoad = false
@@ -186,6 +220,15 @@ export function save() {
     timer = null
     flush()
   }, 300)
+}
+
+/** Счётчик нажатий: ключ функции → число. Без id пользователей и текста */
+const TAP_KEY = /^[a-z][a-z0-9_.:-]{0,39}$/
+export function countTap(key: string) {
+  if (!TAP_KEY.test(key)) return
+  if (!(key in db.taps) && Object.keys(db.taps).length >= 300) return
+  db.taps[key] = (db.taps[key] ?? 0) + 1
+  save()
 }
 
 const savedListeners: Array<() => void> = []

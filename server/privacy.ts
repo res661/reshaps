@@ -22,6 +22,8 @@ export function myData(uid: number) {
     projects: Object.values(db.projects).filter((p) => p.ownerId === uid),
     deals: Object.values(db.deals).filter((d) => d.creator.id === uid || d.partner?.id === uid),
     notes: Object.values(db.notes).filter((n) => n.ownerId === uid),
+    reviews: Object.values(db.reviews).filter((r) => r.ownerId === uid),
+    reviewsGiven: Object.values(db.reviews).filter((r) => r.authorId === uid),
     // метаданные «Неотвеченных»: только id, имя и время — без текста
     threads: Object.values(db.threads).filter((t) => t.ownerId === uid),
     pending: Object.entries(db.forwards)
@@ -59,6 +61,14 @@ export function wipeMyData(uid: number) {
     else if (d.partner?.id === uid) d.partner = { id: 0, name: 'Собеседник', confirmed: d.partner.confirmed }
   }
   for (const [k, n] of Object.entries(db.notes)) if (n.ownerId === uid) delete db.notes[k]
+  for (const [k, r] of Object.entries(db.reviews)) {
+    if (r.ownerId === uid) delete db.reviews[k]
+    else if (r.authorId === uid) {
+      r.authorId = 0
+      r.authorName = 'Клиент'
+    }
+  }
+  for (const [k, r] of Object.entries(db.reviewRequests)) if (r.ownerId === uid) delete db.reviewRequests[k]
   for (const [k, t] of Object.entries(db.threads)) if (t.ownerId === uid || t.contactId === uid) delete db.threads[k]
   for (const k of Object.keys(db.forwards)) if (k.startsWith(`${uid}:`)) delete db.forwards[k]
   for (const [k, d] of Object.entries(db.drafts)) if (draftOwner(d) === uid) delete db.drafts[k]

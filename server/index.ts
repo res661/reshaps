@@ -6,6 +6,7 @@ const { tg } = await import('./tg.ts')
 const { state } = await import('./bot/core.ts')
 const { handleUpdate } = await import('./bot/handlers.ts')
 const { refreshConnections } = await import('./bot/business.ts')
+const { restoreLegacyNames } = await import('./bot/status.ts')
 const { tick } = await import('./bot/scheduler.ts')
 const { startHttp } = await import('./http.ts')
 
@@ -36,6 +37,7 @@ async function setup() {
   }
   await tg('deleteWebhook', { drop_pending_updates: false }).catch(() => {})
   await refreshConnections().catch((e) => console.warn('[bot] connections', (e as Error).message))
+  await restoreLegacyNames().catch((e) => console.warn('[status] restore', (e as Error).message))
   await tg('setMySettings', {
     supports_inline_queries: true,
     inline_query_placeholder: 'договор 500 грн до пт',

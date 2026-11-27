@@ -1,56 +1,21 @@
 /**
- * Статус в имени: «Рес · 🚗 в дороге». Имя меняем только когда пользователь сам выбрал статус,
- * и возвращаем настоящее при снятии, по таймеру или при отключении.
+ * Статус: живёт только внутри Reshaps и подставляется в автоответ.
+ * Имя в Telegram мы больше не меняем. Если раньше статус был дописан в фамилию,
+ * один раз возвращаем настоящее имя (restoreLegacyNames).
  */
-import type { NameStatus, Owner } from '../db.ts'
+import type { Owner } from '../db.ts'
 import { db, save } from '../db.ts'
-import { tg, tgSafe } from '../tg.ts'
+import { tgSafe } from '../tg.ts'
 
-export const LAST_NAME_MAX = 64
+export const STATUS_MAX = 64
 
-export function statusSuffix(emoji: string, text: string) {
-  return `· ${emoji ? `${emoji} ` : ''}${text}`.trim()
-}
+export type StatusError = 'too_long' | 'empty'
 
-export function composeLastName(originalLast: string, emoji: string, text: string) {
-  return [originalLast, statusSuffix(emoji, text)].filter(Boolean).join(' ')
-}
-
-async function currentNames(owner: Owner): Promise<{ first: string; last: string } | null> {
-  if (!owner.connectionId) return null
-  const bc = await tgSafe<any>('getBusinessConnection', { business_connection_id: owner.connectionId })
-  if (!bc?.user) return null
-  return { first: bc.user.first_name ?? owner.name, last: bc.user.last_name ?? '' }
-}
-
-export type StatusError = 'not_connected' | 'no_right' | 'too_long' | 'empty' | 'failed'
-
-export async function setStatus(owner: Owner, emoji: string, text: string, minutes?: number | 'morning'): Promise<StatusError | null> {
+export function setStatus(owner: Owner, emoji: string, text: string, minutes?: number | 'morning'): StatusError | null {
   emoji = emoji.trim().slice(0, 16)
   text = text.trim().replace(/\s+/g, ' ')
   if (!text && !emoji) return 'empty'
-  if (!owner.connected || !owner.connectionId) return 'not_connected'
-  if (!owner.rights.canEditName) {
-    // право могли включить только что — перепроверяем у Telegram
-    const bc = await tgSafe<any>('getBusinessConnection', { business_connection_id: owner.connectionId })
-    if (!bc?.rights?.can_edit_name) return 'no_right'
-    owner.rights.canEditName = true
-    save()
-  }
-  let original = owner.status?.original
-  if (!original) {
-    const names = await currentNames(owner)
-    if (!names) return 'failed'
-    original = names
-  }
-  const last = composeLastName(original.last, emoji, text)
-  if (last.length > LAST_NAME_MAX) return 'too_long'
-  try {
-    await tg('setBusinessAccountName', { business_connection_id: owner.connectionId, first_name: original.first, last_name: last })
-  } catch (e) {
-    console.warn('[status]', (e as Error).message)
-    return /RIGHT|FORBIDDEN|not enough/i.test((e as Error).message) ? 'no_right' : 'failed'
-  }
+  if (`${emoji} ${text}`.trim().length > STATUS_MAX) return 'too_long'
   let until: number | undefined
   if (minutes === 'morning') {
     const d = new Date()
@@ -58,26 +23,15 @@ export async function setStatus(owner: Owner, emoji: string, text: string, minut
     if (d.getTime() <= Date.now()) d.setDate(d.getDate() + 1)
     until = d.getTime()
   } else if (typeof minutes === 'number' && minutes > 0) until = Date.now() + Math.min(minutes, 7 * 24 * 60) * 60_000
-  owner.status = { emoji, text, until, setAt: Date.now(), original } satisfies NameStatus
+  owner.status = { emoji, text, until, setAt: Date.now() }
   save()
   return null
 }
 
-export async function clearStatus(owner: Owner): Promise<boolean> {
-  const st = owner.status
-  if (!st) return true
-  let ok = false
-  if (owner.connectionId)
-    ok = Boolean(
-      await tgSafe('setBusinessAccountName', {
-        business_connection_id: owner.connectionId,
-        first_name: st.original.first,
-        last_name: st.original.last,
-      }),
-    )
+export function clearStatus(owner: Owner) {
+  if (!owner.status) return
   owner.status = undefined
   save()
-  return ok
 }
 
 export function rememberCustom(owner: Owner, emoji: string, text: string) {
@@ -86,7 +40,39 @@ export function rememberCustom(owner: Owner, emoji: string, text: string) {
   save()
 }
 
-/** Таймеры статусов — вызывается из планировщика */
 export async function expireStatuses(now = Date.now()) {
-  for (const owner of Object.values(db.owners)) if (owner.status?.until && owner.status.until <= now) await clearStatus(owner)
+  for (const owner of Object.values(db.owners)) if (owner.status?.until && owner.status.until <= now) clearStatus(owner)
+}
+
+const LEGACY = ['в дороге', 'играю', 'сплю', 'работаю']
+
+/** Убираем «· 🚗 в дороге» из фамилии, который ставила прошлая версия */
+export async function restoreLegacyNames() {
+  for (const owner of Object.values(db.owners)) {
+    const st = owner.status as (Owner['status'] & { original?: { first: string; last: string } }) | undefined
+    if (owner.nameRestored || !owner.connectionId) continue
+    const bc = await tgSafe<any>('getBusinessConnection', { business_connection_id: owner.connectionId })
+    if (!bc?.user) continue
+    const first: string = bc.user.first_name ?? ''
+    const last: string = bc.user.last_name ?? ''
+    const known = [
+      ...(st ? [`${st.emoji} ${st.text}`.trim()] : []),
+      ...(owner.recentStatuses ?? []).map((r) => `${r.emoji} ${r.text}`.trim()),
+      ...LEGACY.map((t) => t),
+    ]
+    let target: { first: string; last: string } | null = null
+    if (st?.original) target = st.original
+    else {
+      const m = last.match(/^(.*?)\s*·\s*(.+)$/)
+      if (m && known.some((k) => m[2].trim().endsWith(k) || k.endsWith(m[2].trim()))) target = { first, last: m[1].trim() }
+    }
+    if (target && (target.first !== first || target.last !== last)) {
+      const ok = await tgSafe('setBusinessAccountName', { business_connection_id: owner.connectionId, first_name: target.first || first, last_name: target.last })
+      console.log('[status] legacy name restore:', ok ? 'ok' : 'failed')
+      if (!ok) continue
+    }
+    if (st?.original) delete st.original
+    owner.nameRestored = true
+    save()
+  }
 }

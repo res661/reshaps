@@ -1,6 +1,7 @@
 import { Plus, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { AppState } from '../../lib/api.ts'
+import { track } from '../../lib/api.ts'
 import { hapticNotification, hapticPress, useMainButton } from '../../lib/telegram.ts'
 import type { Act, Nav } from './Reshaps.tsx'
 import styles from './status.module.css'
@@ -23,10 +24,10 @@ const TIMERS: Array<{ id: number | 'morning' | 0; label: string }> = [
 
 const EMOJI = ['✍️', '🏃', '🎮', '😴', '💼', '✈️', '🏋️', '🍿', '📚', '🎧', '🏖', '🤒', '🍽', '🎬', '🧘']
 
-const LIMIT = (d: AppState) => d.lastNameMax || 64
+const LIMIT = (d: AppState) => d.statusMax || 64
 
-export function composeLast(d: AppState, emoji: string, text: string) {
-  return [d.nameBase.last, `· ${emoji ? `${emoji} ` : ''}${text.trim()}`.trim()].filter(Boolean).join(' ')
+function statusLine(emoji: string, text: string) {
+  return `${emoji ? `${emoji} ` : ''}${text.trim()}`.trim()
 }
 
 function untilLabel(until: number | null) {
@@ -35,9 +36,6 @@ function untilLabel(until: number | null) {
   return `до ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 
-function ready(d: AppState) {
-  return d.connected && Boolean(d.rights.canEditName)
-}
 
 /** Ряд статусов на главной: одно касание — статус в имени, повторное или долгое — снять */
 export function StatusRow({ data, act, nav }: { data: AppState; act: Act; nav: Nav }) {
@@ -58,14 +56,10 @@ export function StatusRow({ data, act, nav }: { data: AppState; act: Act; nav: N
   }
   const tap = (t: { emoji: string; text: string; custom: boolean }) => {
     if (longPressed.current) return
-    if (!ready(data)) {
-      hapticNotification('error')
-      nav.push({ name: 'status' })
-      return
-    }
     if (isActive(t)) return clear()
     hapticPress()
-    void act('/api/status', { emoji: t.emoji, text: t.text, custom: t.custom }, `${t.emoji} Статус в имени`)
+    track(t.custom ? 'status.custom' : `status.p${PRESETS.findIndex((p) => p.text === t.text)}`)
+    void act('/api/status', { emoji: t.emoji, text: t.text, custom: t.custom }, `${t.emoji} Статус включён`)
   }
   const press = (t: { emoji: string; text: string }) => {
     longPressed.current = false
@@ -81,7 +75,7 @@ export function StatusRow({ data, act, nav }: { data: AppState; act: Act; nav: N
   return (
     <section className={styles.wrap}>
       <div className={styles.head}>
-        <h2 className={styles.title}>Статус в имени</h2>
+        <h2 className={styles.title}>Статус</h2>
         {active ? (
           <button type="button" className={styles.clearBtn} onClick={clear}>
             Снять
@@ -146,57 +140,27 @@ export function StatusEditor({ data, act, nav }: { data: AppState; act: Act; nav
   const [emoji, setEmoji] = useState(custom?.emoji ?? '✍️')
   const [text, setText] = useState(custom?.text ?? '')
   const [minutes, setMinutes] = useState<number | 'morning' | 0>(0)
-  const last = composeLast(data, emoji, text || '…')
-  const len = composeLast(data, emoji, text).length
+  const len = statusLine(emoji, text).length
   const over = len > LIMIT(data)
-  const can = ready(data) && text.trim().length > 0 && !over
+  const can = text.trim().length > 0 && !over
   const save = async () => {
     if (!can) {
       hapticNotification('error')
       return
     }
-    const ok = await act('/api/status', { emoji, text: text.trim(), minutes: minutes || undefined, custom: true }, `${emoji} Статус в имени`)
+    const ok = await act('/api/status', { emoji, text: text.trim(), minutes: minutes || undefined, custom: true }, `${emoji} Статус включён`)
     if (ok) nav.back()
   }
-  useMainButton({ text: 'Поставить статус', visible: ready(data), enabled: can, onClick: () => void save() })
-
-  if (!ready(data))
-    return (
-      <div className={styles.page}>
-        <LargeHeader title="Статус в имени" />
-        <Group
-          title={data.connected ? 'Нужно право «Изменение имени»' : 'Сначала подключи Reshaps'}
-          footer="Имя меняется только когда ты сам выбираешь статус. Настоящее имя вернётся при снятии статуса, по таймеру или при отключении."
-        >
-          <div className={styles.howto}>
-            {data.connected ? (
-              <>
-                <p>1. Настройки Telegram → «Автоматизация чатов» → Reshaps</p>
-                <p>2. В разделе прав включи «Изменение имени»</p>
-                <p>3. Вернись сюда и выбери статус</p>
-              </>
-            ) : (
-              <>
-                <p>1. Настройки Telegram → «Автоматизация чатов»</p>
-                <p>2. Выбери @{data.bot} и включи «Изменение имени»</p>
-                <p>3. Вернись сюда и выбери статус</p>
-              </>
-            )}
-          </div>
-        </Group>
-      </div>
-    )
+  useMainButton({ text: 'Поставить статус', visible: true, enabled: can, onClick: () => void save() })
 
   return (
     <div className={styles.page}>
       <LargeHeader title="Свой статус" />
       <div className={styles.preview}>
-        <span className={styles.avatar}>{(data.nameBase.first || data.me.name).charAt(0)}</span>
+        <span className={styles.avatar}>{emoji}</span>
         <div className={styles.previewText}>
-          <span className={styles.previewName}>
-            {data.nameBase.first} {last}
-          </span>
-          <span className={styles.previewHint}>так тебя увидят в чатах</span>
+          <span className={styles.previewName}>{statusLine(emoji, text || '…')}</span>
+          <span className={styles.previewHint}>{data.settings.autoreply.enabled ? 'Автоответ подставит этот статус' : 'Виден только тебе и в автоответе'}</span>
         </div>
       </div>
 

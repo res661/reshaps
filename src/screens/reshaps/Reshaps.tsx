@@ -4,7 +4,7 @@ import { Cell } from '../../components/Cell.tsx'
 import { Skeleton } from '../../components/Skeleton.tsx'
 import { useToast } from '../../components/useToast.ts'
 import type { AppState } from '../../lib/api.ts'
-import { ApiError, api } from '../../lib/api.ts'
+import { ApiError, api, track } from '../../lib/api.ts'
 import {
   getTelegram,
   hapticError,
@@ -20,6 +20,7 @@ import { BANNERS, FEATURES, SECTIONS, WHERE_LABEL } from './catalog.ts'
 import { Autoreply, Unanswered } from './premium.tsx'
 import { Policy, Privacy } from './privacy.tsx'
 import { StatusEditor, StatusRow } from './status.tsx'
+import { MyReviews, ReviewsPage } from './reviews.tsx'
 import styles from './reshaps.module.css'
 import { CardDetail, Cards, DealDetail, Deals, Notes, ProjectDetail, Projects, Reminders, View } from './screens.tsx'
 import { BrowserMain, Group, Stats } from './ui.tsx'
@@ -32,6 +33,7 @@ export type Route =
   | { name: 'deal'; id: string }
   | { name: 'project'; id: string }
   | { name: 'view'; id: string }
+  | { name: 'reviews'; id: string }
 
 export type Act = (path: string, body: unknown, ok?: string) => Promise<AppState | null>
 export type Nav = { push: (r: Route) => void; back: () => void; replace: (r: Route) => void }
@@ -41,6 +43,8 @@ function initialStack(): Route[] {
   const start = getTelegram()?.initDataUnsafe?.start_param ?? ''
   const card = params.get('card') ?? (start.startsWith('c_') ? start.slice(2) : '')
   if (card) return [{ name: 'home' }, { name: 'view', id: card }]
+  const reviews = params.get('reviews') ?? (start.startsWith('rv_') ? start.slice(3) : '')
+  if (/^\d+$/.test(reviews)) return [{ name: 'home' }, { name: 'reviews', id: reviews }]
   const screen = params.get('screen')
   if (screen === 'notes') return [{ name: 'home' }, { name: 'notes' }]
   return [{ name: 'home' }]
@@ -191,6 +195,12 @@ export function Reshaps() {
     case 'status':
       screen = <StatusEditor {...props} />
       break
+    case 'myreviews':
+      screen = <MyReviews {...props} />
+      break
+    case 'reviews':
+      screen = <ReviewsPage id={route.id} />
+      break
     case 'unanswered':
       screen = (
         <div className={styles.page}>
@@ -237,7 +247,10 @@ function FeatureRow({ f, data, nav }: { f: Feature; data: AppState; nav: Nav }) 
       title={f.title}
       value={f.id === 'connect' ? (data.connected ? 'Подключено' : 'Подключить') : f.live ? (n ? String(n) : undefined) : 'Скоро'}
       chevron
-      onClick={() => nav.push({ name: 'feature', id: f.id })}
+      onClick={() => {
+        track(`row.${f.id}`)
+        nav.push({ name: 'feature', id: f.id })
+      }}
     />
   )
 }
@@ -265,6 +278,7 @@ function Banners({ nav }: { nav: Nav }) {
               style={{ background: `linear-gradient(135deg, ${b.from}, ${b.to})` }}
               onClick={() => {
                 hapticPress()
+                track(`banner.${b.id}`)
                 nav.push({ name: 'feature', id: b.feature })
               }}
             >
@@ -355,6 +369,12 @@ function featureStats(data: AppState, f: Feature): Array<{ value: number | strin
       ]
     case 'unanswered':
       return [{ value: data.unanswered.length, label: 'ждут ответа' }]
+    case 'reviews':
+      return [
+        { value: data.reviewSummary.count ? data.reviewSummary.rating.toFixed(1) : '—', label: 'рейтинг' },
+        { value: data.reviewSummary.count, label: 'отзывов' },
+        { value: data.services.length, label: 'услуг' },
+      ]
     case 'autoreply':
       return [{ value: data.settings.autoreply.enabled ? 'Вкл' : 'Выкл', label: 'автоответ' }]
     case 'reminders':

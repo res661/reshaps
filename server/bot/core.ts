@@ -362,18 +362,24 @@ export function renderOrder(order: Order, mode: CardMode = 'inline'): { text: st
   if (order.note) lines.push(`📝 ${esc(order.note)}`)
   const meta = [order.price ? `💰 ${esc(order.price)}` : '', order.deadline ? `⏰ до ${formatWhen(order.deadline)}` : ''].filter(Boolean)
   if (meta.length) lines.push(meta.join('  ·  '))
+  // отзыв по готовому заказу: звёзды прямо в карточке, один отзыв на заказ
+  const req = Object.values(db.reviewRequests).find((r) => r.orderId === order.id)
+  const review = req?.reviewId ? db.reviews[req.reviewId] : undefined
+  if (review) lines.push(`${'⭐'.repeat(review.stars)} <b>Оценка клиента</b>${review.comment ? `\n<blockquote>${esc(review.comment)}</blockquote>` : ''}`)
   lines.push(`<i>${esc(order.ownerName)} · ${stamp(order)}</i>`)
+  const rate = !isTask && last && !review && mode !== 'control' ? [1, 2, 3, 4, 5].map((n) => ({ text: `${n}⭐`, callback_data: `rv:or:${order.id}:${n}` })) : []
   const nav: Array<Record<string, unknown>> = []
   if (order.step > 0) nav.push({ text: '↩', callback_data: `o:b:${order.id}` })
   if (!last) nav.push({ text: `▶️ ${steps[order.step + 1]}`, callback_data: `o:n:${order.id}` })
   let markup: Markup
-  if (mode === 'share') markup = rows([{ text: '🔔 Следить', callback_data: `w:${order.id}` }, ...openRow(order.id)])
+  if (mode === 'share') markup = rows(rate, [{ text: '🔔 Следить', callback_data: `w:${order.id}` }, ...openRow(order.id)])
   else if (mode === 'control')
     markup = rows(nav, [
       { text: '📝 Заметка', callback_data: `o:note:${order.id}` },
       { text: '📤 Отправить в чат', switch_inline_query: `#${order.id}` },
     ])
-  else markup = rows([...nav, ...openRow(order.id)])
+  else markup = rows(rate, [...nav, ...openRow(order.id)])
+  if (rate.length) lines.splice(lines.length - 1, 0, '⭐ <b>Оцени работу</b> — нажми на звёзды')
   return { text: lines.join('\n'), markup }
 }
 

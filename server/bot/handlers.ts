@@ -1,9 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Deal, Order, Owner, Project } from '../db.ts'
-import { db, getOwner, newId, save, stepsOf, touchUser } from '../db.ts'
+import { countTap, db, getOwner, newId, save, stepsOf, touchUser } from '../db.ts'
 import { extractDeadline, formatWhen, parseInlineReminder, parseNatural, parseOrder, parseProject, parseReminderCommand, parseWhen } from '../parse.ts'
 import { esc, tg, tgSafe } from '../tg.ts'
 import { onBusinessMessage, onConnection } from './business.ts'
+import { renderReview, askCommentAfterRating, onReviewCallback, onReviewChosen, onReviewStart, onReviewText, onReviewsStart, requestForOrder, reviewArticle } from './reviews.ts'
 import { onWidgetQuery, refreshWidget, sendDayWidget, widgetAction } from './widget.ts'
 import {
   HOUR,
@@ -196,6 +197,7 @@ async function onMessage(msg: any) {
   getOwner(msg.from.id, nameOf(msg.from), msg.from.username)
 
   const start = text.match(/^\/start(?:\s+(\S+))?/)
+  if (!start && text && !text.startsWith('/') && (await onReviewText(msg))) return
   if (start) {
     awaitingTime.delete(chat.id)
     const param = start[1] ?? ''
@@ -244,6 +246,16 @@ async function onMessage(msg: any) {
         await tg('sendMessage', { chat_id: chat.id, text: r.text, parse_mode: 'HTML', reply_markup: rows(appRow('Открыть в Reshaps', `card=${id}`)) })
         return
       }
+    }
+    if (param.startsWith('review_')) {
+      countTap('bot.review_start')
+      await onReviewStart(chat.id, msg.from, param.slice(7))
+      return
+    }
+    if (param.startsWith('reviews_')) {
+      countTap('bot.reviews_page')
+      await onReviewsStart(chat.id, param.slice(8))
+      return
     }
     if (param.startsWith('urgent_')) {
       const owner = db.owners[param.slice(7)]
@@ -462,6 +474,20 @@ function shareResults(userId: number, id: string): any[] {
     const done = project.items.filter((i) => i.doneBy).length
     return [shareArticle(project, `📤 Проект: ${project.title}`, `${done}/${project.items.length} · отмечают все участники`)]
   }
+  const rq = db.reviewRequests[id]
+  if (rq && rq.ownerId === userId) {
+    const r = renderReview(rq)
+    return [
+      {
+        type: 'article',
+        id: rq.id,
+        title: '⭐ Попросить отзыв',
+        description: rq.service ?? 'Клиент выберет услугу',
+        input_message_content: { message_text: r.text, parse_mode: 'HTML', link_preview_options: { is_disabled: true } },
+        reply_markup: r.markup,
+      },
+    ]
+  }
   const deal = db.deals[id]
   if (deal && (deal.creator.id === userId || deal.partner?.id === userId))
     return [shareArticle(deal, `📤 Договорились: ${short(deal.text, 50)}`, 'Вторая сторона жмёт ✅')]
@@ -491,8 +517,10 @@ async function onInline(q: any) {
   const projectMatch = raw.match(/^проект\s*(.*)$/is)
   const shareMatch = raw.match(/^#(\w{4,12})$/)
   const remindMatch = raw.match(/^(напомни(?:ть)?|remind)(?:\s+(.*))?$/is)
+  const reviewMatch = raw.match(/^(отзыв|оцени)\s*(.*)$/is)
   if (!raw) results = [...liveCardResults(q.from.id), reminderResult(q, Date.now() + 2 * HOUR, 'Вернуться к этому чату', '⏰ Напомнить мне через 2 часа')]
   else if (shareMatch) results = shareResults(q.from.id, shareMatch[1])
+  else if (reviewMatch) results = [reviewArticle(getOwner(q.from.id, nameOf(q.from), q.from.username), reviewMatch[2])]
   else if (projectMatch) {
     const parsed = parseProject(projectMatch[1])
     if (parsed.title && parsed.items.length) {
@@ -604,6 +632,7 @@ async function onInline(q: any) {
 }
 
 function onChosen(r: any) {
+  if (onReviewChosen(r.result_id, r.inline_message_id)) return
   console.log('[chosen]', String(r.result_id).slice(0, 24), r.inline_message_id ? 'inline_message_id=yes' : 'inline_message_id=no')
   const share = String(r.result_id).match(/^s_(\w+)_\w+$/)
   if (share && r.inline_message_id) {
@@ -684,6 +713,27 @@ async function onCallback(cq: any) {
   const data: string = cq.data ?? ''
   const from = cq.from
   const [kind, a, b, c] = data.split(':')
+  countTap(`cb.${kind}${kind === 'rv' || kind === 'wg' ? `.${a}` : ''}`)
+
+  if (kind === 'rv') {
+    let id = b
+    let action = a
+    if (a === 'or') {
+      const order = db.orders[b]
+      if (!order) return answer(cq.id, 'Заказ не найден')
+      if (from.id === order.ownerId) return answer(cq.id, 'Оценку ставит клиент')
+      id = requestForOrder(order).id
+      action = 'r'
+    }
+    const text = await onReviewCallback(cq, action, id, c)
+    const m = cq.message
+    const inBotChat = m && !m.business_connection_id && m.chat?.id === from.id
+    if (inBotChat && action === 'r' && text.startsWith('Спасибо')) {
+      askCommentAfterRating(from.id, id)
+      await tgSafe('editMessageText', { chat_id: m.chat.id, message_id: m.message_id, text: `${text}\n💬 Напиши пару слов о работе одним сообщением — или просто пропусти` })
+    }
+    return answer(cq.id, text)
+  }
 
   if (kind === 'd') {
     const item = ensureDraft(b, cq.inline_message_id)

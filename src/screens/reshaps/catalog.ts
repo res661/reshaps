@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
 import {
   Sparkles,
+  Star,
   Bookmark,
   BellRing,
   Bot,
@@ -21,7 +22,7 @@ import {
 } from 'lucide-react'
 import type { TileColor } from '../../components/IconTile.tsx'
 
-export type ScreenName = 'reminders' | 'deals' | 'orders' | 'tasks' | 'projects' | 'notes' | 'autoreply' | 'unanswered' | 'privacy' | 'policy' | 'status'
+export type ScreenName = 'reminders' | 'deals' | 'orders' | 'tasks' | 'projects' | 'notes' | 'autoreply' | 'unanswered' | 'privacy' | 'policy' | 'status' | 'myreviews'
 export type Where = 'chat' | 'app' | 'bot' | 'dm'
 
 export type Step = { text: string; code?: string }
@@ -229,6 +230,24 @@ export const FEATURES: Feature[] = [
     tryInline: 'проект ',
   },
   {
+    id: 'reviews',
+    title: 'Мои отзывы',
+    tagline: 'Честные отзывы — только по настоящей карточке',
+    icon: Star,
+    color: 'yellow',
+    section: 'work',
+    live: true,
+    screen: 'myreviews',
+    keywords: 'отзыв отзывы рейтинг оценка звёзды услуги',
+    what: 'Добавь услуги, за которые тебя можно оценить. Отправь клиенту карточку «Оцени работу» — он выберет услугу и поставит звёзды. Одна карточка — один отзыв, поэтому накрутить нельзя. Рейтинг и все отзывы — на твоей странице, ссылкой можно поделиться.',
+    steps: [
+      { text: 'В личке', code: '.отзыв Дизайн аватарки' },
+      { text: 'В любом чате', code: '@reshapsbot отзыв' },
+      { text: 'Или клиент ставит звёзды на сданном заказе' },
+    ],
+    where: ['dm', 'chat', 'app'],
+  },
+  {
     id: 'league',
     title: 'Лига прогнозов',
     tagline: 'Сезон угадаек с таблицей лидеров',
@@ -273,24 +292,23 @@ export const FEATURES: Feature[] = [
     rights: [
       { name: 'Отвечать на сообщения', need: 'yes', why: 'Карточки по твоей команде и автоответ' },
       { name: 'Удалять сообщения', need: 'opt', why: 'Чтобы команда «.2ч» исчезала из чата' },
-      { name: 'Изменение имени', need: 'opt', why: 'Только для статуса в имени, когда ты его выбрал' },
       { name: 'Отмечать как прочитанные', need: 'no', why: 'Не используется' },
-      { name: 'Описание, фото, юзернейм', need: 'no', why: 'Не используется' },
+      { name: 'Имя, описание, фото, юзернейм', need: 'no', why: 'Не используется' },
       { name: 'Подарки и звёзды', need: 'no', why: 'Не используется' },
       { name: 'Истории', need: 'no', why: 'Не используется' },
     ],
   },
   {
     id: 'status',
-    title: 'Статус в имени',
-    tagline: '«Рес · 🚗 в дороге» — видят все, с кем ты общаешься',
+    title: 'Статус',
+    tagline: '🚗 В дороге — и автоответ скажет это за тебя',
     icon: Sparkles,
     color: 'indigo',
     section: 'auto',
     live: true,
     screen: 'status',
     keywords: 'статус имя в дороге сплю играю работаю',
-    what: 'Одним касанием добавь статус к своему имени в Telegram. Можно поставить таймер — статус снимется сам, и вернётся твоё настоящее имя. Если включён автоответ, он подстроится под статус.',
+    what: 'Одним касанием отметь, чем ты занят. Имя в Telegram не меняется: статус живёт в Reshaps и подставляется в автоответ. С таймером снимется сам.',
     steps: [
       { text: 'Выбери статус в ряду на главной' },
       { text: 'Или нажми «Свой» и напиши свой' },

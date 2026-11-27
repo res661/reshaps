@@ -1,0 +1,186 @@
+/* Мои отзывы и публичная страница */
+.page {
+  composes: page from './reshaps.module.css';
+}
+
+.card {
+  background: var(--card);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+.heroBtn {
+  border: 0;
+  padding: 0;
+  background: var(--card);
+  border-radius: var(--radius-card);
+  color: inherit;
+  text-align: center;
+}
+
+.heroBtn:active {
+  opacity: 0.85;
+}
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 22px 16px 20px;
+}
+
+.rating {
+  font-size: 52px;
+  font-weight: 800;
+  letter-spacing: -1.5px;
+  line-height: 1;
+  color: var(--text);
+}
+
+.stars {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.count {
+  font-size: 15px;
+  color: var(--hint);
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  align-items: center;
+  gap: 8px;
+  padding-right: 18px;
+}
+
+.dist {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.distRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--hint);
+  font-variant-numeric: tabular-nums;
+}
+
+.bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(120, 120, 128, 0.24);
+  overflow: hidden;
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: #ffd60a;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 16px 16px;
+}
+
+.chip {
+  font-size: 14px;
+  padding: 6px 12px;
+  border-radius: 14px;
+  background: rgba(120, 120, 128, 0.24);
+  color: var(--text);
+}
+
+.svcRow {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  padding-left: var(--space-16);
+}
+
+.svcRow + .svcRow {
+  border-top: 0.5px solid var(--line);
+}
+
+.svcText {
+  flex: 1;
+  font-size: 17px;
+  color: var(--text);
+}
+
+.svcX {
+  border: 0;
+  background: none;
+  color: var(--hint);
+  width: 48px;
+  height: 52px;
+}
+
+.svcPlus {
+  color: var(--accent, #0a84ff);
+  margin-right: 10px;
+  flex: 0 0 auto;
+}
+
+.svcInput {
+  flex: 1;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--text);
+  font-size: 17px;
+  height: 52px;
+  padding-right: 16px;
+}
+
+.review {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px var(--space-16);
+}
+
+.review + .review {
+  border-top: 0.5px solid var(--line);
+}
+
+.reviewHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.reviewService {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.reviewText {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.reviewMeta {
+  font-size: 13px;
+  color: var(--hint);
+}
+
+.empty {
+  padding: 22px 16px;
+  text-align: center;
+  color: var(--hint);
+  font-size: 15px;
+}
