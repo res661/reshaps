@@ -1,42 +1,25 @@
-import { Bot, MessageSquare, Search, ShieldCheck, Smartphone, X } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { BellRing, Bookmark, ChevronRight, ShieldCheck, Star } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Cell } from '../../components/Cell.tsx'
 import { Skeleton } from '../../components/Skeleton.tsx'
 import { useToast } from '../../components/useToast.ts'
 import type { AppState } from '../../lib/api.ts'
-import { ApiError, api, track } from '../../lib/api.ts'
-import {
-  getTelegram,
-  hapticError,
-  hapticPress,
-  hapticSuccess,
-  isTelegramEnv,
-  switchInline,
-  useBackButton,
-  useMainButton,
-} from '../../lib/telegram.ts'
-import type { Feature, ScreenName, Where } from './catalog.ts'
-import { BANNERS, FEATURES, SECTIONS, WHERE_LABEL } from './catalog.ts'
-import { Autoreply, Unanswered } from './premium.tsx'
+import { ApiError, api, fmtWhen, track } from '../../lib/api.ts'
+import { getTelegram, hapticError, hapticPress, hapticSuccess, isTelegramEnv, useBackButton, useMainButton } from '../../lib/telegram.ts'
 import { Policy, Privacy } from './privacy.tsx'
-import { StatusEditor, StatusRow } from './status.tsx'
 import { CategoryEditor, MyReviews, ReviewsPage } from './reviews.tsx'
 import { AskReview, RateScreen } from './rate.tsx'
 import styles from './reshaps.module.css'
-import { CardDetail, Cards, DealDetail, Deals, Notes, ProjectDetail, Projects, Reminders, View } from './screens.tsx'
-import { BrowserMain, Group, Stats } from './ui.tsx'
+import { Notes, Reminders } from './screens.tsx'
+import { Group } from './ui.tsx'
+
+export type ScreenName = 'reminders' | 'notes' | 'privacy' | 'policy' | 'myreviews' | 'askreview'
 
 export type Route =
   | { name: 'home' }
-  | { name: 'feature'; id: string }
   | { name: ScreenName }
-  | { name: 'card'; id: string }
-  | { name: 'deal'; id: string }
-  | { name: 'project'; id: string }
-  | { name: 'view'; id: string }
   | { name: 'reviews'; id: string; cat?: string }
   | { name: 'catedit'; id?: string }
-  | { name: 'askreview' }
   | { name: 'rate'; id: string }
 
 export type Act = (path: string, body: unknown, ok?: string) => Promise<AppState | null>
@@ -45,8 +28,6 @@ export type Nav = { push: (r: Route) => void; back: () => void; replace: (r: Rou
 function initialStack(): Route[] {
   const params = new URLSearchParams(window.location.search)
   const start = getTelegram()?.initDataUnsafe?.start_param ?? ''
-  const card = params.get('card') ?? (start.startsWith('c_') ? start.slice(2) : '')
-  if (card) return [{ name: 'home' }, { name: 'view', id: card }]
   const rate = params.get('rate') ?? (start.startsWith('rate_') ? start.slice(5) : '')
   if (/^\w{4,16}$/.test(rate)) return [{ name: 'home' }, { name: 'rate', id: rate }]
   if (params.get('screen') === 'askreview' || start === 'ask') return [{ name: 'home' }, { name: 'askreview' }]
@@ -55,7 +36,7 @@ function initialStack(): Route[] {
   const rvCat = params.get('cat') ?? rvStart[1]
   if (/^\d+$/.test(reviews)) return [{ name: 'home' }, { name: 'reviews', id: reviews, cat: rvCat || undefined }]
   const screen = params.get('screen')
-  if (screen === 'notes') return [{ name: 'home' }, { name: 'notes' }]
+  if (screen === 'notes' || screen === 'reminders' || screen === 'myreviews') return [{ name: 'home' }, { name: screen }]
   return [{ name: 'home' }]
 }
 
@@ -140,9 +121,9 @@ export function Reshaps() {
         ) : (
           <>
             <Skeleton height={40} width={160} radius={10} />
-            <Skeleton height={148} radius={26} />
-            <Skeleton height={60 * 3} radius={26} />
-            <Skeleton height={60 * 4} radius={26} />
+            <Skeleton height={190} radius={26} />
+            <Skeleton height={60 * 2} radius={26} />
+            <Skeleton height={60 * 2} radius={26} />
           </>
         )}
       </div>
@@ -153,56 +134,19 @@ export function Reshaps() {
   let screen
   switch (route.name) {
     case 'home':
-      screen = <Home data={data} nav={nav} act={act} />
-      break
-    case 'feature':
-      screen = <FeatureDetail data={data} nav={nav} id={route.id} />
+      screen = <Home data={data} nav={nav} />
       break
     case 'reminders':
       screen = <Reminders {...props} />
       break
-    case 'deals':
-      screen = <Deals {...props} />
-      break
-    case 'orders':
-      screen = <Cards {...props} kind="order" />
-      break
-    case 'tasks':
-      screen = <Cards {...props} kind="task" />
-      break
-    case 'projects':
-      screen = <Projects {...props} />
-      break
     case 'notes':
       screen = <Notes {...props} />
-      break
-    case 'card':
-      screen = <CardDetail {...props} id={route.id} />
-      break
-    case 'deal':
-      screen = <DealDetail {...props} id={route.id} />
-      break
-    case 'project':
-      screen = <ProjectDetail {...props} id={route.id} />
-      break
-    case 'view':
-      screen = <View {...props} id={route.id} />
-      break
-    case 'autoreply':
-      screen = (
-        <div className={styles.page}>
-          <Autoreply data={data} act={act} back={nav.back} />
-        </div>
-      )
       break
     case 'privacy':
       screen = <Privacy onWiped={() => void load()} onPolicy={() => nav.push({ name: 'policy' })} />
       break
     case 'policy':
       screen = <Policy />
-      break
-    case 'status':
-      screen = <StatusEditor {...props} />
       break
     case 'myreviews':
       screen = <MyReviews {...props} />
@@ -219,13 +163,6 @@ export function Reshaps() {
     case 'rate':
       screen = <RateScreen data={data} nav={nav} id={route.id} />
       break
-    case 'unanswered':
-      screen = (
-        <div className={styles.page}>
-          <Unanswered data={data} act={act} back={nav.back} />
-        </div>
-      )
-      break
   }
   return (
     <div key={key} className={stack.length > 1 || dir === 'pop' ? styles[dir] : undefined}>
@@ -236,296 +173,69 @@ export function Reshaps() {
 
 // ---------- Главная ----------
 
-function count(data: AppState, f: Feature): number {
-  switch (f.id) {
-    case 'reminders':
-      return data.reminders.length
-    case 'deals':
-      return data.deals.filter((d) => d.status !== 'done').length
-    case 'orders':
-      return data.orders.filter((o) => o.kind === 'order' && o.step < o.steps.length - 1).length
-    case 'tasks':
-      return data.orders.filter((o) => o.kind === 'task' && o.step < o.steps.length - 1).length
-    case 'projects':
-      return data.projects.filter((p) => p.done < p.items.length).length
-    case 'notes':
-      return data.notes.length
-    default:
-      return 0
+const plural = (n: number, one: string, few: string, many: string) => {
+  const m10 = n % 10
+  const m100 = n % 100
+  if (m10 === 1 && m100 !== 11) return one
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few
+  return many
+}
+
+function Home({ data, nav }: { data: AppState; nav: Nav }) {
+  const go = (name: ScreenName) => {
+    hapticPress()
+    track(`home.${name}`)
+    nav.push({ name })
   }
-}
-
-function FeatureRow({ f, data, nav }: { f: Feature; data: AppState; nav: Nav }) {
-  const Icon = f.icon
-  const n = count(data, f)
-  return (
-    <Cell
-      icon={<Icon />}
-      iconColor={f.color}
-      title={f.title}
-      value={f.id === 'connect' ? (data.connected ? 'Подключено' : 'Подключить') : f.live ? (n ? String(n) : undefined) : 'Скоро'}
-      chevron
-      onClick={() => {
-        track(`row.${f.id}`)
-        nav.push({ name: 'feature', id: f.id })
-      }}
-    />
-  )
-}
-
-function Banners({ nav }: { nav: Nav }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [active, setActive] = useState(0)
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const onScroll = () => setActive(Math.round(el.scrollLeft / Math.max(1, el.clientWidth)))
-    el.addEventListener('scroll', onScroll, { passive: true })
-    return () => el.removeEventListener('scroll', onScroll)
-  }, [])
-  return (
-    <div>
-      <div className={styles.carousel} ref={ref}>
-        {BANNERS.map((b) => {
-          const Icon = b.icon
-          return (
-            <button
-              key={b.id}
-              type="button"
-              className={styles.banner}
-              style={{ background: `linear-gradient(135deg, ${b.from}, ${b.to})` }}
-              onClick={() => {
-                hapticPress()
-                track(`banner.${b.id}`)
-                nav.push({ name: 'feature', id: b.feature })
-              }}
-            >
-              <span className={styles.bannerIcon} aria-hidden>
-                <Icon size={132} strokeWidth={1.4} />
-              </span>
-              <span className={styles.bannerLabel}>{b.label}</span>
-              <span className={styles.bannerTitle}>{b.title}</span>
-            </button>
-          )
-        })}
-      </div>
-      <div className={styles.dots} aria-hidden>
-        {BANNERS.map((b, i) => (
-          <span key={b.id} className={`${styles.dot} ${i === active ? styles.dotActive : ''}`} />
-        ))}
-      </div>
-    </div>
-  )
-}
-
-function Home({ data, nav, act }: { data: AppState; nav: Nav; act: Act }) {
-  const [query, setQuery] = useState('')
-  useMainButton({ text: '', visible: false, onClick: () => {} })
-  const q = query.trim().toLowerCase()
-  const found = q ? FEATURES.filter((f) => `${f.title} ${f.keywords}`.toLowerCase().includes(q)) : []
+  useMainButton({ text: '⭐ Попросить отзыв', visible: true, onClick: () => go('askreview') })
+  const { rating, count } = data.reviewSummary
+  const next = data.reminders[0]
   return (
     <div className={styles.page}>
       <header className={styles.largeHeader}>
         <div>
           <h1 className={styles.largeTitle}>Reshaps</h1>
-          <p className={styles.subtitle}>Живые карточки для Telegram</p>
+          <p className={styles.subtitle}>Отзывы о твоей работе — в одной ссылке</p>
         </div>
       </header>
-      <label className={styles.search}>
-        <Search size={18} />
-        <input value={query} placeholder="Поиск" onChange={(e) => setQuery(e.target.value)} />
-        {query ? (
-          <button type="button" className={styles.clear} aria-label="Очистить" onClick={() => setQuery('')}>
-            <X size={16} />
-          </button>
-        ) : null}
-      </label>
-      {q ? (
-        found.length ? (
-          <Group>
-            {found.map((f) => (
-              <FeatureRow key={f.id} f={f} data={data} nav={nav} />
-            ))}
-          </Group>
-        ) : (
-          <Group>
-            <div className={styles.empty}>
-              <span className={styles.emptyTitle}>Ничего не нашлось</span>
-            </div>
-          </Group>
-        )
-      ) : (
-        <>
-          <Banners nav={nav} />
-          <StatusRow data={data} act={act} nav={nav} />
-          {SECTIONS.map((s) => (
-            <Group key={s.id} title={s.title}>
-              {FEATURES.filter((f) => f.section === s.id).map((f) => (
-                <FeatureRow key={f.id} f={f} data={data} nav={nav} />
-              ))}
-            </Group>
-          ))}
-          <Group>
-            <Cell icon={<ShieldCheck />} iconColor="green" title="Что хранит Reshaps" chevron onClick={() => nav.push({ name: 'privacy' })} />
-          </Group>
-        </>
-      )}
-    </div>
-  )
-}
 
-// ---------- Описание функции ----------
-
-const WHERE_ICON: Record<Where, typeof Bot> = { chat: MessageSquare, app: Smartphone, bot: Bot, dm: MessageSquare }
-
-function featureStats(data: AppState, f: Feature): Array<{ value: number | string; label: string }> | null {
-  switch (f.id) {
-    case 'connect':
-      return [
-        { value: data.connected ? '✓' : '—', label: data.connected ? 'подключено' : 'не подключено' },
-        { value: [data.rights.canReply, data.rights.canDeleteAll].filter(Boolean).length + '/2', label: 'нужных прав' },
-      ]
-    case 'unanswered':
-      return [{ value: data.unanswered.length, label: 'ждут ответа' }]
-    case 'reviews':
-      return [
-        { value: data.reviewSummary.count ? data.reviewSummary.rating.toFixed(1) : '—', label: 'рейтинг' },
-        { value: data.reviewSummary.count, label: 'отзывов' },
-        { value: data.categories.length, label: 'категорий' },
-      ]
-    case 'autoreply':
-      return [{ value: data.settings.autoreply.enabled ? 'Вкл' : 'Выкл', label: 'автоответ' }]
-    case 'reminders':
-      return [{ value: data.reminders.length, label: 'активных' }]
-    case 'notes':
-      return [
-        { value: data.notes.length, label: 'сохранено' },
-        { value: new Set(data.notes.map((n) => n.tag).filter(Boolean)).size, label: 'папок' },
-      ]
-    case 'deals': {
-      const done = data.deals.filter((d) => d.status === 'done').length
-      return [
-        { value: data.deals.length - done, label: 'активных' },
-        { value: done, label: 'выполнено' },
-      ]
-    }
-    case 'orders':
-    case 'tasks': {
-      const list = data.orders.filter((o) => o.kind === (f.id === 'orders' ? 'order' : 'task'))
-      const done = list.filter((o) => o.step === o.steps.length - 1).length
-      return [
-        { value: list.length - done, label: 'в работе' },
-        { value: done, label: f.id === 'orders' ? 'сдано' : 'готово' },
-        { value: list.reduce((a, o) => a + o.shares, 0), label: 'в чатах' },
-      ]
-    }
-    case 'projects': {
-      const done = data.projects.filter((p) => p.done === p.items.length).length
-      return [
-        { value: data.projects.length - done, label: 'активных' },
-        { value: data.projects.reduce((a, p) => a + p.done, 0), label: 'пунктов готово' },
-      ]
-    }
-    default:
-      return null
-  }
-}
-
-function FeatureDetail({ data, nav, id }: { data: AppState; nav: Nav; id: string }) {
-  const f = FEATURES.find((x) => x.id === id) ?? FEATURES[0]
-  const Icon = f.icon
-  const stats = f.live ? featureStats(data, f) : null
-  const canOpen = Boolean(f.live && f.screen)
-  const open = () => {
-    if (f.screen && canOpen) nav.push({ name: f.screen })
-    else if (f.tryInline) switchInline(f.tryInline, `https://t.me/${data.bot}`)
-  }
-  useMainButton({ text: f.screen === 'autoreply' || f.screen === 'unanswered' ? 'Настроить' : 'Открыть', visible: canOpen, onClick: open })
-  return (
-    <div className={styles.page}>
-      <div className={styles.hero}>
-        <span className={styles.heroTile} style={{ background: `var(--tile-${f.color})` }}>
-          <Icon size={38} strokeWidth={2} />
+      <button type="button" className={styles.homeHero} onClick={() => go('myreviews')}>
+        <span className={styles.homeHeroTop}>
+          <span className={styles.homeHeroLabel}>Мой рейтинг</span>
+          <ChevronRight size={18} />
         </span>
-        <div className={styles.heroTitle}>
-          {f.title}
-          {!f.live ? <span className={styles.soon}>Скоро</span> : null}
-        </div>
-        <p className={styles.heroText}>{f.tagline}</p>
-      </div>
+        <span className={styles.homeHeroRating}>
+          {count ? rating.toFixed(1) : '—'}
+          <span className={styles.homeHeroStars} aria-hidden>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <Star key={n} size={20} strokeWidth={0} fill={n <= Math.round(rating) ? '#ffd60a' : 'rgba(255,255,255,.28)'} />
+            ))}
+          </span>
+        </span>
+        <span className={styles.homeHeroMeta}>
+          {count ? `${count} ${plural(count, 'отзыв', 'отзыва', 'отзывов')}` : 'Пока нет отзывов'}
+          {data.categories.length ? ` · ${data.categories.length} ${plural(data.categories.length, 'категория', 'категории', 'категорий')}` : ''}
+        </span>
+      </button>
+      <button type="button" className={styles.homeAsk} onClick={() => go('askreview')}>
+        <Star size={20} strokeWidth={0} fill="currentColor" /> Попросить отзыв
+      </button>
 
-      {stats ? <Stats items={stats} /> : null}
-
-      <Group title="Что делает">
-        <div className={styles.cardPad}>
-          <p className={styles.paragraph}>{f.what}</p>
-        </div>
+      <Group title="Личное">
+        <Cell
+          icon={<BellRing />}
+          iconColor="orange"
+          title="Напоминания"
+          subtitle={next ? `${fmtWhen(next.dueAt)} · ${next.text}` : undefined}
+          value={data.reminders.length ? String(data.reminders.length) : undefined}
+          chevron
+          onClick={() => go('reminders')}
+        />
+        <Cell icon={<Bookmark />} iconColor="yellow" title="Сохранённое" value={data.notes.length ? String(data.notes.length) : undefined} chevron onClick={() => go('notes')} />
       </Group>
-
-      <Group title="Как пользоваться" footer={f.steps.some((s) => s.code) ? (f.section === 'auto' ? 'Нажми на команду, чтобы скопировать' : 'Нажми на команду — она появится в поле ввода') : undefined}>
-        {f.steps.map((s, i) => (
-          <div key={i} className={styles.stepRow}>
-            <span className={styles.stepNum}>{i + 1}</span>
-            <div className={styles.stepBody}>
-              <span>{s.text}</span>
-              {s.code ? (
-                <button
-                  type="button"
-                  className={styles.code}
-                  onClick={() => {
-                    if (/^[./]/.test(s.code!)) {
-                      void navigator.clipboard?.writeText(s.code!)
-                      hapticSuccess()
-                      return
-                    }
-                    hapticPress()
-                    switchInline(s.code!.replace(/^@\w+\s*/, ''), `https://t.me/${data.bot}`)
-                  }}
-                >
-                  {s.code}
-                </button>
-              ) : null}
-            </div>
-          </div>
-        ))}
+      <Group>
+        <Cell icon={<ShieldCheck />} iconColor="green" title="Что хранит Reshaps" chevron onClick={() => go('privacy')} />
       </Group>
-
-      {f.rights ? (
-        <Group title="Права «Автоматизации чатов»" footer="Остальное можно не включать. Доступ к чатам тоже можно ограничить: исключи любые чаты в настройках.">
-          {f.rights.map((r) => (
-            <Cell
-              key={r.name}
-              title={r.name}
-              subtitle={r.why}
-              value={r.need === 'yes' ? 'Нужно' : r.need === 'opt' ? 'По желанию' : 'Не нужно'}
-            />
-          ))}
-          <Cell title="Что хранит Reshaps" chevron onClick={() => nav.push({ name: 'privacy' })} />
-          <Cell title="Конфиденциальность" chevron onClick={() => nav.push({ name: 'policy' })} />
-        </Group>
-      ) : null}
-
-      <section className={styles.group}>
-        <h2 className={styles.groupTitle}>Где работает</h2>
-        <div className={styles.chips}>
-          {f.where.map((w) => {
-            const WI = WHERE_ICON[w]
-            return (
-              <span key={w} className={styles.chip}>
-                <WI size={16} />
-                {WHERE_LABEL[w]}
-              </span>
-            )
-          })}
-        </div>
-      </section>
-
-      {f.tryInline && f.live ? (
-        <Group>
-          <Cell title="Попробовать в чате" chevron onClick={() => switchInline(f.tryInline!, `https://t.me/${data.bot}`)} />
-        </Group>
-      ) : null}
-      {canOpen ? <BrowserMain text={f.live ? 'Открыть' : 'Настроить'} onClick={open} /> : null}
     </div>
   )
 }

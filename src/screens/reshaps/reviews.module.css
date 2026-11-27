@@ -86,21 +86,6 @@
   background: #ffd60a;
 }
 
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 0 16px 16px;
-}
-
-.chip {
-  font-size: 14px;
-  padding: 6px 12px;
-  border-radius: 14px;
-  background: rgba(120, 120, 128, 0.24);
-  color: var(--text);
-}
-
 .svcRow {
   display: flex;
   align-items: center;
@@ -110,26 +95,6 @@
 
 .svcRow + .svcRow {
   border-top: 0.5px solid var(--line);
-}
-
-.svcText {
-  flex: 1;
-  font-size: 17px;
-  color: var(--text);
-}
-
-.svcX {
-  border: 0;
-  background: none;
-  color: var(--hint);
-  width: 48px;
-  height: 52px;
-}
-
-.svcPlus {
-  color: var(--accent, #0a84ff);
-  margin-right: 10px;
-  flex: 0 0 auto;
 }
 
 .svcInput {

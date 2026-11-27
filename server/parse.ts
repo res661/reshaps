@@ -99,37 +99,6 @@ export function parseWhen(input: string, now = Date.now()): number | null {
   return null
 }
 
-/** Команда вида «.2ч». Возвращает момент или null, если это не команда. */
-export function parseReminderCommand(text: string, now = Date.now()): number | null {
-  const t = text.trim()
-  if (!t.startsWith('.') || t.length < 2 || t.length > 40) return null
-  return parseWhen(t.slice(1), now)
-}
-
-/** Срок в тексте договорённости: «500 грн до пт», «верну книгу через 3 дня». */
-export function extractDeadline(text: string, now = Date.now()): { deadline?: number; label?: string; rest: string } {
-  const words = text.trim().split(/\s+/)
-  for (let i = 0; i < words.length; i++) {
-    const w = words[i].toLowerCase()
-    if (w !== 'до' && w !== 'через' && w !== 'к') continue
-    for (let len = Math.min(3, words.length - i - 1); len >= 1; len--) {
-      const phrase = words.slice(i + 1, i + 1 + len).join(' ')
-      const probe = w === 'через' ? `через ${phrase}` : phrase
-      let when = parseWhen(probe, now)
-      if (when === null) continue
-      // «до пятницы» без времени — конец дня
-      if (w !== 'через' && !/\d:\d|утр|веч|днем|ноч/.test(phrase) && !/^\d+ ?(м|ч)/.test(phrase)) {
-        const d = new Date(when)
-        d.setHours(20, 0, 0, 0)
-        when = d.getTime()
-      }
-      const rest = [...words.slice(0, i), ...words.slice(i + 1 + len)].join(' ')
-      return { deadline: when, label: formatWhen(when, now), rest }
-    }
-  }
-  return { rest: text.trim() }
-}
-
 export function formatWhen(ts: number, now = Date.now()): string {
   const d = new Date(ts)
   const n = new Date(now)
@@ -140,30 +109,6 @@ export function formatWhen(ts: number, now = Date.now()): string {
   if (sameDay) return `сегодня в ${hh}:${mm}`
   if (tomorrow) return `завтра в ${hh}:${mm}`
   return `${WD_SHORT[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]} в ${hh}:${mm}`
-}
-
-export function formatAgo(ms: number): string {
-  const min = Math.max(1, Math.round(ms / MIN))
-  if (min < 60) return `${min} мин`
-  const h = Math.round(min / 60)
-  if (h < 48) return `${h} ч`
-  return `${Math.round(h / 24)} дн`
-}
-
-const PRICE_RE = /(\d[\d\s]*(?:[.,]\d+)?\s?(?:грн|₴|uah|\$|usd|€|eur|руб|₽|zł|pln|тыс|к)(?!\p{L})\.?|[$€]\s?\d[\d\s]*)/iu
-
-/** Заказ: «Логотип до пт 3000 грн» → название, цена текстом, срок. */
-export function parseOrder(text: string, now = Date.now()) {
-  let rest = text.trim()
-  let price: string | undefined
-  const pm = rest.match(PRICE_RE)
-  if (pm) {
-    price = pm[0].trim()
-    rest = rest.replace(pm[0], ' ').replace(/\s+/g, ' ').trim()
-  }
-  const dl = extractDeadline(rest, now)
-  const title = dl.rest.replace(/^[,.\-–\s]+|[,.\-–\s]+$/g, '').replace(/\s*,\s*,/g, ',')
-  return { title, price, deadline: dl.deadline, deadlineLabel: dl.label }
 }
 
 /** «2ч купить билеты», «через 30 мин позвонить», «завтра 10:00 оплатить», «купить хлеб в 18:00» */
@@ -189,20 +134,6 @@ export function parseInlineReminder(input: string, now = Date.now()): { when: nu
     if (when !== null && when > now) return { when, text: words.slice(0, words.length - cut).join(' ') }
   }
   return null
-}
-
-/** «Ремонт: обои; плитка; свет» → название и пункты */
-export function parseProject(input: string): { title: string; items: string[] } {
-  const raw = input.trim()
-  const colon = raw.indexOf(':')
-  const title = (colon >= 0 ? raw.slice(0, colon) : raw.split(/[;\n]/)[0]).trim()
-  const rest = colon >= 0 ? raw.slice(colon + 1) : raw.split(/[;\n]/).slice(1).join(';')
-  const items = rest
-    .split(/[;\n]|,\s(?=\S)/)
-    .map((x) => x.trim())
-    .filter(Boolean)
-    .slice(0, 12)
-  return { title: title.slice(0, 60), items }
 }
 
 const TIME_MARKER =

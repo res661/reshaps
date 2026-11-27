@@ -77,8 +77,6 @@ type TelegramWebApp = {
   ) => void
   onEvent: (event: string, cb: () => void) => void
   offEvent: (event: string, cb: () => void) => void
-  switchInlineQuery?: (query: string, chooseChatTypes?: string[]) => void
-  shareMessage?: (msgId: string, callback?: (sent: boolean) => void) => void
   openTelegramLink?: (url: string) => void
   isVersionAtLeast?: (version: string) => boolean
   requestFullscreen?: () => void
@@ -462,35 +460,22 @@ export function getInitData(): string {
   return getTelegram()?.initData ?? ''
 }
 
-/** Открыть выбор чата и вставить «@бот query» в поле ввода */
-export function switchInline(query: string, fallbackUrl: string) {
+/** Поделиться ссылкой: нативное окно Telegram «Переслать», вне Telegram — системное «Поделиться» или копирование */
+export async function shareLink(url: string, text: string): Promise<'telegram' | 'shared' | 'copied'> {
   const tg = getTelegram()
-  if (tg && isTelegramEnv() && tg.switchInlineQuery) {
+  const share = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`
+  if (tg?.openTelegramLink && isTelegramEnv()) {
+    tg.openTelegramLink(share)
+    return 'telegram'
+  }
+  if (navigator.share) {
     try {
-      tg.switchInlineQuery(query, ['users', 'groups'])
-      return
+      await navigator.share({ url, text })
+      return 'shared'
     } catch {
-      /* старый клиент */
+      /* отменили — копируем */
     }
   }
-  if (tg?.openTelegramLink && isTelegramEnv()) tg.openTelegramLink(fallbackUrl)
-  else window.open(fallbackUrl, '_blank')
-}
-
-/** Можно ли отправить подготовленное ботом сообщение (Bot API 8.0+) */
-export function canShareMessage(): boolean {
-  const tg = getTelegram()
-  return Boolean(tg && isTelegramEnv() && tg.shareMessage && tg.isVersionAtLeast?.('8.0'))
-}
-
-/** Открыть нативный выбор чата для подготовленного сообщения; true — отправлено */
-export function shareMessage(msgId: string): Promise<boolean> {
-  const tg = getTelegram()
-  return new Promise((resolve) => {
-    try {
-      tg?.shareMessage?.(msgId, (sent) => resolve(Boolean(sent)))
-    } catch {
-      resolve(false)
-    }
-  })
+  await navigator.clipboard?.writeText(`${text} ${url}`).catch(() => {})
+  return 'copied'
 }

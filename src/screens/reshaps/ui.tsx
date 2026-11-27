@@ -1,7 +1,5 @@
-import { Check, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { IconTile } from '../../components/IconTile.tsx'
-import type { TileColor } from '../../components/IconTile.tsx'
 import { hapticPress, isTelegramEnv } from '../../lib/telegram.ts'
 import { Button } from '../../components/Button.tsx'
 import styles from './reshaps.module.css'
@@ -40,38 +38,8 @@ export function Group({ title, footer, children }: { title?: string; footer?: st
   )
 }
 
-export function Stats({ items }: { items: Array<{ value: number | string; label: string }> }) {
-  return (
-    <div className={styles.card}>
-      <div className={styles.stats}>
-        {items.map((s) => (
-          <div key={s.label} className={styles.stat}>
-            <span className={styles.statValue}>{s.value}</span>
-            <span className={styles.statLabel}>{s.label}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
 
-export function Progress({ step, total, finished }: { step: number; total: number; finished?: boolean }) {
-  return (
-    <div className={styles.progress} aria-hidden>
-      {Array.from({ length: total }, (_, i) => (
-        <span key={i} className={`${styles.seg} ${i <= step ? (finished ? styles.segDone : styles.segOn) : ''}`} />
-      ))}
-    </div>
-  )
-}
 
-export function CheckMark({ state }: { state: 'done' | 'now' | 'todo' }) {
-  return (
-    <span className={`${styles.check} ${state === 'done' ? styles.checkOn : state === 'now' ? styles.checkNow : ''}`}>
-      {state === 'done' ? <Check size={14} strokeWidth={3} /> : null}
-    </span>
-  )
-}
 
 export function ActionRow({ children, onClick, danger, icon }: { children: ReactNode; onClick: () => void; danger?: boolean; icon?: ReactNode }) {
   return (
@@ -99,9 +67,6 @@ export function Empty({ icon, title, text }: { icon: ReactNode; title: string; t
   )
 }
 
-export function Tile({ color, children }: { color: TileColor; children: ReactNode }) {
-  return <IconTile color={color}>{children}</IconTile>
-}
 
 /** Вне Telegram MainButton нет — показываем обычную кнопку внизу */
 export function BrowserMain({ text, onClick, disabled }: { text: string; onClick: () => void; disabled?: boolean }) {

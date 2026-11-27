@@ -5,30 +5,18 @@ const { flush } = await import('./db.ts')
 const { tg } = await import('./tg.ts')
 const { state } = await import('./bot/core.ts')
 const { handleUpdate } = await import('./bot/handlers.ts')
-const { refreshConnections } = await import('./bot/business.ts')
-const { restoreLegacyNames } = await import('./bot/status.ts')
 const { tick } = await import('./bot/scheduler.ts')
 const { startHttp } = await import('./http.ts')
 
 const PORT = Number(process.env.PORT ?? 3100)
 state.webappUrl = process.env.WEBAPP_URL ?? ''
 
-const ALLOWED = [
-  'message',
-  'widget_query',
-  'callback_query',
-  'inline_query',
-  'chosen_inline_result',
-  'business_connection',
-  'business_message',
-  'edited_business_message',
-  'deleted_business_messages',
-]
+// Только свой чат с ботом и кнопки в нём: без инлайна, групп и бизнес-подключений
+const ALLOWED = ['message', 'callback_query']
 
 async function setup() {
-  const me = await tg<{ username: string; has_main_web_app?: boolean }>('getMe')
+  const me = await tg<{ username: string }>('getMe')
   state.botUsername = me.username
-  state.hasMainApp = Boolean(me.has_main_web_app)
   console.log(`[bot] @${me.username}`)
   if (state.webappUrl) {
     await tg('setChatMenuButton', {
@@ -36,29 +24,16 @@ async function setup() {
     }).catch((e) => console.warn('[bot] menu', (e as Error).message))
   }
   await tg('deleteWebhook', { drop_pending_updates: false }).catch(() => {})
-  await refreshConnections().catch((e) => console.warn('[bot] connections', (e as Error).message))
-  await restoreLegacyNames().catch((e) => console.warn('[status] restore', (e as Error).message))
-  await tg('setMySettings', {
-    supports_inline_queries: true,
-    inline_query_placeholder: 'договор 500 грн до пт',
-    inline_feedback_share_denominator: 1,
-    can_connect_to_business: true,
-    can_join_groups: true,
-    // «.2ч» ответом в группе: без этого бот видит в группах только команды
-    can_read_all_group_messages: true,
-  }).catch((e) => console.warn('[bot] setMySettings', (e as Error).message))
   await tg('setMyCommands', {
     commands: [
       { command: 'start', description: 'Что умеет Reshaps' },
-      { command: 'reshaps', description: 'Меню функций' },
       { command: 'app', description: 'Открыть приложение' },
-      { command: 'widget', description: 'Виджет дня' },
     ],
   }).catch(() => {})
   await tg('setMyDescription', {
-    description: 'Умная личка: напоминания о сообщениях, неотвеченные, автоответ без Premium, договорённости и заказы прямо в чате',
+    description: 'Reshaps — отзывы о твоей работе в одной ссылке. Создай ссылку «Оценить» в приложении и отправь клиенту: звёзды и пара слов за 10 секунд. А ещё напоминания и сохранённое.',
   }).catch(() => {})
-  await tg('setMyShortDescription', { short_description: 'Умная личка: напомни, автоответ, договорились' }).catch(() => {})
+  await tg('setMyShortDescription', { short_description: 'Отзывы о твоей работе в одной ссылке' }).catch(() => {})
 }
 
 let offset = 0

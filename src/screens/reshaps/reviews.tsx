@@ -1,11 +1,12 @@
-import { Link2, MessageSquare, Pencil, Plus, Share2, Star, Trash2 } from 'lucide-react'
+import { Link2, Pencil, Plus, Share2, Star, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Cell } from '../../components/Cell.tsx'
 import { Skeleton } from '../../components/Skeleton.tsx'
 import { useToast } from '../../components/useToast.ts'
 import type { AppState, PublicReviews, ReviewCat } from '../../lib/api.ts'
 import { api, fmtAgo, track } from '../../lib/api.ts'
-import { canShareMessage, hapticNotification, hapticPress, hapticSuccess, shareMessage, showConfirm, switchInline, useMainButton } from '../../lib/telegram.ts'
+import { hapticNotification, hapticPress, hapticSuccess, showConfirm, useMainButton } from '../../lib/telegram.ts'
+import { shareRequest } from './share.ts'
 import type { Act, Nav } from './Reshaps.tsx'
 import styles from './reviews.module.css'
 import { ActionRow, BrowserMain, Group, LargeHeader } from './ui.tsx'
@@ -45,20 +46,15 @@ function EmojiTile({ emoji }: { emoji: string }) {
   return <span className={styles.emojiTile}>{emoji}</span>
 }
 
-async function askReview(data: AppState, categoryId?: string) {
+async function askReview(data: AppState, categoryId: string | undefined, showToast: (t: string, k?: 'success' | 'error') => void) {
   hapticPress()
   track('reviews.ask')
   try {
     const next = await api<AppState>('/api/review-request', { categoryId })
-    const id = next.created!
-    if (canShareMessage()) {
-      const { id: msgId } = await api<{ id: string }>(`/api/prepare/${id}`, {})
-      await shareMessage(msgId)
-      return
-    }
-    switchInline(`#${id}`, `https://t.me/${data.bot}`)
+    const how = await shareRequest(data.bot, next.created!, data.me.name.split(' ')[0])
+    if (how === 'copied') showToast('Ссылка скопирована — отправь клиенту', 'success')
   } catch {
-    switchInline('отзыв', `https://t.me/${data.bot}`)
+    showToast('Не получилось, попробуй ещё раз', 'error')
   }
 }
 
@@ -83,7 +79,7 @@ export function MyReviews({ data, nav }: { data: AppState; act: Act; nav: Nav })
         <Star size={20} strokeWidth={0} fill="currentColor" /> Попросить отзыв
       </button>
 
-      <Group title="Категории" footer="У каждой категории свой рейтинг, свои отзывы и своя ссылка. Отзыв оставляют только по карточке — один на карточку.">
+      <Group title="Категории" footer="У каждой категории свой рейтинг, свои отзывы и своя ссылка. Отзыв оставляют только по твоей ссылке — одна ссылка, один отзыв.">
         {cats.map((c) => (
           <Cell key={c.id} leading={<EmojiTile emoji={c.emoji} />} title={c.name} value={short(c)} chevron onClick={() => nav.push({ name: 'reviews', id: String(data.me.id), cat: c.id })} />
         ))}
@@ -96,10 +92,6 @@ export function MyReviews({ data, nav }: { data: AppState; act: Act; nav: Nav })
         <Cell icon={<Link2 />} iconColor="blue" title="Ссылка на все отзывы" onClick={() => copy(data.reviewsLink, showToast)} />
       </Group>
 
-      <Group title="Где попросить">
-        <Cell icon={<MessageSquare />} iconColor="cyan" title="В личке" value={cats[0] ? `.отзыв ${cats[0].name}` : '.отзыв'} />
-        <Cell icon={<Star />} iconColor="purple" title="В любом чате" value="@reshapsbot отзыв" />
-      </Group>
     </div>
   )
 }
@@ -181,7 +173,7 @@ export function ReviewsPage({ data, nav, id, cat }: { data: AppState; nav: Nav; 
   useMainButton({
     text: own && page?.category ? 'Попросить отзыв' : 'Поделиться',
     visible: own,
-    onClick: () => (page?.category ? void askReview(data, page.category.id) : copy(page?.link ?? '', showToast)),
+    onClick: () => (page?.category ? void askReview(data, page.category.id, showToast) : copy(page?.link ?? '', showToast)),
   })
   if (failed)
     return (
@@ -230,7 +222,7 @@ export function ReviewsPage({ data, nav, id, cat }: { data: AppState; nav: Nav; 
 
       {own && page.category ? (
         <Group>
-          <Cell icon={<Share2 />} iconColor="orange" title="Попросить отзыв" chevron onClick={() => void askReview(data, page.category!.id)} />
+          <Cell icon={<Share2 />} iconColor="orange" title="Попросить отзыв" chevron onClick={() => void askReview(data, page.category!.id, showToast)} />
           <Cell icon={<Link2 />} iconColor="blue" title="Скопировать ссылку" onClick={() => copy(page.link, showToast)} />
           <Cell icon={<Pencil />} iconColor="grey" title="Изменить категорию" chevron onClick={() => nav.push({ name: 'catedit', id: page.category!.id })} />
         </Group>
@@ -253,7 +245,7 @@ export function ReviewsPage({ data, nav, id, cat }: { data: AppState; nav: Nav; 
         </Group>
       ) : (
         <Group>
-          <div className={styles.empty}>{own ? 'Попроси первый отзыв — отправь клиенту карточку «Оцени работу»' : 'Отзывов пока нет'}</div>
+          <div className={styles.empty}>{own ? 'Попроси первый отзыв — отправь клиенту ссылку «Оценить»' : 'Отзывов пока нет'}</div>
         </Group>
       )}
     </div>

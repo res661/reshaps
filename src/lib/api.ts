@@ -1,22 +1,5 @@
 import { getInitData } from './telegram.ts'
 
-export type AutoreplyStatus = 'busy' | 'sleep' | 'road' | 'custom'
-
-export type Settings = {
-  unansweredEnabled: boolean
-  unansweredHours: number
-  testMode: boolean
-  autoreply: {
-    enabled: boolean
-    status: AutoreplyStatus
-    customText: string
-    cooldownHours: number
-    scheduleEnabled: boolean
-    from: string
-    to: string
-  }
-}
-
 export type ReviewCat = { id: string; name: string; emoji: string; rating: number; count: number; link?: string }
 
 export type PublicReviews = {
@@ -41,76 +24,18 @@ export function track(f: string) {
   }).catch(() => {})
 }
 
-export type NameStatus = { emoji: string; text: string; until: number | null }
-
 export type AppState = {
   bot: string
   me: { id: number; name: string }
-  connected: boolean
-  rights: { canReply: boolean; canDeleteAll: boolean; canRead: boolean; canEditName?: boolean }
-  status: NameStatus | null
-  recentStatuses: Array<{ emoji: string; text: string }>
-  statusMax: number
   categories: ReviewCat[]
   reviewSummary: { rating: number; count: number }
   reviewsLink: string
-  autoreplyPreview: string
-  settings: Settings
   reminders: Array<{ id: string; contactName: string; contactUsername?: string; text: string; dueAt: number }>
-  unanswered: Array<{ contactId: number; name: string; username?: string; since: number; overdue: boolean }>
-  deals: Deal[]
-  orders: CardItem[]
   notes: Note[]
-  projects: ProjectItem[]
   created?: string
 }
 
-export type Deal = {
-  id: string
-  text: string
-  deadline?: number
-  status: 'pending' | 'agreed' | 'due' | 'done'
-  partner: string | null
-  shares: number
-}
-
-export type CardItem = {
-  id: string
-  kind: 'order' | 'task'
-  title: string
-  price: string | null
-  deadline: number | null
-  step: number
-  steps: string[]
-  stepName: string
-  note: string | null
-  clientName: string | null
-  ownerName: string
-  shares: number
-  watchers: number
-  updatedAt: number
-}
-
-export type ProjectItem = {
-  id: string
-  title: string
-  ownerName: string
-  items: Array<{ text: string; takenBy: string | null; doneBy: string | null }>
-  done: number
-  shares: number
-  updatedAt: number
-}
-
 export type Note = { id: string; text: string; tag: string; from?: string; createdAt: number }
-
-export type ViewResult =
-  | { type: 'project'; own: boolean; project: ProjectItem }
-  | { type: 'card'; own: boolean; card: CardItem }
-  | {
-      type: 'deal'
-      own: boolean
-      deal: { id: string; text: string; deadline: number | null; status: Deal['status']; creator: string; partner: string | null }
-    }
 
 export class ApiError extends Error {
   status: number

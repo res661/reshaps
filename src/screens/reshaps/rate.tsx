@@ -4,7 +4,8 @@ import { Skeleton } from '../../components/Skeleton.tsx'
 import { useToast } from '../../components/useToast.ts'
 import type { AppState } from '../../lib/api.ts'
 import { api, track } from '../../lib/api.ts'
-import { canShareMessage, hapticNotification, hapticPress, hapticSuccess, shareMessage, switchInline, useMainButton } from '../../lib/telegram.ts'
+import { hapticNotification, hapticPress, hapticSuccess, useMainButton } from '../../lib/telegram.ts'
+import { shareRequest } from './share.ts'
 import type { Act, Nav } from './Reshaps.tsx'
 import styles from './rate.module.css'
 import { BrowserMain, LargeHeader } from './ui.tsx'
@@ -17,20 +18,6 @@ const plural = (n: number, one: string, few: string, many: string) => {
   return many
 }
 const countLabel = (n: number) => `${n} ${plural(n, 'отзыв', 'отзыва', 'отзывов')}`
-
-/** Отправить просьбу: подготовленное сообщение (1 тап) или инлайн с id */
-export async function shareRequest(bot: string, id: string) {
-  try {
-    if (canShareMessage()) {
-      const { id: msgId } = await api<{ id: string }>(`/api/prepare/${id}`, {})
-      await shareMessage(msgId)
-      return
-    }
-  } catch {
-    /* дальше — инлайн */
-  }
-  switchInline(`#${id}`, `https://t.me/${bot}`)
-}
 
 const EMOJI = ['⭐', '🎨', '🎬', '📸', '💻', '✂️', '💅', '🎵', '✍️', '📦', '🏠', '🚗']
 
@@ -50,7 +37,8 @@ export function AskReview({ data, nav }: { data: AppState; act: Act; nav: Nav })
     try {
       const next = await api<AppState>('/api/review-request', body)
       hapticSuccess()
-      await shareRequest(data.bot, next.created!)
+      const how = await shareRequest(data.bot, next.created!, data.me.name.split(' ')[0])
+      if (how === 'copied') showToast('Ссылка скопирована — отправь клиенту', 'success')
     } catch {
       hapticNotification('error')
       showToast('Не получилось, попробуй ещё раз', 'error')
@@ -67,7 +55,7 @@ export function AskReview({ data, nav }: { data: AppState; act: Act; nav: Nav })
   })
   return (
     <div className={styles.page}>
-      <LargeHeader title="Попросить отзыв" subtitle="Нажми, за что — и сразу выбери чат" />
+      <LargeHeader title="Попросить отзыв" subtitle="Нажми, за что — и выбери, кому отправить ссылку" />
       <div className={styles.grid}>
         {cats.map((c) => (
           <button key={c.id} type="button" className={`${styles.tile} ${busy === c.id ? styles.busy : ''}`} onClick={() => void ask(c.id, { categoryId: c.id })}>
@@ -114,8 +102,8 @@ export function AskReview({ data, nav }: { data: AppState; act: Act; nav: Nav })
       ) : null}
 
       <p className={styles.footer}>
-        Клиент получит ссылку «⭐ Оценить» — звёзды и пара слов за 10 секунд.
-        <br />В чате быстрее всего: <b>.отзыв {cats[0]?.name.toLowerCase() ?? 'аватарки'}</b> или <b>@{data.bot} отзыв</b>
+        Клиент откроет ссылку — звёзды и пара слов за 10 секунд.
+        <br />Одна ссылка — один отзыв: для каждого клиента своя.
       </p>
       <BrowserMain
         text={adding ? 'Создать и отправить' : 'Отправить — клиент выберет'}
@@ -210,7 +198,7 @@ export function RateScreen({ data, nav, id }: { data: AppState; nav: Nav; id: st
       <div className={styles.page}>
         {head}
         <p className={styles.footer}>Это твоя просьба об отзыве — отправь её клиенту. Себе оценку поставить нельзя.</p>
-        <button type="button" className={styles.bigBtn} onClick={() => void shareRequest(data.bot, info.id)}>
+        <button type="button" className={styles.bigBtn} onClick={() => void shareRequest(data.bot, info.id, data.me.name.split(' ')[0])}>
           Отправить клиенту
         </button>
       </div>
