@@ -11,6 +11,7 @@ import { DEMO } from '../../lib/demo.ts'
 import type { CardKind } from '../../lib/api.ts'
 import { AppGrid, MiniAppScreen } from './apps.tsx'
 import { SpaceScreen, SpacesScreen } from './spaces.tsx'
+import { AddChannel, HomeTabs, type HomeTab } from './swipe.tsx'
 import type { DraftInit } from './cards.tsx'
 import { getTelegram, hapticError, hapticPress, hapticSuccess, isTelegramEnv, showPopup, useBackButton, useMainButton } from '../../lib/telegram.ts'
 import { CardRow, CardScreen, CardSetup, GamesHub, MyCards } from './cards.tsx'
@@ -23,7 +24,7 @@ import styles from './reshaps.module.css'
 import { Notes, Reminders } from './screens.tsx'
 import { Group } from './ui.tsx'
 
-export type ScreenName = FeatureScreen | 'privacy' | 'policy' | 'askreview' | 'spaces'
+export type ScreenName = FeatureScreen | 'privacy' | 'policy' | 'askreview' | 'spaces' | 'addchannel'
 
 export type Route =
   | { name: 'home' }
@@ -61,6 +62,7 @@ function initialStack(): Route[] {
   if (screen === 'streaks' || start === 'streaks') return [{ name: 'home' }, { name: 'app', id: 'streaks', tab: 'mine' }]
   const app = params.get('app') ?? (start.startsWith('app_') ? start.slice(4) : '')
   if (/^[a-z]{3,12}$/.test(app)) return [{ name: 'home' }, { name: 'app', id: app }]
+  if (screen === 'addchannel') return [{ name: 'home' }, { name: 'addchannel' }]
   if (screen === 'spaces' || screen === 'notes' || screen === 'reminders' || screen === 'myreviews' || screen === 'mycards' || screen === 'games') return [{ name: 'home' }, { name: screen }]
   return [{ name: 'home' }]
 }
@@ -71,6 +73,10 @@ export function Reshaps() {
   const [error, setError] = useState<string | null>(null)
   const [stack, setStack] = useState<Route[]>(initialStack)
   const [dir, setDir] = useState<'push' | 'pop'>('push')
+  const [tab, setTab] = useState<HomeTab>(() => {
+    const t = new URLSearchParams(window.location.search).get('tab')
+    return t === 'mine' || t === 'more' ? t : 'swipe'
+  })
 
   const load = useCallback(async () => {
     try {
@@ -159,7 +165,10 @@ export function Reshaps() {
   let screen
   switch (route.name) {
     case 'home':
-      screen = <Home data={data} nav={nav} />
+      screen = <HomeTabs tab={tab} setTab={setTab} nav={nav} more={<Home data={data} nav={nav} />} />
+      break
+    case 'addchannel':
+      screen = <AddChannel nav={nav} />
       break
     case 'reminders':
       screen = <Reminders {...props} />
@@ -212,7 +221,7 @@ export function Reshaps() {
   }
   return (
     <div key={key} className={stack.length > 1 || dir === 'pop' ? styles[dir] : undefined}>
-      {DEMO ? <div className={styles.demoBadge}>🎨 Макет дизайна · демо-данные</div> : null}
+      {DEMO && route.name !== 'home' && route.name !== 'addchannel' ? <div className={styles.demoBadge}>🎨 Макет дизайна · демо-данные</div> : null}
       {screen}
     </div>
   )
