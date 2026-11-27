@@ -205,7 +205,7 @@ export async function onBusinessMessage(msg: any) {
       countTap('dm.review')
       const req = newRequest(owner, reviewCmd[2])
       req.status = 'open'
-      let where = owner.rights.canReply ? await sendReviewPhoto(req, msg.business_connection_id, msg.chat.id) : null
+      let where = owner.rights.canReply && process.env.CARD_STYLE === 'preview' ? await sendReviewPhoto(req, msg.business_connection_id, msg.chat.id) : null
       if (where) req.preview = true
       else where = await sendBusinessCard(owner, msg, renderReview(req))
       if (where) req.business = where

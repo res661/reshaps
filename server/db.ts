@@ -204,8 +204,10 @@ export type LiveCard = {
   msgs: Array<{ chatId: number; messageId: number; text?: boolean }>
   /** Карточка отправлена картинкой (иначе — текстом) */
   photo?: boolean
-  /** Инлайн-копии — текстом с большой картинкой-превью сверху (кнопки видны у всех) */
+  /** Устарело: весь сбор шёл с картинкой-превью */
   preview?: boolean
+  /** Инлайн-копии, отправленные вариантом «с картинкой-превью» (тест) */
+  previewIds?: string[]
   createdAt: number
   updatedAt: number
 }

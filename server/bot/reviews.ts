@@ -182,7 +182,7 @@ export async function editReviewCard(req: ReviewRequest) {
 export async function reviewArticle(owner: Owner, query?: string) {
   const req = newRequest(owner, query)
   const { text, markup } = renderReview(req)
-  const img = state.webappUrl ? await prepare(reviewView(req)) : null
+  const img = state.webappUrl && process.env.CARD_STYLE === 'preview' ? await prepare(reviewView(req)) : null
   if (img) {
     req.preview = true
     save()

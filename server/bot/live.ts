@@ -9,7 +9,7 @@ import { parseWhen } from '../parse.ts'
 import { esc, tgSafe } from '../tg.ts'
 import type { CardView, ChipView, MeetView, Person, ProfileView } from '../cards/render.ts'
 import { plural } from '../cards/render.ts'
-import { cardUrl, debounce, editPhotoCard, editPreviewCard, ensureButtons, prepare, previewOptions, resendMarkup, sendPhotoCard, sendPreviewCard } from '../cards/send.ts'
+import { cardUrl, debounce, editPhotoCard, editPreviewCard, ensureButtons, prepare, previewOptions, sendPhotoCard, sendPreviewCard } from '../cards/send.ts'
 import type { Markup } from './core.ts'
 import { isStarted, nameOf, rows, short, state } from './core.ts'
 import { categoriesOf, reviewStats, reviewsLink } from './reviews.ts'
@@ -250,48 +250,62 @@ export function textOf(c: LiveCard): { text: string; markup: Markup } {
 
 // ---------- инлайн ----------
 
-/** Результат инлайн-режима: картинка по ссылке, если сервер доступен снаружи, иначе текст */
-export async function liveInlineResult(c: LiveCard, resultId = c.id, title?: string, description?: string): Promise<any> {
-  const t = title ?? (c.kind === 'meet' ? `${c.emoji} Собираемся? ${c.title || c.tag}` : `${c.emoji} ${(c.n ?? 1) > 1 ? 'Скинулись' : 'Скинь'}: ${money(c.total ?? 0)} ${c.currency}`)
+/** Как отправлять карточки в чаты: text — обычный текст с кнопками (как до картинок), preview — текст + картинка-превью */
+export const CARD_STYLE = process.env.CARD_STYLE === 'preview' ? 'preview' : 'text'
+
+function titles(c: LiveCard) {
+  const t = c.kind === 'meet' ? `${c.emoji} Собираемся? ${c.title || c.tag}` : `${c.emoji} ${(c.n ?? 1) > 1 ? 'Скинулись' : 'Скинь'}: ${money(c.total ?? 0)} ${c.currency}`
   const d =
-    description ??
-    (c.kind === 'meet'
+    c.kind === 'meet'
       ? [c.when ? whenLabel(c.when) : 'Время можно дописать: пт 19:00', c.place].filter(Boolean).join(' · ')
       : (c.n ?? 1) > 1
         ? `На ${c.n} · по ${money(per(c))} ${c.currency} · ${c.title}`
-        : `${c.title}${c.dueAt ? ` · ${dueLabel(c.dueAt)}` : ''} · жмут «Скинул»`)
-  const img = state.webappUrl ? await prepare(viewOf(c)) : null
+        : `${c.title}${c.dueAt ? ` · ${dueLabel(c.dueAt)}` : ''} · жмут «Скинул»`
+  return { t, d }
+}
+
+/** Кнопки текстовой карточки: действия + «Картинка» (открывает живую картинку в чате с ботом) */
+function textMarkup(c: LiveCard): Markup {
+  return { inline_keyboard: [...markupOf(c).inline_keyboard, [{ text: '🖼 Картинка', url: `https://t.me/${state.botUsername}?start=lv_${c.id}` }]] }
+}
+
+/**
+ * Инлайн-результаты. Первый — обычная текстовая карточка с кнопками (тот же вид, что у заказов и договорённостей:
+ * у получателя кнопки видны). Второй — тест «с картинкой-превью», чтобы сравнить у получателя.
+ */
+export async function liveInlineResults(c: LiveCard, share = ''): Promise<any[]> {
+  const { t, d } = titles(c)
   const r = textOf(c)
-  if (img) {
-    // Текст + большая картинка-превью над ним: у получателя такого сообщения кнопки видны всегда
-    // (у инлайн-фото Telegram показывал кнопки только отправителю)
-    c.preview = true
-    c.photo = false
-    return {
+  c.photo = false
+  const out: any[] = [
+    { type: 'article', id: `${share}${c.id}`, title: t, description: d, input_message_content: { message_text: r.text, parse_mode: 'HTML', link_preview_options: { is_disabled: true } }, reply_markup: textMarkup(c) },
+  ]
+  const img = state.webappUrl ? await prepare(viewOf(c)) : null
+  if (img)
+    out.push({
       type: 'article',
-      id: resultId,
-      title: t,
-      description: d,
+      id: `p_${share}${c.id}`,
+      title: `${t} · 🖼 с картинкой`,
+      description: 'Тест: текст с большой картинкой сверху',
       thumbnail_url: cardUrl(img.hash),
       input_message_content: { message_text: captionOf(c), parse_mode: 'HTML', link_preview_options: previewOptions(img.hash) },
       reply_markup: markupOf(c),
-    }
-  }
-  c.preview = false
-  c.photo = false
-  return { type: 'article', id: resultId, title: t, description: d, input_message_content: { message_text: r.text, parse_mode: 'HTML', link_preview_options: { is_disabled: true } }, reply_markup: r.markup }
+    })
+  return out
 }
 
 export function onLiveChosen(resultId: string, inlineMessageId?: string): boolean {
-  const id = db.live[resultId] ? resultId : (resultId.match(/^s_(\w+)_\w+$/)?.[1] ?? '')
-  const c = db.live[id]
-  if (!c) return false
+  const m = resultId.match(/^(p_)?(?:s_)?([a-z0-9]+)/i)
+  const c = m ? db.live[m[2]] : undefined
+  if (!c || !m) return false
   if (c.status === 'draft') c.status = 'open'
   if (inlineMessageId && !c.inline.includes(inlineMessageId)) c.inline = [...c.inline, inlineMessageId].slice(-30)
+  if (inlineMessageId && m[1]) c.previewIds = [...new Set([...(c.previewIds ?? []), inlineMessageId])].slice(-30)
   c.updatedAt = Date.now()
   save()
-  countTap(`live.${c.kind}.sent`)
-  // правкой досылаем кнопки: так они точно появляются у всех
+  countTap(`live.${c.kind}.sent${m[1] ? '.preview' : ''}`)
+  console.log(`[live] sent ${c.kind} style=${m[1] ? 'preview' : 'text'} inline=${inlineMessageId ? 'yes' : 'no'}`)
+  // как у заказов: через секунду правим карточку с полной клавиатурой, чтобы она точно дошла до всех
   if (inlineMessageId) setTimeout(() => refreshLive(c, 0), 1200)
   return true
 }
@@ -309,14 +323,20 @@ async function editLive(c: LiveCard) {
   const editText = (target: Record<string, unknown>, text = t.text) =>
     tgSafe('editMessageText', { ...target, text, parse_mode: 'HTML', reply_markup: markup, link_preview_options: { is_disabled: true } })
   for (const id of c.inline) {
-    if (c.preview) {
+    if (c.previewIds?.includes(id) || c.preview) {
       if (!(await editPreviewCard(id, view, captionOf(c), markup))) await editText({ inline_message_id: id })
     } else if (c.photo) {
       if (!(await editPhotoCard({ inlineMessageId: id }, view, captionOf(c), markup)))
         await tgSafe('editMessageCaption', { inline_message_id: id, caption: captionOf(c), parse_mode: 'HTML', reply_markup: markup })
-    } else await editText({ inline_message_id: id })
+    } else {
+      const ok = await tgSafe('editMessageText', { inline_message_id: id, text: t.text, parse_mode: 'HTML', reply_markup: textMarkup(c), link_preview_options: { is_disabled: true } })
+      console.log(`[live] inline text edit ${ok ? 'ok' : 'failed'} buttons=${textMarkup(c).inline_keyboard.flat().length}`)
+    }
   }
-  if (c.business) {
+  if (c.business && !c.preview && !c.photo) {
+    const ok = await tgSafe('editMessageText', { business_connection_id: c.business.connectionId, chat_id: c.business.chatId, message_id: c.business.messageId, text: t.text, parse_mode: 'HTML', reply_markup: textMarkup(c), link_preview_options: { is_disabled: true } })
+    console.log(`[live] business text edit ${ok ? 'ok' : 'failed'} buttons=${textMarkup(c).inline_keyboard.flat().length}`)
+  } else if (c.business) {
     const where = { connectionId: c.business.connectionId, chatId: c.business.chatId, messageId: c.business.messageId }
     const target = { business_connection_id: where.connectionId, chat_id: where.chatId, message_id: where.messageId }
     if (c.preview) {
@@ -411,15 +431,15 @@ export async function onLiveCallback(cq: any, action: string, id: string, arg?: 
 export async function sendLiveBusiness(c: LiveCard, connectionId: string, chatId: number, sendText: (r: { text: string; markup: Markup }) => Promise<any | null>) {
   c.status = 'open'
   const markup = markupOf(c)
-  // текст + большая картинка-превью: у фото от имени аккаунта кнопки видел только отправитель
-  let sent = await sendPreviewCard({ chatId, connectionId }, viewOf(c), captionOf(c, true), markup)
+  let sent = CARD_STYLE === 'preview' ? await sendPreviewCard({ chatId, connectionId }, viewOf(c), captionOf(c, true), markup) : null
   if (sent) {
     c.preview = true
     c.photo = false
     await ensureButtons('live', { business_connection_id: connectionId, chat_id: chatId, message_id: sent.message_id }, sent, markup)
   } else {
     c.photo = false
-    sent = await sendText(textOf(c))
+    c.preview = false
+    sent = await sendText({ text: textOf(c).text, markup: textMarkup(c) })
   }
   if (sent) c.business = { connectionId, chatId, messageId: sent.message_id }
   c.updatedAt = Date.now()
@@ -447,8 +467,16 @@ export async function sendLivePrivate(c: LiveCard, chatId: number) {
 export async function onLiveStart(chatId: number, id: string) {
   const c = db.live[id]
   if (!c) return tgSafe('sendMessage', { chat_id: chatId, text: 'Карточка не найдена или устарела' })
+  const markup = chatId === c.ownerId ? shareMarkup(c) : markupOf(c)
+  // живая картинка: нажатия здесь обновляют и карточку в чате
+  const photo = await sendPhotoCard({ chatId }, viewOf(c), `${captionOf(c)}\n<i>Нажми кнопку — карточка в чате обновится сама</i>`, markup)
+  if (photo) {
+    c.msgs = [...c.msgs, { chatId, messageId: photo.message_id }].slice(-10)
+    save()
+    return photo
+  }
   const t = textOf(c)
-  const m = await tgSafe<any>('sendMessage', { chat_id: chatId, text: `${t.text}\n\n<i>Нажми кнопку — карточка в чате обновится сама</i>`, parse_mode: 'HTML', reply_markup: chatId === c.ownerId ? shareMarkup(c) : t.markup })
+  const m = await tgSafe<any>('sendMessage', { chat_id: chatId, text: `${t.text}\n\n<i>Нажми кнопку — карточка в чате обновится сама</i>`, parse_mode: 'HTML', reply_markup: markup })
   if (m) {
     c.msgs = [...c.msgs, { chatId, messageId: m.message_id, text: true }].slice(-10)
     save()
@@ -529,17 +557,3 @@ export function matchLiveCommand(text: string, requireDot = false): { kind: 'mee
 }
 
 export { getOwner }
-
-/** После перезапуска: досылаем клавиатуру свежим инлайн-карточкам (и чиним старые фото-карточки без кнопок) */
-export async function repairInlineKeyboards() {
-  const since = Date.now() - 2 * 86400_000
-  let n = 0
-  for (const c of Object.values(db.live)) {
-    if (c.updatedAt < since || !c.inline.length) continue
-    for (const id of c.inline) {
-      await resendMarkup({ inline_message_id: id }, markupOf(c), `repair ${c.kind}`)
-      n++
-    }
-  }
-  if (n) console.log(`[cards] repair: inline keyboards re-sent for ${n} messages`)
-}

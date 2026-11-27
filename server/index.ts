@@ -38,8 +38,6 @@ async function setup() {
   await tg('deleteWebhook', { drop_pending_updates: false }).catch(() => {})
   await refreshConnections().catch((e) => console.warn('[bot] connections', (e as Error).message))
   await restoreLegacyNames().catch((e) => console.warn('[status] restore', (e as Error).message))
-  const { repairInlineKeyboards } = await import('./bot/live.ts')
-  void repairInlineKeyboards().catch((e) => console.warn('[cards] repair', (e as Error).message))
   await tg('setMySettings', {
     supports_inline_queries: true,
     inline_query_placeholder: 'договор 500 грн до пт',

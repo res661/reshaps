@@ -6,7 +6,7 @@ import { esc, tg, tgSafe } from '../tg.ts'
 import { onBusinessMessage, onConnection } from './business.ts'
 import { renderReview, askCommentAfterRating, onReviewCallback, onReviewChosen, onReviewStart, onReviewText, onReviewsStart, requestForOrder, reviewArticle } from './reviews.ts'
 import { onWidgetQuery, refreshWidget, sendDayWidget, widgetAction } from './widget.ts'
-import { liveInlineResult, matchLiveCommand, newLive, onLiveCallback, onLiveChosen, onLiveStart, profileInlineResult, sendLivePrivate, sendProfile } from './live.ts'
+import { liveInlineResults, matchLiveCommand, newLive, onLiveCallback, onLiveChosen, onLiveStart, profileInlineResult, sendLivePrivate, sendProfile } from './live.ts'
 import {
   HOUR,
   MIN,
@@ -552,10 +552,10 @@ async function onInline(q: any) {
     results = r ? [r] : []
   } else if (liveMatch) {
     const card = newLive(liveMatch.kind, getOwner(q.from.id, nameOf(q.from), q.from.username), liveMatch.body)
-    results = card ? [await liveInlineResult(card)] : []
+    results = card ? await liveInlineResults(card) : []
   } else if (shareMatch && db.live[shareMatch[1]]) {
     const c = db.live[shareMatch[1]]
-    results = c.ownerId === q.from.id ? [await liveInlineResult(c, `s_${c.id}_${newId().slice(0, 6)}`)] : []
+    results = c.ownerId === q.from.id ? await liveInlineResults(c, 's_') : []
   } else if (!raw) results = [...liveCardResults(q.from.id), reminderResult(q, Date.now() + 2 * HOUR, 'Вернуться к этому чату', '⏰ Напомнить мне через 2 часа')]
   else if (shareMatch) results = shareResults(q.from.id, shareMatch[1])
   else if (reviewMatch) results = [await reviewArticle(getOwner(q.from.id, nameOf(q.from), q.from.username), reviewMatch[2])]
