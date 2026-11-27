@@ -9,6 +9,8 @@ type CellProps = {
   title: string
   subtitle?: string
   value?: string
+  /** Значок справа, например «Скоро» */
+  badge?: ReactNode
   icon?: ReactNode
   /** Элемент слева без цветной плитки (галочка, аватар) */
   leading?: ReactNode
@@ -24,6 +26,7 @@ export function Cell({
   title,
   subtitle,
   value,
+  badge,
   icon,
   leading,
   iconColor = 'blue',
@@ -44,6 +47,7 @@ export function Cell({
       <span className={styles.right}>
         {loading ? <span className={styles.spinner} aria-hidden /> : null}
         {!loading && value ? <span className={styles.value}>{value}</span> : null}
+        {!loading && badge ? badge : null}
         {chevron ? <ChevronRight size={20} strokeWidth={2.4} className={styles.chevron} aria-hidden /> : null}
       </span>
     </>

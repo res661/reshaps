@@ -1,11 +1,15 @@
-import { BellRing, Bookmark, ChevronRight, ShieldCheck, Star } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Bell, Search, ShieldCheck, X } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { BottomSheet } from '../../components/BottomSheet.tsx'
+import { Button } from '../../components/Button.tsx'
 import { Cell } from '../../components/Cell.tsx'
 import { Skeleton } from '../../components/Skeleton.tsx'
 import { useToast } from '../../components/useToast.ts'
 import type { AppState } from '../../lib/api.ts'
-import { ApiError, api, fmtWhen, track } from '../../lib/api.ts'
+import { ApiError, api, track } from '../../lib/api.ts'
 import { getTelegram, hapticError, hapticPress, hapticSuccess, isTelegramEnv, useBackButton, useMainButton } from '../../lib/telegram.ts'
+import type { Feature, ScreenName as FeatureScreen } from './catalog.ts'
+import { BANNERS, FEATURES, SECTIONS, WHERE_LABEL, WORKING } from './catalog.ts'
 import { Policy, Privacy } from './privacy.tsx'
 import { CategoryEditor, MyReviews, ReviewsPage } from './reviews.tsx'
 import { AskReview, RateScreen } from './rate.tsx'
@@ -13,7 +17,7 @@ import styles from './reshaps.module.css'
 import { Notes, Reminders } from './screens.tsx'
 import { Group } from './ui.tsx'
 
-export type ScreenName = 'reminders' | 'notes' | 'privacy' | 'policy' | 'myreviews' | 'askreview'
+export type ScreenName = FeatureScreen | 'privacy' | 'policy' | 'askreview'
 
 export type Route =
   | { name: 'home' }
@@ -173,69 +177,175 @@ export function Reshaps() {
 
 // ---------- Главная ----------
 
-const plural = (n: number, one: string, few: string, many: string) => {
-  const m10 = n % 10
-  const m100 = n % 100
-  if (m10 === 1 && m100 !== 11) return one
-  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few
-  return many
+function count(data: AppState, f: Feature): string | undefined {
+  if (f.id === 'reminders') return data.reminders.length ? String(data.reminders.length) : undefined
+  if (f.id === 'notes') return data.notes.length ? String(data.notes.length) : undefined
+  if (f.id === 'reviews') return data.reviewSummary.count ? `${data.reviewSummary.rating.toFixed(1)} ★` : undefined
+  return undefined
+}
+
+const Soon = () => <span className={styles.soon}>Скоро</span>
+
+function FeatureRow({ f, data, open }: { f: Feature; data: AppState; open: (f: Feature) => void }) {
+  const Icon = f.icon
+  const live = WORKING.has(f.id)
+  return <Cell icon={<Icon />} iconColor={f.color} title={f.title} subtitle={f.tagline} value={live ? count(data, f) : undefined} badge={live ? undefined : <Soon />} chevron onClick={() => open(f)} />
+}
+
+function Banners({ open }: { open: (id: string) => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [active, setActive] = useState(0)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const onScroll = () => setActive(Math.round(el.scrollLeft / Math.max(1, el.clientWidth)))
+    el.addEventListener('scroll', onScroll, { passive: true })
+    return () => el.removeEventListener('scroll', onScroll)
+  }, [])
+  return (
+    <div>
+      <div className={styles.carousel} ref={ref}>
+        {BANNERS.map((b) => {
+          const Icon = b.icon
+          return (
+            <button
+              key={b.id}
+              type="button"
+              className={styles.banner}
+              style={{ background: `linear-gradient(135deg, ${b.from}, ${b.to})` }}
+              onClick={() => {
+                hapticPress()
+                track(`banner.${b.id}`)
+                open(b.feature)
+              }}
+            >
+              <span className={styles.bannerIcon} aria-hidden>
+                <Icon size={132} strokeWidth={1.4} />
+              </span>
+              <span className={styles.bannerLabel}>{b.label}</span>
+              <span className={styles.bannerTitle}>{b.title}</span>
+            </button>
+          )
+        })}
+      </div>
+      <div className={styles.dots} aria-hidden>
+        {BANNERS.map((b, i) => (
+          <span key={b.id} className={`${styles.dot} ${i === active ? styles.dotActive : ''}`} />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** Превью функции, которой ещё нет: что будет и кнопка «Жду» (считаем только число нажатий) */
+function SoonSheet({ f, onClose }: { f: Feature | null; onClose: () => void }) {
+  const [waiting, setWaiting] = useState<Record<string, boolean>>({})
+  const Icon = f?.icon
+  return (
+    <BottomSheet open={Boolean(f)} onClose={onClose}>
+      {f && Icon ? (
+        <div className={styles.soonSheet}>
+          <span className={styles.heroTile} style={{ background: `var(--tile-${f.color})` }}>
+            <Icon size={38} strokeWidth={2} />
+          </span>
+          <div className={styles.heroTitle}>
+            {f.title}
+            <Soon />
+          </div>
+          <p className={styles.heroText}>{f.tagline}</p>
+          <p className={styles.soonWhat}>{f.what}</p>
+          <div className={styles.soonSteps}>
+            {f.steps.map((st, i) => (
+              <div key={i} className={styles.stepRow}>
+                <span className={styles.stepNum}>{i + 1}</span>
+                <div className={styles.stepBody}>
+                  <span>{st.text}</span>
+                  {st.code ? <span className={styles.code}>{st.code}</span> : null}
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className={styles.chips}>
+            {f.where.map((w) => (
+              <span key={w} className={styles.chip}>
+                {WHERE_LABEL[w]}
+              </span>
+            ))}
+          </div>
+          <Button
+            disabled={waiting[f.id]}
+            onClick={() => {
+              hapticSuccess()
+              track(`soon.${f.id}`)
+              setWaiting((x) => ({ ...x, [f.id]: true }))
+            }}
+          >
+            {waiting[f.id] ? '✓ Записали — ждёшь эту функцию' : <><Bell size={18} /> Жду эту функцию</>}
+          </Button>
+        </div>
+      ) : null}
+    </BottomSheet>
+  )
 }
 
 function Home({ data, nav }: { data: AppState; nav: Nav }) {
-  const go = (name: ScreenName) => {
-    hapticPress()
-    track(`home.${name}`)
-    nav.push({ name })
+  const [query, setQuery] = useState('')
+  const [soon, setSoon] = useState<Feature | null>(null)
+  useMainButton({ text: '⭐ Попросить отзыв', visible: !soon, onClick: () => nav.push({ name: 'askreview' }) })
+  const open = (f: Feature) => {
+    track(`row.${f.id}`)
+    if (WORKING.has(f.id) && f.screen) nav.push({ name: f.screen })
+    else setSoon(f)
   }
-  useMainButton({ text: '⭐ Попросить отзыв', visible: true, onClick: () => go('askreview') })
-  const { rating, count } = data.reviewSummary
-  const next = data.reminders[0]
+  const openId = (id: string) => {
+    const f = FEATURES.find((x) => x.id === id)
+    if (f) open(f)
+  }
+  const q = query.trim().toLowerCase()
+  const found = q ? FEATURES.filter((f) => `${f.title} ${f.tagline} ${f.keywords}`.toLowerCase().includes(q)) : []
   return (
     <div className={styles.page}>
       <header className={styles.largeHeader}>
         <div>
           <h1 className={styles.largeTitle}>Reshaps</h1>
-          <p className={styles.subtitle}>Отзывы о твоей работе — в одной ссылке</p>
+          <p className={styles.subtitle}>Всё для общения в Telegram</p>
         </div>
       </header>
-
-      <button type="button" className={styles.homeHero} onClick={() => go('myreviews')}>
-        <span className={styles.homeHeroTop}>
-          <span className={styles.homeHeroLabel}>Мой рейтинг</span>
-          <ChevronRight size={18} />
-        </span>
-        <span className={styles.homeHeroRating}>
-          {count ? rating.toFixed(1) : '—'}
-          <span className={styles.homeHeroStars} aria-hidden>
-            {[1, 2, 3, 4, 5].map((n) => (
-              <Star key={n} size={20} strokeWidth={0} fill={n <= Math.round(rating) ? '#ffd60a' : 'rgba(255,255,255,.28)'} />
-            ))}
-          </span>
-        </span>
-        <span className={styles.homeHeroMeta}>
-          {count ? `${count} ${plural(count, 'отзыв', 'отзыва', 'отзывов')}` : 'Пока нет отзывов'}
-          {data.categories.length ? ` · ${data.categories.length} ${plural(data.categories.length, 'категория', 'категории', 'категорий')}` : ''}
-        </span>
-      </button>
-      <button type="button" className={styles.homeAsk} onClick={() => go('askreview')}>
-        <Star size={20} strokeWidth={0} fill="currentColor" /> Попросить отзыв
-      </button>
-
-      <Group title="Личное">
-        <Cell
-          icon={<BellRing />}
-          iconColor="orange"
-          title="Напоминания"
-          subtitle={next ? `${fmtWhen(next.dueAt)} · ${next.text}` : undefined}
-          value={data.reminders.length ? String(data.reminders.length) : undefined}
-          chevron
-          onClick={() => go('reminders')}
-        />
-        <Cell icon={<Bookmark />} iconColor="yellow" title="Сохранённое" value={data.notes.length ? String(data.notes.length) : undefined} chevron onClick={() => go('notes')} />
-      </Group>
-      <Group>
-        <Cell icon={<ShieldCheck />} iconColor="green" title="Что хранит Reshaps" chevron onClick={() => go('privacy')} />
-      </Group>
+      <label className={styles.search}>
+        <Search size={18} />
+        <input value={query} placeholder="Поиск" onChange={(e) => setQuery(e.target.value)} />
+        {query ? (
+          <button type="button" className={styles.clear} aria-label="Очистить" onClick={() => setQuery('')}>
+            <X size={16} />
+          </button>
+        ) : null}
+      </label>
+      {q ? (
+        <Group>
+          {found.length ? (
+            found.map((f) => <FeatureRow key={f.id} f={f} data={data} open={open} />)
+          ) : (
+            <div className={styles.empty}>
+              <span className={styles.emptyTitle}>Ничего не нашлось</span>
+            </div>
+          )}
+        </Group>
+      ) : (
+        <>
+          <Banners open={openId} />
+          {SECTIONS.map((s) => (
+            <Group key={s.id} title={s.title}>
+              {FEATURES.filter((f) => f.section === s.id).map((f) => (
+                <FeatureRow key={f.id} f={f} data={data} open={open} />
+              ))}
+            </Group>
+          ))}
+          <Group>
+            <Cell icon={<ShieldCheck />} iconColor="green" title="Что хранит Reshaps" chevron onClick={() => nav.push({ name: 'privacy' })} />
+          </Group>
+        </>
+      )}
+      <SoonSheet f={soon} onClose={() => setSoon(null)} />
     </div>
   )
 }
