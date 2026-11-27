@@ -155,6 +155,8 @@ export type ReviewRequest = {
   reviewId?: string
   inlineMessageId?: string
   business?: { connectionId: string; chatId: number; messageId: number }
+  /** Карточка отправлена картинкой: правим через editMessageMedia */
+  photo?: boolean
   createdAt: number
 }
 
@@ -172,6 +174,37 @@ export type Review = {
 }
 
 export type User = { id: number; name: string; started: boolean }
+
+/** Человек на живой карточке: только id и имя (для подписи и аватарки), ответ и время */
+export type LivePerson = { id: number; name: string; at: number; ans?: 'yes' | 'late' | 'no' }
+
+/** Живая карточка-картинка: «Собираемся?» или «Скинулись» */
+export type LiveCard = {
+  id: string
+  kind: 'meet' | 'chip'
+  ownerId: number
+  ownerName: string
+  title: string
+  emoji: string
+  tag?: string
+  when?: number
+  place?: string
+  dueAt?: number
+  total?: number
+  n?: number
+  currency?: string
+  people: LivePerson[]
+  /** «Скинь» один на один: владелец подтвердил, что получил */
+  confirmed?: boolean
+  status: 'draft' | 'open' | 'done'
+  inline: string[]
+  business?: { connectionId: string; chatId: number; messageId: number }
+  msgs: Array<{ chatId: number; messageId: number; text?: boolean }>
+  /** Карточка отправлена картинкой (иначе — текстом) */
+  photo?: boolean
+  createdAt: number
+  updatedAt: number
+}
 
 type Data = {
   owners: Record<string, Owner>
@@ -193,12 +226,13 @@ type Data = {
   /** Счётчик нажатий по функциям: только «функция → число», без пользователей и текста */
   taps: Record<string, number>
   users: Record<string, User>
+  live: Record<string, LiveCard>
 }
 
 const FILE = resolve(process.env.DATA_FILE ?? 'data/db.json')
 
 function empty(): Data {
-  return { owners: {}, connections: {}, reminders: [], threads: {}, deals: {}, orders: {}, notes: {}, projects: {}, drafts: {}, prepared: {}, forwards: {}, users: {}, reviewRequests: {}, reviews: {}, taps: {} }
+  return { owners: {}, connections: {}, reminders: [], threads: {}, deals: {}, orders: {}, notes: {}, projects: {}, drafts: {}, prepared: {}, forwards: {}, users: {}, reviewRequests: {}, reviews: {}, taps: {}, live: {} }
 }
 
 let purgedOnLoad = false
@@ -229,6 +263,14 @@ function load(): Data {
           r.categoryId = cat.id
           purgedOnLoad = true
         }
+      }
+    }
+    // живые карточки: неотправленные черновики — сутки, остальные — 60 дней
+    for (const [k, c] of Object.entries(data.live ?? {})) {
+      const age = Date.now() - c.updatedAt
+      if ((c.status === 'draft' && age > 24 * 3600_000) || age > 60 * 24 * 3600_000) {
+        delete data.live[k]
+        purgedOnLoad = true
       }
     }
     return data

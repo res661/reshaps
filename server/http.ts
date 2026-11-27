@@ -1,6 +1,7 @@
 import { myData, wipeMyData } from './privacy.ts'
 import { STATUS_MAX, clearStatus, rememberCustom, setStatus } from './bot/status.ts'
 import { tg } from './tg.ts'
+import { cardJpeg } from './cards/send.ts'
 import { newRequest, reviewStats, reviewsLink } from './bot/reviews.ts'
 import { shareResultFor } from './bot/handlers.ts'
 import { createReadStream, existsSync, statSync } from 'node:fs'
@@ -510,6 +511,16 @@ export function startHttp(port: number) {
   const server = createServer((req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost')
     if (url.pathname === '/health') return send(res, 200, { ok: true })
+    const card = url.pathname.match(/^\/card\/([a-f0-9]{20})\.jpg$/)
+    if (card) {
+      const buf = cardJpeg(card[1])
+      if (!buf) {
+        res.writeHead(404, { 'content-type': 'text/plain' })
+        return res.end('not found')
+      }
+      res.writeHead(200, { 'content-type': 'image/jpeg', 'content-length': buf.length, 'cache-control': 'public, max-age=86400, immutable' })
+      return res.end(buf)
+    }
     if (url.pathname.startsWith('/api/')) {
       api(req, res, url.pathname).catch((err) => {
         console.error('[api]', (err as Error).message)

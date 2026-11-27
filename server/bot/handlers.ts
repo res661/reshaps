@@ -6,6 +6,7 @@ import { esc, tg, tgSafe } from '../tg.ts'
 import { onBusinessMessage, onConnection } from './business.ts'
 import { renderReview, askCommentAfterRating, onReviewCallback, onReviewChosen, onReviewStart, onReviewText, onReviewsStart, requestForOrder, reviewArticle } from './reviews.ts'
 import { onWidgetQuery, refreshWidget, sendDayWidget, widgetAction } from './widget.ts'
+import { liveInlineResult, matchLiveCommand, newLive, onLiveCallback, onLiveChosen, onLiveStart, profileInlineResult, sendLivePrivate, sendProfile } from './live.ts'
 import {
   HOUR,
   MIN,
@@ -257,6 +258,11 @@ async function onMessage(msg: any) {
       await onReviewsStart(chat.id, param.slice(8))
       return
     }
+    if (param.startsWith('lv_')) {
+      countTap('bot.live_start')
+      await onLiveStart(chat.id, param.slice(3))
+      return
+    }
     if (param.startsWith('urgent_')) {
       const owner = db.owners[param.slice(7)]
       await tg('sendMessage', { chat_id: chat.id, text: owner ? `🔴 ${esc(await callUrgent(owner, msg.from))}` : 'Ссылка устарела' })
@@ -302,6 +308,24 @@ async function onMessage(msg: any) {
   }
   if (/^\/app/.test(text)) {
     await tg('sendMessage', { chat_id: chat.id, text: 'Открой Reshaps', reply_markup: rows(appRow()) })
+    return
+  }
+
+  // Живые карточки текстом: «собираемся кино пт 19:00», «скинь 2400 на 4 пицца», «карта»
+  const liveCmd = !msg.forward_origin && text ? matchLiveCommand(text) : null
+  if (liveCmd) {
+    const me = getOwner(msg.from.id, nameOf(msg.from), msg.from.username)
+    if (liveCmd.kind === 'profile') {
+      if (!(await sendProfile(me.id, { chatId: chat.id }))) await tg('sendMessage', { chat_id: chat.id, text: 'Не получилось нарисовать карту, попробуй позже' })
+      return
+    }
+    const card = newLive(liveCmd.kind, me, liveCmd.body)
+    if (!card) {
+      await tg('sendMessage', { chat_id: chat.id, text: 'Напиши сумму: <code>скинь 2400 на 4 пицца</code> или <code>скинь 500 за билеты до пт</code>', parse_mode: 'HTML' })
+      return
+    }
+    countTap(`bot.live.${card.kind}`)
+    await sendLivePrivate(card, chat.id)
     return
   }
 
@@ -443,10 +467,14 @@ function inlineButton(userId: number, raw: string) {
         ? 'Допиши: договор 500 грн до пт'
         : /^проект/i.test(raw) && !/:.+/.test(raw)
           ? 'Допиши: проект Ремонт: обои; плитка; свет'
+          : /^(собираемся|встреча)\??\s*$/i.test(raw)
+          ? 'Допиши: собираемся кино пт 19:00'
+          : /^(скинь|скинемся|чек)\s*$/i.test(raw)
+          ? 'Допиши: скинь 2400 на 4 пицца'
           : /^напомни\S*\s*$/i.test(raw)
           ? 'Допиши: напомни 2ч купить билеты'
           : !raw
-            ? 'Пиши: напомни · договор · заказ · дело · проект'
+            ? 'Пиши: собираемся · скинь · напомни · договор · заказ'
             : 'Открыть Reshaps'
   return { text: hint, start_parameter: 'inline' }
 }
@@ -518,9 +546,19 @@ async function onInline(q: any) {
   const shareMatch = raw.match(/^#(\w{4,12})$/)
   const remindMatch = raw.match(/^(напомни(?:ть)?|remind)(?:\s+(.*))?$/is)
   const reviewMatch = raw.match(/^(отзыв|оцени)\s*(.*)$/is)
-  if (!raw) results = [...liveCardResults(q.from.id), reminderResult(q, Date.now() + 2 * HOUR, 'Вернуться к этому чату', '⏰ Напомнить мне через 2 часа')]
+  const liveMatch = matchLiveCommand(raw)
+  if (liveMatch?.kind === 'profile') {
+    const r = await profileInlineResult(getOwner(q.from.id, nameOf(q.from), q.from.username))
+    results = r ? [r] : []
+  } else if (liveMatch) {
+    const card = newLive(liveMatch.kind, getOwner(q.from.id, nameOf(q.from), q.from.username), liveMatch.body)
+    results = card ? [await liveInlineResult(card)] : []
+  } else if (shareMatch && db.live[shareMatch[1]]) {
+    const c = db.live[shareMatch[1]]
+    results = c.ownerId === q.from.id ? [await liveInlineResult(c, `s_${c.id}_${newId().slice(0, 6)}`)] : []
+  } else if (!raw) results = [...liveCardResults(q.from.id), reminderResult(q, Date.now() + 2 * HOUR, 'Вернуться к этому чату', '⏰ Напомнить мне через 2 часа')]
   else if (shareMatch) results = shareResults(q.from.id, shareMatch[1])
-  else if (reviewMatch) results = [reviewArticle(getOwner(q.from.id, nameOf(q.from), q.from.username), reviewMatch[2])]
+  else if (reviewMatch) results = [await reviewArticle(getOwner(q.from.id, nameOf(q.from), q.from.username), reviewMatch[2])]
   else if (projectMatch) {
     const parsed = parseProject(projectMatch[1])
     if (parsed.title && parsed.items.length) {
@@ -633,6 +671,7 @@ async function onInline(q: any) {
 
 function onChosen(r: any) {
   if (onReviewChosen(r.result_id, r.inline_message_id)) return
+  if (onLiveChosen(r.result_id, r.inline_message_id)) return
   console.log('[chosen]', String(r.result_id).slice(0, 24), r.inline_message_id ? 'inline_message_id=yes' : 'inline_message_id=no')
   const share = String(r.result_id).match(/^s_(\w+)_\w+$/)
   if (share && r.inline_message_id) {
@@ -714,6 +753,8 @@ async function onCallback(cq: any) {
   const from = cq.from
   const [kind, a, b, c] = data.split(':')
   countTap(`cb.${kind}${kind === 'rv' || kind === 'wg' ? `.${a}` : ''}`)
+
+  if (kind === 'lv') return answer(cq.id, await onLiveCallback(cq, a, b, c))
 
   if (kind === 'rv') {
     let id = b

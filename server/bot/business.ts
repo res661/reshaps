@@ -22,7 +22,8 @@ import type { Deal, Order, Owner, Project } from '../db.ts'
 import { countTap, db, getOwner, newId, save } from '../db.ts'
 import { extractDeadline, formatWhen, parseOrder, parseProject, parseReminderCommand } from '../parse.ts'
 import { esc, tgSafe } from '../tg.ts'
-import { newRequest, renderReview } from './reviews.ts'
+import { newRequest, renderReview, sendReviewPhoto } from './reviews.ts'
+import { matchLiveCommand, newLive, sendLiveBusiness, sendProfile } from './live.ts'
 import {
   HOUR,
   MIN,
@@ -176,13 +177,37 @@ export async function onBusinessMessage(msg: any) {
       await sendOwner(owner, menu.text, menu.markup, true)
       return
     }
+    const liveCmd = matchLiveCommand(text, true)
+    if (liveCmd) {
+      await deleteCommand(owner, msg)
+      if (!owner.rights.canReply) {
+        await sendOwner(owner, 'Чтобы карточки появлялись в личке, включи боту право «Отвечать на сообщения» в настройках автоматизации чатов')
+        return
+      }
+      countTap(`dm.live.${liveCmd.kind}`)
+      if (liveCmd.kind === 'profile') {
+        await sendProfile(owner.id, { chatId: msg.chat.id, connectionId: msg.business_connection_id })
+        return
+      }
+      const card = newLive(liveCmd.kind, owner, liveCmd.body)
+      if (!card) {
+        await sendOwner(owner, 'Формат: <code>.скинь 500 за билеты до пт</code> или <code>.скинь 2400 на 4 пицца</code>')
+        return
+      }
+      await sendLiveBusiness(card, msg.business_connection_id, msg.chat.id, (r) =>
+        sendAsOwner('live', { business_connection_id: msg.business_connection_id, chat_id: msg.chat.id, text: r.text, parse_mode: 'HTML', reply_markup: r.markup }),
+      )
+      return
+    }
     const reviewCmd = text.match(/^[./](отзыв|оцени)(?:\s+(.+))?$/is)
     if (reviewCmd) {
       await deleteCommand(owner, msg)
       countTap('dm.review')
       const req = newRequest(owner, reviewCmd[2])
       req.status = 'open'
-      const where = await sendBusinessCard(owner, msg, renderReview(req))
+      let where = owner.rights.canReply ? await sendReviewPhoto(req, msg.business_connection_id, msg.chat.id) : null
+      if (where) req.photo = true
+      else where = await sendBusinessCard(owner, msg, renderReview(req))
       if (where) req.business = where
       save()
       return

@@ -3,6 +3,7 @@
  * Отдаём записи из базы как есть, без пересказа: что лежит в data/db.json, то и видно.
  */
 import { db, save } from './db.ts'
+import { forgetAvatar } from './cards/avatars.ts'
 
 type AnyRec = Record<string, unknown>
 
@@ -24,6 +25,12 @@ export function myData(uid: number) {
     notes: Object.values(db.notes).filter((n) => n.ownerId === uid),
     reviews: Object.values(db.reviews).filter((r) => r.ownerId === uid),
     reviewsGiven: Object.values(db.reviews).filter((r) => r.authorId === uid),
+    // живые карточки: свои целиком, в чужих — только твоё имя и ответ
+    liveCards: Object.values(db.live ?? {}).filter((c) => c.ownerId === uid),
+    liveAnswers: Object.values(db.live ?? {})
+      .filter((c) => c.ownerId !== uid && c.people.some((p) => p.id === uid))
+      .map((c) => ({ card: c.id, kind: c.kind, you: c.people.find((p) => p.id === uid) })),
+    // аватарка в базу не пишется: она живёт в памяти сервера до 24 часов только чтобы нарисовать карточку
     // метаданные «Неотвеченных»: только id, имя и время — без текста
     threads: Object.values(db.threads).filter((t) => t.ownerId === uid),
     pending: Object.entries(db.forwards)
@@ -74,5 +81,10 @@ export function wipeMyData(uid: number) {
   for (const [k, d] of Object.entries(db.drafts)) if (draftOwner(d) === uid) delete db.drafts[k]
   for (const [k, p] of Object.entries(db.prepared)) if (p.userId === uid) delete db.prepared[k]
   for (const [k, id] of Object.entries(db.connections)) if (id === uid) delete db.connections[k]
+  for (const [k, c] of Object.entries(db.live ?? {})) {
+    if (c.ownerId === uid) delete db.live[k]
+    else c.people = c.people.filter((p) => p.id !== uid)
+  }
+  forgetAvatar(uid)
   save()
 }

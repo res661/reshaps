@@ -8,6 +8,48 @@ import { db, newId, save, touchUser } from '../db.ts'
 import { esc, tgSafe } from '../tg.ts'
 import { nameOf, rows, short, state } from './core.ts'
 import type { Markup } from './core.ts'
+import type { ReviewView } from '../cards/render.ts'
+import { cardUrl, editPhotoCard, ensureButtons, prepare, sendPhotoCard } from '../cards/send.ts'
+
+const MON = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря']
+
+/** Карточка-картинка отзыва: просьба оценить, выбор категории или готовый отзыв */
+export function reviewView(req: ReviewRequest): ReviewView {
+  const cats = categoriesOf(req.ownerId)
+  const cat = req.categoryId ? cats.find((c) => c.id === req.categoryId) : undefined
+  const st = reviewStats(req.ownerId, req.categoryId)
+  const r = req.reviewId ? db.reviews[req.reviewId] : undefined
+  const choices = (req.categoryIds ?? []).map((id) => cats.find((c) => c.id === id)).filter(Boolean) as ReviewCategory[]
+  const d = r ? new Date(r.createdAt) : null
+  return {
+    kind: 'review',
+    state: req.status === 'done' && r ? 'done' : !req.service && choices.length > 1 ? 'choose' : 'ask',
+    cat: cat ? { emoji: cat.emoji, name: cat.name } : req.service ? { emoji: '⭐', name: req.service } : undefined,
+    choices: choices.map((c) => ({ emoji: c.emoji, name: c.name })),
+    owner: { id: req.ownerId, name: req.ownerName.split(' ')[0] },
+    stars: r?.stars,
+    comment: r?.comment,
+    author: r ? { id: r.authorId, name: r.authorName.split(' ')[0] } : undefined,
+    date: d ? `${d.getDate()} ${MON[d.getMonth()]}` : undefined,
+    rating: st.rating,
+    count: st.count,
+  }
+}
+
+function reviewCaption(req: ReviewRequest, withLink = false) {
+  const { text } = renderReview(req)
+  const link = withLink && req.status !== 'done' ? `\n<a href="https://t.me/${state.botUsername}?start=review_${req.id}">Открыть в Reshaps</a>` : ''
+  return `${text}${link}`
+}
+
+/** В личку от имени владельца картинкой. null — не вышло (тогда шлём текстом) */
+export async function sendReviewPhoto(req: ReviewRequest, connectionId: string, chatId: number) {
+  const { markup } = renderReview(req)
+  const sent = await sendPhotoCard({ chatId, connectionId }, reviewView(req), reviewCaption(req, true), markup)
+  if (!sent) return null
+  await ensureButtons('review', { business_connection_id: connectionId, chat_id: chatId, message_id: sent.message_id }, sent, markup)
+  return { connectionId, chatId, messageId: sent.message_id as number }
+}
 
 export const STARS = ['', '⭐', '⭐⭐', '⭐⭐⭐', '⭐⭐⭐⭐', '⭐⭐⭐⭐⭐']
 
@@ -101,6 +143,17 @@ export function renderReview(req: ReviewRequest): { text: string; markup: Markup
 
 export async function editReviewCard(req: ReviewRequest) {
   const { text, markup } = renderReview(req)
+  if (req.photo) {
+    const view = reviewView(req)
+    if (req.inlineMessageId && !(await editPhotoCard({ inlineMessageId: req.inlineMessageId }, view, reviewCaption(req), markup)))
+      await tgSafe('editMessageCaption', { inline_message_id: req.inlineMessageId, caption: reviewCaption(req), parse_mode: 'HTML', reply_markup: markup })
+    if (req.business) {
+      const w = req.business
+      if (!(await editPhotoCard({ connectionId: w.connectionId, chatId: w.chatId, messageId: w.messageId }, view, reviewCaption(req, true), markup)))
+        await tgSafe('editMessageCaption', { business_connection_id: w.connectionId, chat_id: w.chatId, message_id: w.messageId, caption: reviewCaption(req, true), parse_mode: 'HTML', reply_markup: markup })
+    }
+    return
+  }
   const base = { text, parse_mode: 'HTML', reply_markup: markup, link_preview_options: { is_disabled: true } }
   if (req.inlineMessageId) await tgSafe('editMessageText', { inline_message_id: req.inlineMessageId, ...base })
   if (req.business)
@@ -117,10 +170,28 @@ export async function editReviewCard(req: ReviewRequest) {
   }
 }
 
-/** Инлайн-результат «Попросить отзыв» */
-export function reviewArticle(owner: Owner, query?: string) {
+/** Инлайн-результат «Попросить отзыв»: картинкой, если сервер виден снаружи, иначе текстом */
+export async function reviewArticle(owner: Owner, query?: string) {
   const req = newRequest(owner, query)
   const { text, markup } = renderReview(req)
+  const img = state.webappUrl ? await prepare(reviewView(req)) : null
+  if (img) {
+    req.photo = true
+    save()
+    return {
+      type: 'photo',
+      id: req.id,
+      photo_url: cardUrl(img.hash),
+      thumbnail_url: cardUrl(img.hash),
+      photo_width: 1080,
+      photo_height: 720,
+      title: '⭐ Попросить отзыв',
+      description: req.service ? catLabel(req) : 'Клиент выберет категорию',
+      caption: text,
+      parse_mode: 'HTML',
+      reply_markup: markup,
+    }
+  }
   return {
     type: 'article',
     id: req.id,
