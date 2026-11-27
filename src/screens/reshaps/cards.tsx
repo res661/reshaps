@@ -1,11 +1,11 @@
-import { Check, ChevronDown, ChevronUp, CircleCheck, Circle, Dices, Eye, Lock, Plus, RotateCcw, Send, Trash2, X } from 'lucide-react'
+import { Link2, LogOut, Check, ChevronDown, ChevronUp, CircleCheck, Circle, Dices, Eye, Lock, Plus, RotateCcw, Send, Trash2, X } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { useCallback, useEffect, useState } from 'react'
 import { Cell } from '../../components/Cell.tsx'
 import { useToast } from '../../components/useToast.ts'
 import type { AppState, CardDetail, CardKind, Question, StreakDay, StreakInfo } from '../../lib/api.ts'
 import { ApiError, api, fmtAgo, track } from '../../lib/api.ts'
-import { getTelegram, hapticError, hapticPress, hapticSuccess, isTelegramEnv, sendToChat, showConfirm, showPopup, useMainButton } from '../../lib/telegram.ts'
+import { getTelegram, hapticError, hapticPress, hapticSuccess, isTelegramEnv, sendToChat, shareLink, showConfirm, showPopup, useMainButton } from '../../lib/telegram.ts'
 import type { Nav } from './Reshaps.tsx'
 import styles from './reshaps.module.css'
 import c from './cards.module.css'
@@ -368,6 +368,7 @@ type Draft = {
   presets: Array<{ emoji: string; text: string }>
   testPicked: boolean[]
   custom: boolean
+  spaceId?: string
 }
 
 export type DraftInit = Partial<Draft>
@@ -419,7 +420,7 @@ function fromDetail(d: CardDetail): Draft {
 }
 
 function bodyOf(d: Draft) {
-  const common = { kind: d.kind, title: d.title, emoji: d.emoji, theme: d.theme }
+  const common = { kind: d.kind, title: d.title, emoji: d.emoji, theme: d.theme, ...(d.spaceId ? { spaceId: d.spaceId } : null) }
   if (d.kind === 'list') return { ...common, items: d.items.map((s) => s.trim()).filter(Boolean) }
   if (d.kind === 'quiz') return { ...common, questions: d.questions }
   if (d.kind === 'test' && d.custom) return { ...common, questions: d.questions.filter((q) => q.q.trim() && q.options.filter((o) => o.trim()).length >= 2).map((q) => ({ ...q, options: q.options.filter((o) => o.trim()) })) }
@@ -711,6 +712,12 @@ export function CardSetup({ data, nav, kind, edit, reload, init }: { data: AppSt
       hapticSuccess()
       track(`card.create.${kind}`)
       reload()
+      if (d.spaceId) {
+        // в пространстве карточку сразу видят все участники — в чат отправлять не нужно
+        showToast('Готово — карточка в пространстве у всех', 'success')
+        nav.replace({ name: 'card', id: created.id })
+        return
+      }
       nav.replace({ name: 'card', id: created.id })
       const r = await shareCard(created.id, data.bot)
       const t = sentToast(r)
@@ -770,6 +777,7 @@ export function CardScreen({ data, nav, id, reload }: { data: AppState; nav: Nav
   const [gone, setGone] = useState(false)
   const [showRole, setShowRole] = useState(false)
   const [mood, setMood] = useState('')
+  const [joinTried, setJoinTried] = useState(false)
   const load = useCallback(async () => {
     try {
       setD(await api<CardDetail>(`/api/cards/${id}`))
@@ -823,6 +831,24 @@ export function CardScreen({ data, nav, id, reload }: { data: AppState; nav: Nav
     }
     await post({ action: 'press', act, arg })
   }
+  // открыли по ссылке → входим (личность из подписанного initData)
+  useEffect(() => {
+    if (!d || joinTried || d.own || d.following) return
+    setJoinTried(true)
+    void api<CardDetail & { joined?: boolean }>(`/api/cards/${id}`, { action: 'join' })
+      .then((x) => {
+        setD(x)
+        if (x.joined) showToast(x.kind === 'streak' ? 'Ты в стрике — жми «Я тут» каждый день' : 'Карточка теперь у тебя в «Моих»', 'success')
+        reload()
+      })
+      .catch(() => {})
+  }, [d, joinTried, id, reload, showToast])
+  const shareMyLink = async () => {
+    if (!d?.link) return
+    track('card.link')
+    const r = await shareLink(d.link, d.shareText ?? d.title)
+    if (r === 'copied') showToast('Ссылка скопирована', 'success')
+  }
   if (gone) return (
     <div className={styles.page}>
       <Group>
@@ -837,6 +863,30 @@ export function CardScreen({ data, nav, id, reload }: { data: AppState; nav: Nav
       <LargeHeader title={d.label} subtitle={d.own ? `Твоя карточка · в ${d.sent} ${plural(d.sent, 'чате', 'чатах', 'чатах')}` : `Карточка ${first(d.ownerName)}`} />
       <Preview d={d} me={data.me.id} onPress={(a, b) => void press(a, b)} image={d.image} />
       <p className={c.sendHint}>Это та же карточка, что в чате: нажатия здесь видят все.</p>
+      {d.space ? (
+        <Group>
+          <Cell icon={<span>{d.space.emoji}</span>} iconColor="purple" title={d.space.title} subtitle="Общее пространство" chevron onClick={() => nav.push({ name: 'space', id: d.space!.id })} />
+        </Group>
+      ) : null}
+      <Group footer="По ссылке Reshaps откроется сразу на этой карточке, а человек станет участником.">
+        <ActionRow icon={<Link2 size={18} />} onClick={() => void shareMyLink()}>
+          Поделиться ссылкой
+        </ActionRow>
+        {!d.own && d.following ? (
+          <ActionRow
+            danger
+            icon={<LogOut size={18} />}
+            onClick={async () => {
+              if (!(await showConfirm('Выйти из карточки? Она пропадёт из твоих «Моих».'))) return
+              await post({ action: 'leave' })
+              reload()
+              nav.back()
+            }}
+          >
+            Выйти
+          </ActionRow>
+        ) : null}
+      </Group>
       {d.kind === 'streak' && d.streak ? <StreakBlock s={d.streak} closed={d.closed} onCheck={() => void press('c', 0)} /> : null}
       <div className={c.stat}>
         <div className={c.statBox}>

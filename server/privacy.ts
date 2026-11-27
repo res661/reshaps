@@ -19,6 +19,7 @@ export function myData(uid: number) {
     cardsJoined: Object.values(db.cards)
       .filter((c) => c.ownerId !== uid && c.members.some((m) => m.id === uid))
       .map((c) => ({ id: c.id, title: c.title, kind: c.kind, mood: c.moods?.[uid] ?? null, answers: c.answers?.[uid] ?? null })),
+    spaces: Object.values(db.spaces).filter((s) => s.members.some((m) => m.id === uid)).map((s) => ({ id: s.id, title: s.title, own: s.ownerId === uid })),
     pending: Object.entries(db.forwards)
       .filter(([k]) => k.startsWith(`${uid}:`))
       .map(([k, v]) => ({ key: k, ...v })),
@@ -52,6 +53,15 @@ export function wipeMyData(uid: number) {
     if (c.answers) delete c.answers[uid]
     if (c.moods) delete c.moods[uid]
     for (const it of c.items ?? []) if (it.by?.id === uid) it.by = undefined
+  }
+  for (const [k, s] of Object.entries(db.spaces)) {
+    if (s.ownerId === uid) delete db.spaces[k]
+    else s.members = s.members.filter((m) => m.id !== uid)
+  }
+  for (const c of Object.values(db.cards)) {
+    if (c.followers) c.followers = c.followers.filter((x) => x !== uid)
+    if (c.joined) delete c.joined[uid]
+    if (c.spaceId && !db.spaces[c.spaceId]) c.spaceId = undefined
   }
   forgetAvatar(uid)
   save()

@@ -15,8 +15,10 @@ state.webappUrl = process.env.WEBAPP_URL ?? ''
 const ALLOWED = ['message', 'callback_query', 'inline_query', 'chosen_inline_result']
 
 async function setup() {
-  const me = await tg<{ username: string }>('getMe')
+  const me = await tg<{ username: string; has_main_web_app?: boolean }>('getMe')
   state.botUsername = me.username
+  state.mainApp = Boolean(me.has_main_web_app)
+  console.log(`[links] ${state.shortName ? `t.me/${me.username}/${state.shortName}?startapp=` : state.mainApp ? `t.me/${me.username}?startapp=` : `t.me/${me.username}?start= (Main Mini App выключено)`}`)
   console.log(`[bot] @${me.username}`)
   if (state.webappUrl) {
     await tg('setChatMenuButton', {
@@ -28,6 +30,7 @@ async function setup() {
     commands: [
       { command: 'start', description: 'Что умеет Reshaps' },
       { command: 'app', description: 'Открыть приложение' },
+      { command: 'space', description: 'Общее пространство — ссылка для друга или группы' },
     ],
   }).catch(() => {})
   await tg('setMyDescription', {
@@ -36,6 +39,16 @@ async function setup() {
   }).catch(() => {})
   await tg('setMyShortDescription', { short_description: 'Живые карточки для чатов: списки, игры, опросы, тесты, настроение' }).catch(() => {})
 }
+
+// Main Mini App включают в BotFather — подхватываем без перезапуска
+setInterval(() => {
+  void tg<{ has_main_web_app?: boolean }>('getMe')
+    .then((me) => {
+      if (Boolean(me.has_main_web_app) !== state.mainApp) console.log(`[links] Main Mini App: ${me.has_main_web_app ? 'вкл' : 'выкл'}`)
+      state.mainApp = Boolean(me.has_main_web_app)
+    })
+    .catch(() => {})
+}, 5 * 60_000)
 
 let offset = 0
 async function poll() {

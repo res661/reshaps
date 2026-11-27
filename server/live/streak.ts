@@ -151,7 +151,8 @@ export function streakState(c: LiveCard, now = Date.now()): StreakState {
   const yesterday = addDays(today, -1)
   const todayDone = complete(c, today)
   const count = todayDone ? chainFrom(c, today) : chainFrom(c, yesterday)
-  const state = todayDone ? 'lit' : count > 0 ? 'risk' : 'out'
+  // новый стрик (ещё не было ни одного дня) не «погас», а ждёт первого дня
+  const state = todayDone ? 'lit' : count > 0 || Math.max(c.best ?? 0, 0) === 0 ? 'risk' : 'out'
   const wk = weekOf(today)
   const freezeAvailable = !Object.keys(c.frozen ?? {}).some((f) => weekOf(f) === wk)
   const week = Array.from({ length: 7 }, (_, i) => {

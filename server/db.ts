@@ -70,8 +70,26 @@ export type Question = { q: string; options: string[]; correct?: number }
  * Живая карточка. Храним только то, что нужно для отрисовки: имена нажавших, их выбор.
  * Чужих сообщений нет — карточка видит лишь нажатия кнопок.
  */
+/** Общее пространство: страница для человека или компании со всеми общими карточками */
+export type Space = {
+  id: string
+  ownerId: number
+  title: string
+  emoji: string
+  theme: string
+  kind: 'person' | 'group'
+  members: Member[]
+  cards: string[]
+  createdAt: number
+  updatedAt: number
+}
+
 export type LiveCard = {
   id: string
+  /** пространство, в котором создана карточка */
+  spaceId?: string
+  /** открыли по ссылке — видят карточку у себя в «Моих» (только id) */
+  followers?: number[]
   kind: CardKind
   ownerId: number
   ownerName: string
@@ -129,18 +147,19 @@ type Data = {
   reviewRequests: Record<string, ReviewRequest>
   /** Живые карточки из приложения (списки, игры, опросы, тесты, настроение) */
   cards: Record<string, LiveCard>
+  spaces: Record<string, Space>
   reviews: Record<string, Review>
   /** Счётчик нажатий по функциям: только «функция → число», без пользователей и текста */
   taps: Record<string, number>
   users: Record<string, User>
 }
 
-const KEYS = ['owners', 'reminders', 'notes', 'forwards', 'reviewRequests', 'reviews', 'taps', 'users', 'cards'] as const
+const KEYS = ['owners', 'reminders', 'notes', 'forwards', 'reviewRequests', 'reviews', 'taps', 'users', 'cards', 'spaces'] as const
 
 const FILE = resolve(process.env.DATA_FILE ?? 'data/db.json')
 
 function empty(): Data {
-  return { owners: {}, reminders: [], notes: {}, forwards: {}, reviewRequests: {}, reviews: {}, taps: {}, users: {}, cards: {} }
+  return { owners: {}, reminders: [], notes: {}, forwards: {}, reviewRequests: {}, reviews: {}, taps: {}, users: {}, cards: {}, spaces: {} }
 }
 
 let purgedOnLoad = false

@@ -9,6 +9,7 @@ import type { AppState } from '../../lib/api.ts'
 import { ApiError, api, track } from '../../lib/api.ts'
 import type { CardKind } from '../../lib/api.ts'
 import { AppGrid, MiniAppScreen } from './apps.tsx'
+import { SpaceScreen, SpacesScreen } from './spaces.tsx'
 import type { DraftInit } from './cards.tsx'
 import { getTelegram, hapticError, hapticPress, hapticSuccess, isTelegramEnv, showPopup, useBackButton, useMainButton } from '../../lib/telegram.ts'
 import { CardRow, CardScreen, CardSetup, GamesHub, MyCards } from './cards.tsx'
@@ -21,7 +22,7 @@ import styles from './reshaps.module.css'
 import { Notes, Reminders } from './screens.tsx'
 import { Group } from './ui.tsx'
 
-export type ScreenName = FeatureScreen | 'privacy' | 'policy' | 'askreview'
+export type ScreenName = FeatureScreen | 'privacy' | 'policy' | 'askreview' | 'spaces'
 
 export type Route =
   | { name: 'home' }
@@ -31,6 +32,7 @@ export type Route =
   | { name: 'rate'; id: string }
   | { name: 'newcard'; kind: CardKind; edit?: string; init?: DraftInit }
   | { name: 'app'; id: string; tab?: 'new' | 'mine' | 'settings' }
+  | { name: 'space'; id: string; invite?: boolean }
   | { name: 'card'; id: string }
 
 export type Act = (path: string, body: unknown, ok?: string) => Promise<AppState | null>
@@ -46,7 +48,10 @@ function initialStack(): Route[] {
   const reviews = params.get('reviews') ?? rvStart[0] ?? ''
   const rvCat = params.get('cat') ?? rvStart[1]
   if (/^\d+$/.test(reviews)) return [{ name: 'home' }, { name: 'reviews', id: reviews, cat: rvCat || undefined }]
-  const card = params.get('card') ?? (start.startsWith('card_') ? start.slice(5) : '')
+  // ссылки-приглашения: t.me/<bot>?startapp=s_<id> (пространство) / c_<id> (карточка)
+  const space = params.get('space') ?? (start.startsWith('s_') ? start.slice(2) : '')
+  if (/^\w{4,16}$/.test(space)) return [{ name: 'home' }, { name: 'space', id: space }]
+  const card = params.get('card') ?? (start.startsWith('card_') ? start.slice(5) : start.startsWith('c_') ? start.slice(2) : '')
   if (/^\w{4,16}$/.test(card)) return [{ name: 'home' }, { name: 'card', id: card }]
   const kinds = ['list', 'spy', 'quiz', 'poll', 'test', 'mood', 'streak']
   const nk = params.get('new') ?? (start.startsWith('new_') ? start.slice(4) : '')
@@ -55,7 +60,7 @@ function initialStack(): Route[] {
   if (screen === 'streaks' || start === 'streaks') return [{ name: 'home' }, { name: 'app', id: 'streaks', tab: 'mine' }]
   const app = params.get('app') ?? (start.startsWith('app_') ? start.slice(4) : '')
   if (/^[a-z]{3,12}$/.test(app)) return [{ name: 'home' }, { name: 'app', id: app }]
-  if (screen === 'notes' || screen === 'reminders' || screen === 'myreviews' || screen === 'mycards' || screen === 'games') return [{ name: 'home' }, { name: screen }]
+  if (screen === 'spaces' || screen === 'notes' || screen === 'reminders' || screen === 'myreviews' || screen === 'mycards' || screen === 'games') return [{ name: 'home' }, { name: screen }]
   return [{ name: 'home' }]
 }
 
@@ -190,6 +195,12 @@ export function Reshaps() {
       break
     case 'app':
       screen = <MiniAppScreen data={data} nav={nav} id={route.id} tab={route.tab} reload={() => void load()} />
+      break
+    case 'spaces':
+      screen = <SpacesScreen data={data} nav={nav} reload={() => void load()} />
+      break
+    case 'space':
+      screen = <SpaceScreen data={data} nav={nav} id={route.id} invite={route.invite} reload={() => void load()} />
       break
     case 'mycards':
       screen = <MyCards data={data} nav={nav} />

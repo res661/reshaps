@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto'
 import type { LiveCard } from '../db.ts'
 import { db, save } from '../db.ts'
 import { TgError, tg } from '../tg.ts'
-import { state } from '../bot/core.ts'
+import { state, appLink } from '../bot/core.ts'
 import { avatarKey, avatarOf } from '../cards/avatars.ts'
 import type { CardView, Person } from '../cards/render.ts'
 import { canvasLib, peopleOf, renderCard } from '../cards/render.ts'
@@ -20,7 +20,7 @@ const jpegs = new Map<string, { buf: Buffer; at: number }>()
 const MAX_JPEGS = 200
 
 const base = () => state.webappUrl.replace(/\/$/, '')
-export const links = () => ({ bot: state.botUsername })
+export const links = () => ({ bot: state.botUsername, open: appLink })
 
 function people(v: CardView): Person[] {
   // одна и та же аватарка может встречаться несколько раз — объект Person у каждого свой

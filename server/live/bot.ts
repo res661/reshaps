@@ -1,3 +1,4 @@
+import { canSee, createSpace, shareText, spaceLink } from './spaces.ts'
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
  * Живые карточки в Telegram: инлайн @reshapsbot (только карточки, созданные в приложении),
@@ -16,7 +17,7 @@ const awaitingMood = new Map<number, { cardId: string; at: number }>()
 /** Карточки, которые человек может отправить: свои + те, где он участник */
 export function cardsOf(uid: number): LiveCard[] {
   return Object.values(db.cards)
-    .filter((c) => !c.closed && (c.ownerId === uid || c.members.some((m) => m.id === uid)))
+    .filter((c) => !c.closed && canSee(c, uid))
     .sort((a, b) => b.updatedAt - a.updatedAt)
 }
 
@@ -131,6 +132,22 @@ export async function onTestCallback(cq: any): Promise<boolean> {
 
 /** /start c_<id> | t_<id> | mo_<id>. true — обработали */
 export async function onLiveStart(chatId: number, from: any, param: string): Promise<boolean> {
+  const sm = param.match(/^s_(\w+)$/)
+  if (sm) {
+    const s = db.spaces[sm[1]]
+    if (!s) {
+      await tg('sendMessage', { chat_id: chatId, text: 'Это пространство уже удалили.', reply_markup: rows(appRow()) })
+      return true
+    }
+    const who = s.members.map((x) => esc(x.name.split(' ')[0])).slice(0, 6).join(', ')
+    await tg('sendMessage', {
+      chat_id: chatId,
+      text: `${esc(s.emoji)} <b>${esc(s.title)}</b>\nОбщее пространство · ${who}\n\nОткрой — и ты в нём: стрики, списки и игры вместе.`,
+      parse_mode: 'HTML',
+      reply_markup: rows(appRow('Открыть пространство', `space=${s.id}`)),
+    })
+    return true
+  }
   const m = param.match(/^(c|t|mo)_(\w+)$/)
   if (!m) return false
   const card = db.cards[m[2]]
@@ -187,4 +204,22 @@ export async function onLiveText(msg: any): Promise<boolean> {
   refresh(card)
   await tg('sendMessage', { chat_id: msg.chat.id, text: `${esc(card.moods![msg.from.id].emoji)} Готово — «${esc(card.moods![msg.from.id].text)}» уже на карточке.` })
   return true
+}
+
+/** /space [название] — создать общее пространство и получить ссылку */
+export async function onSpaceCommand(chatId: number, from: any, arg: string) {
+  const s = createSpace(member(from), { title: arg, kind: 'group' })
+  if (typeof s === 'string') {
+    await tg('sendMessage', { chat_id: chatId, text: s })
+    return
+  }
+  const url = spaceLink(s)
+  const share = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(shareText('space', s.title, s.emoji))}`
+  await tg('sendMessage', {
+    chat_id: chatId,
+    text: `${esc(s.emoji)} <b>${esc(s.title)}</b> — общее пространство готово.\n\nПерешли ссылку другу или в группу — по ней Reshaps откроется сразу здесь:\n${esc(url)}`,
+    parse_mode: 'HTML',
+    link_preview_options: { is_disabled: true },
+    reply_markup: rows([{ text: '📤 Отправить ссылку', url: share }], appRow('Открыть пространство', `space=${s.id}`)),
+  })
 }

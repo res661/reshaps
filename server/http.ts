@@ -9,7 +9,8 @@ import { countTap, db, getOwner, newId, save } from './db.ts'
 import { parseNatural, parseWhen } from './parse.ts'
 import { myData, wipeMyData } from './privacy.ts'
 import { validateInitData } from './validateInitData.ts'
-import { cardsApi, myCards } from './live/api.ts'
+import { cardsApi, myCards, mySpaces, spacesApi } from './live/api.ts'
+import { linkMode } from './bot/core.ts'
 import { cardJpeg } from './live/send.ts'
 import { validTz } from './live/streak.ts'
 import { thumbPng } from './cards/thumbs.ts'
@@ -90,6 +91,8 @@ function snapshot(owner: Owner) {
       .sort((a, b) => b.createdAt - a.createdAt)
       .slice(0, 200),
     cards: myCards(owner.id),
+    spaces: mySpaces(owner.id),
+    linkMode: linkMode(),
     settings: { streakRemind: owner.streakRemind !== false, tz: owner.tz ?? 'Europe/Warsaw' },
   }
 }
@@ -152,6 +155,10 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string) {
         createdAt: r.createdAt,
       })),
     })
+  }
+  if (path.startsWith('/api/spaces')) {
+    const r = await spacesApi(req.method ?? 'GET', path, { id: owner.id, name: owner.name }, req.method === 'POST' ? await readBody(req) : {})
+    if (r) return send(res, r.code, r.body)
   }
   if (path.startsWith('/api/cards')) {
     const r = await cardsApi(req.method ?? 'GET', path, { id: owner.id, name: owner.name }, req.method === 'POST' ? await readBody(req) : {})

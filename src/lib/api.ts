@@ -42,6 +42,8 @@ export type AppState = {
   notes: Note[]
   cards: CardBrief[]
   settings?: { streakRemind: boolean; tz: string }
+  spaces?: SpaceBrief[]
+  linkMode?: 'shortname' | 'main' | 'start'
   created?: string
 }
 
@@ -85,6 +87,17 @@ export function fmtAgo(ts: number): string {
   return `${Math.round(h / 24)} дн`
 }
 
+export type SpaceBrief = { id: string; title: string; emoji: string; theme: string; kind: 'person' | 'group'; own: boolean; members: number; cards: number; updatedAt: number }
+export type SpaceDetail = SpaceBrief & {
+  member: boolean
+  ownerName: string
+  people: Array<{ id: number; name: string }>
+  list: Array<CardBrief | Pick<CardBrief, 'id' | 'kind' | 'title' | 'emoji' | 'theme' | 'label'>>
+  link: string
+  shareText: string
+  mode: 'shortname' | 'main' | 'start'
+  joined?: boolean
+}
 export type CardKind = 'list' | 'spy' | 'quiz' | 'poll' | 'test' | 'mood' | 'streak'
 export type StreakBrief = { count: number; best: number; state: 'lit' | 'risk' | 'out'; me: boolean; done: number; need: number; tier: 'none' | 'bronze' | 'silver' | 'gold' | 'legend'; left: string }
 export type StreakDay = { day: string; status: 'done' | 'frozen' | 'miss' | 'today' | 'future' | 'before' }
@@ -120,6 +133,10 @@ export type CardBrief = {
 export type CardDetail = Omit<CardBrief, 'streak'> & {
   image?: string | null
   streak?: StreakInfo | null
+  link?: string
+  shareText?: string
+  following?: boolean
+  space?: { id: string; title: string; emoji: string } | null
   ownerName: string
   closed: boolean
   phase: 'lobby' | 'play' | 'vote' | 'end' | null

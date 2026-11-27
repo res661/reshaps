@@ -151,6 +151,7 @@ export const APPS: MiniApp[] = [
       { id: 'widget', emoji: '🪧', title: 'Виджет в канал', subtitle: 'Живой рейтинг в посте', soon: true },
     ],
   },
+  { id: 'together', title: 'Вместе', emoji: '👥', from: '#5e5ce6', to: '#bf5af2', tagline: '', kinds: [], subs: [], screen: 'spaces' },
   { id: 'notes', title: 'Заметки', emoji: '📝', from: '#ffd60a', to: '#ff9f0a', tagline: '', kinds: [], subs: [], screen: 'notes' },
   { id: 'reminders', title: 'Напоминания', emoji: '⏰', from: '#ff453a', to: '#ff375f', tagline: '', kinds: [], subs: [], screen: 'reminders' },
 ]
@@ -338,6 +339,7 @@ const STATE_TEXT = (c: CardBrief) => {
   const s = c.streak!
   if (s.state === 'out') return 'Огонь погас — начните заново'
   if (s.state === 'lit') return 'Сегодня засчитан ✓'
+  if (s.count === 0 && s.best === 0) return s.me ? `Первый день · ждём остальных ${s.done}/${s.need}` : 'Новый стрик — отметься сегодня'
   if (s.me) return `Ждём остальных · ${s.done}/${s.need} · ${s.left}`
   return `Под угрозой · до полуночи ${s.left}`
 }

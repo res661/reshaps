@@ -6,7 +6,20 @@ import { esc, tgSafe } from '../tg.ts'
 export const MIN = 60_000
 export const HOUR = 60 * MIN
 
-export const state = { botUsername: 'reshapsbot', webappUrl: process.env.WEBAPP_URL ?? '' }
+export const state = { botUsername: 'reshapsbot', webappUrl: process.env.WEBAPP_URL ?? '', mainApp: false, shortName: process.env.APP_SHORTNAME ?? '' }
+
+/** Ссылка, которая открывает мини-приложение сразу на нужной странице.
+ *  1) t.me/<bot>/<shortname>?startapp= — если в BotFather создан Web App (/newapp) и APP_SHORTNAME задан
+ *  2) t.me/<bot>?startapp= — если включено Main Mini App
+ *  3) t.me/<bot>?start= — запасной путь: бот пришлёт кнопку «Открыть» */
+export function appLink(param: string) {
+  const bot = state.botUsername
+  if (/^[A-Za-z0-9_]{3,30}$/.test(state.shortName)) return `https://t.me/${bot}/${state.shortName}?startapp=${param}`
+  if (state.mainApp) return `https://t.me/${bot}?startapp=${param}`
+  return `https://t.me/${bot}?start=${param}`
+}
+
+export const linkMode = () => (/^[A-Za-z0-9_]{3,30}$/.test(state.shortName) ? 'shortname' : state.mainApp ? 'main' : 'start')
 
 export type Markup = { inline_keyboard: Array<Array<Record<string, unknown>>> }
 

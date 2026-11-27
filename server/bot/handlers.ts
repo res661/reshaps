@@ -7,7 +7,7 @@ import { countTap, db, getOwner, newId, save, touchUser } from '../db.ts'
 import { formatWhen, parseNatural, parseWhen } from '../parse.ts'
 import { esc, tg, tgSafe } from '../tg.ts'
 import { onReviewCallback, onReviewStart, onReviewText, onReviewsStart } from './reviews.ts'
-import { onLiveCallback, onChosen, onInlineQuery, onLiveStart, onLiveText, onTestCallback } from '../live/bot.ts'
+import { onLiveCallback, onChosen, onInlineQuery, onLiveStart, onLiveText, onSpaceCommand, onTestCallback } from '../live/bot.ts'
 import { addReminder, appRow, describe, nameOf, rows, short, snoozeTarget, state } from './core.ts'
 
 type Fwd = { text: string; name: string; id: number; username?: string; at?: number }
@@ -109,6 +109,12 @@ async function onMessage(msg: any) {
       link_preview_options: { is_disabled: true },
       reply_markup: rows(appRow('✨ Создать карточку'), appRow('⭐ Попросить отзыв', 'screen=askreview')),
     })
+    return
+  }
+  const sp = text.match(/^\/space(?:@\w+)?(?:\s+([\s\S]+))?$/)
+  if (sp) {
+    countTap('bot.space')
+    await onSpaceCommand(chat.id, msg.from, sp[1] ?? '')
     return
   }
   if (/^\/(help|app|reshaps)/.test(text)) {

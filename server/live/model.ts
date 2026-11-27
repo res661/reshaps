@@ -482,7 +482,7 @@ const bar = (p: number, n = 8) => '▰'.repeat(Math.round(p * n)) + '▱'.repeat
 const cb = (card: LiveCard, act: string, arg = 0) => `L:${act}:${card.id}:${arg}`
 type Btn = Record<string, unknown>
 
-export type Links = { bot: string }
+export type Links = { bot: string; open?: (param: string) => string }
 
 export function head(card: LiveCard) {
   return `${esc(card.emoji)} <b>${esc(card.title)}</b>`
@@ -601,7 +601,7 @@ const shortBtn = (s: string, max = 22) => (s.length > max ? `${s.slice(0, max - 
 
 export function markup(card: LiveCard, links: Links): { inline_keyboard: Btn[][] } {
   const R: Btn[][] = []
-  const open = { text: '⚙️ В приложении', url: `https://t.me/${links.bot}?start=c_${card.id}` }
+  const open = { text: '⚙️ В приложении', url: links.open ? links.open(`c_${card.id}`) : `https://t.me/${links.bot}?start=c_${card.id}` }
   if (card.closed) return { inline_keyboard: [[open]] }
   switch (card.kind) {
     case 'list':
