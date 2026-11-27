@@ -184,3 +184,62 @@
   color: var(--hint);
   font-size: 15px;
 }
+
+.emojiTile {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  background: rgba(120, 120, 128, 0.24);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+}
+
+.catPreview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 16px;
+  background: var(--card);
+  border-radius: var(--radius-card);
+}
+
+.catPreviewEmoji {
+  width: 72px;
+  height: 72px;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #ff9f0a, #ff375f);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40px;
+}
+
+.catPreviewName {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.emojiGrid {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px;
+  padding: 8px 10px 12px;
+  border-top: 0.5px solid var(--line);
+}
+
+.emojiBtn {
+  border: 0;
+  background: none;
+  font-size: 22px;
+  height: 40px;
+  border-radius: 10px;
+  padding: 0;
+}
+
+.emojiOn {
+  background: rgba(120, 120, 128, 0.24);
+}

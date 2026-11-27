@@ -20,7 +20,7 @@ import { BANNERS, FEATURES, SECTIONS, WHERE_LABEL } from './catalog.ts'
 import { Autoreply, Unanswered } from './premium.tsx'
 import { Policy, Privacy } from './privacy.tsx'
 import { StatusEditor, StatusRow } from './status.tsx'
-import { MyReviews, ReviewsPage } from './reviews.tsx'
+import { CategoryEditor, MyReviews, ReviewsPage } from './reviews.tsx'
 import styles from './reshaps.module.css'
 import { CardDetail, Cards, DealDetail, Deals, Notes, ProjectDetail, Projects, Reminders, View } from './screens.tsx'
 import { BrowserMain, Group, Stats } from './ui.tsx'
@@ -33,7 +33,8 @@ export type Route =
   | { name: 'deal'; id: string }
   | { name: 'project'; id: string }
   | { name: 'view'; id: string }
-  | { name: 'reviews'; id: string }
+  | { name: 'reviews'; id: string; cat?: string }
+  | { name: 'catedit'; id?: string }
 
 export type Act = (path: string, body: unknown, ok?: string) => Promise<AppState | null>
 export type Nav = { push: (r: Route) => void; back: () => void; replace: (r: Route) => void }
@@ -43,8 +44,10 @@ function initialStack(): Route[] {
   const start = getTelegram()?.initDataUnsafe?.start_param ?? ''
   const card = params.get('card') ?? (start.startsWith('c_') ? start.slice(2) : '')
   if (card) return [{ name: 'home' }, { name: 'view', id: card }]
-  const reviews = params.get('reviews') ?? (start.startsWith('rv_') ? start.slice(3) : '')
-  if (/^\d+$/.test(reviews)) return [{ name: 'home' }, { name: 'reviews', id: reviews }]
+  const rvStart = start.startsWith('rv_') ? start.slice(3).split('_') : []
+  const reviews = params.get('reviews') ?? rvStart[0] ?? ''
+  const rvCat = params.get('cat') ?? rvStart[1]
+  if (/^\d+$/.test(reviews)) return [{ name: 'home' }, { name: 'reviews', id: reviews, cat: rvCat || undefined }]
   const screen = params.get('screen')
   if (screen === 'notes') return [{ name: 'home' }, { name: 'notes' }]
   return [{ name: 'home' }]
@@ -199,7 +202,10 @@ export function Reshaps() {
       screen = <MyReviews {...props} />
       break
     case 'reviews':
-      screen = <ReviewsPage id={route.id} />
+      screen = <ReviewsPage data={data} nav={nav} id={route.id} cat={route.cat} />
+      break
+    case 'catedit':
+      screen = <CategoryEditor {...props} id={route.id} />
       break
     case 'unanswered':
       screen = (
@@ -373,7 +379,7 @@ function featureStats(data: AppState, f: Feature): Array<{ value: number | strin
       return [
         { value: data.reviewSummary.count ? data.reviewSummary.rating.toFixed(1) : '—', label: 'рейтинг' },
         { value: data.reviewSummary.count, label: 'отзывов' },
-        { value: data.services.length, label: 'услуг' },
+        { value: data.categories.length, label: 'категорий' },
       ]
     case 'autoreply':
       return [{ value: data.settings.autoreply.enabled ? 'Вкл' : 'Выкл', label: 'автоответ' }]

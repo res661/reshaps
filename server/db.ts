@@ -35,8 +35,10 @@ export type Owner = {
   autoreplySent: Record<string, number>
   urgentSent: Record<string, number>
   status?: NameStatus
-  /** Услуги, за которые можно оставить отзыв */
+  /** Устарело: список услуг до категорий (мигрируется в categories) */
   services?: string[]
+  /** Категории отзывов автора: у каждой свой рейтинг, список и ссылка */
+  categories?: ReviewCategory[]
   /** Прошлая версия могла дописать статус в фамилию — вернули ли настоящее имя */
   nameRestored?: boolean
   /** Недавние свои статусы — плитки для повторного выбора */
@@ -134,11 +136,17 @@ export type Order = {
   updatedAt: number
 }
 
+export type ReviewCategory = { id: string; name: string; emoji: string; createdAt: number }
+
 /** Запрос отзыва — живая карточка. Один отзыв на карточку */
 export type ReviewRequest = {
   id: string
   ownerId: number
   ownerName: string
+  /** Категории на выбор (если категория не задана заранее) */
+  categoryIds?: string[]
+  categoryId?: string
+  /** Устарело: названия услуг до категорий */
   services: string[]
   service?: string
   orderId?: string
@@ -154,6 +162,7 @@ export type Review = {
   id: string
   ownerId: number
   requestId: string
+  categoryId?: string
   service: string
   stars: number
   comment?: string
@@ -202,6 +211,25 @@ function load(): Data {
     for (const t of Object.values(data.threads)) {
       if ('lastIncomingText' in t) purgedOnLoad = true
       delete (t as Record<string, unknown>).lastIncomingText
+    }
+    // услуги → категории отзывов (одноразово)
+    for (const o of Object.values(data.owners)) {
+      if (o.services?.length && !o.categories) {
+        o.categories = o.services.map((name, i) => ({ id: `c${Date.now().toString(36)}${i}`, name, emoji: '⭐', createdAt: Date.now() }))
+        purgedOnLoad = true
+      }
+      if (o.services) {
+        delete o.services
+        purgedOnLoad = true
+      }
+      for (const r of Object.values(data.reviews ?? {})) {
+        if (r.ownerId !== o.id || r.categoryId) continue
+        const cat = o.categories?.find((c) => c.name.toLowerCase() === r.service.toLowerCase())
+        if (cat) {
+          r.categoryId = cat.id
+          purgedOnLoad = true
+        }
+      }
     }
     return data
   } catch {

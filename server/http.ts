@@ -96,7 +96,10 @@ function snapshot(owner: Owner) {
     recentStatuses: owner.recentStatuses ?? [],
     statusMax: STATUS_MAX,
     autoreplyPreview: autoreplyText(owner).split('\n')[0],
-    services: owner.services ?? [],
+    categories: (owner.categories ?? []).map((c) => {
+      const st = reviewStats(owner.id, c.id)
+      return { ...c, rating: st.rating, count: st.count, link: reviewsLink(owner.id, c.id) }
+    }),
     reviewSummary: (() => {
       const st = reviewStats(owner.id)
       return { rating: st.rating, count: st.count }
@@ -222,22 +225,36 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string) {
       })
     return send(res, 404, { error: 'not_found' })
   }
-  const rv = path.match(/^\/api\/reviews\/(\d+)$/)
+  const rv = path.match(/^\/api\/reviews\/(\d+)(?:\/(\w+))?$/)
   if (rv && req.method === 'GET') {
     const uid = Number(rv[1])
     const target = db.owners[String(uid)]
-    const st = reviewStats(uid)
+    const cats = target?.categories ?? []
+    const cat = rv[2] ? cats.find((c) => c.id === rv[2]) : undefined
+    if (rv[2] && !cat) return send(res, 404, { error: 'not_found' })
+    const st = reviewStats(uid, cat?.id)
     return send(res, 200, {
       id: uid,
       own: uid === owner.id,
       name: target?.name ?? 'Пользователь',
-      services: target?.services ?? [],
+      category: cat ?? null,
+      categories: cats.map((c) => {
+        const cs = reviewStats(uid, c.id)
+        return { id: c.id, name: c.name, emoji: c.emoji, rating: cs.rating, count: cs.count }
+      }),
       rating: st.rating,
       count: st.count,
-      link: reviewsLink(uid),
+      link: reviewsLink(uid, cat?.id),
       dist: [5, 4, 3, 2, 1].map((n) => st.list.filter((r) => r.stars === n).length),
       // публично показываем только имя автора (без фамилии и id)
-      reviews: st.list.slice(0, 100).map((r) => ({ id: r.id, stars: r.stars, service: r.service, comment: r.comment ?? null, author: r.authorName.split(' ')[0], createdAt: r.createdAt })),
+      reviews: st.list.slice(0, 100).map((r) => ({
+        id: r.id,
+        stars: r.stars,
+        service: cats.find((c) => c.id === r.categoryId)?.name ?? r.service,
+        comment: r.comment ?? null,
+        author: r.authorName.split(' ')[0],
+        createdAt: r.createdAt,
+      })),
     })
   }
   if (req.method !== 'POST') return send(res, 405, { error: 'method' })
@@ -315,16 +332,35 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string) {
     if (typeof body.f === 'string') countTap(`app.${body.f}`)
     return send(res, 200, { ok: true })
   }
-  if (path === '/api/services') {
+  if (path === '/api/categories') {
     const body = await readBody(req)
-    const list = Array.isArray(body.services) ? body.services : []
-    owner.services = [...new Set(list.map((x) => String(x).trim().replace(/\s+/g, ' ').slice(0, 40)).filter(Boolean))].slice(0, 10)
+    const cats = (owner.categories ??= [])
+    const name = String(body.name ?? '').trim().replace(/\s+/g, ' ').slice(0, 40)
+    const emoji = String(body.emoji ?? '⭐').trim().slice(0, 16) || '⭐'
+    if (body.action === 'add') {
+      if (!name) return send(res, 400, { error: 'empty' })
+      if (cats.length >= 20) return send(res, 400, { error: 'limit' })
+      const cat = { id: newId().slice(0, 6), name, emoji, createdAt: Date.now() }
+      cats.push(cat)
+      save()
+      return send(res, 200, { ...snapshot(owner), created: cat.id })
+    }
+    const cat = cats.find((c) => c.id === body.id)
+    if (!cat) return send(res, 404, { error: 'not_found' })
+    if (body.action === 'edit') {
+      if (name) cat.name = name
+      cat.emoji = emoji
+    } else if (body.action === 'delete') {
+      owner.categories = cats.filter((c) => c.id !== cat.id)
+      // отзывы остаются в общем рейтинге, просто без категории
+      for (const r of Object.values(db.reviews)) if (r.ownerId === owner.id && r.categoryId === cat.id) r.categoryId = undefined
+    }
     save()
     return send(res, 200, snapshot(owner))
   }
   if (path === '/api/review-request') {
     const body = await readBody(req)
-    const rq = newRequest(owner, typeof body.service === 'string' ? body.service : undefined)
+    const rq = newRequest(owner, undefined, undefined, typeof body.categoryId === 'string' ? body.categoryId : undefined)
     return send(res, 200, { ...snapshot(owner), created: rq.id })
   }
   m = path.match(/^\/api\/prepare\/(\w+)$/)

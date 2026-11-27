@@ -3,7 +3,7 @@
  * «Мои отзывы». Отзыв можно оставить только через настоящую карточку «Оцени работу»:
  * .отзыв в личке, кнопка в готовом заказе, @reshapsbot отзыв. Одна карточка — один отзыв.
  */
-import type { Order, Owner, Review, ReviewRequest } from '../db.ts'
+import type { Order, Owner, Review, ReviewCategory, ReviewRequest } from '../db.ts'
 import { db, newId, save, touchUser } from '../db.ts'
 import { esc, tgSafe } from '../tg.ts'
 import { nameOf, rows, short, state } from './core.ts'
@@ -11,12 +11,23 @@ import type { Markup } from './core.ts'
 
 export const STARS = ['', '⭐', '⭐⭐', '⭐⭐⭐', '⭐⭐⭐⭐', '⭐⭐⭐⭐⭐']
 
-export function reviewsLink(ownerId: number) {
-  return `https://t.me/${state.botUsername}?start=reviews_${ownerId}`
+export function reviewsLink(ownerId: number, categoryId?: string) {
+  return `https://t.me/${state.botUsername}?start=reviews_${ownerId}${categoryId ? `_${categoryId}` : ''}`
 }
 
-export function reviewStats(ownerId: number) {
-  const list = Object.values(db.reviews).filter((r) => r.ownerId === ownerId)
+export function categoriesOf(ownerId: number): ReviewCategory[] {
+  return db.owners[String(ownerId)]?.categories ?? []
+}
+
+export function findCategory(ownerId: number, text?: string): ReviewCategory | undefined {
+  const q = text?.trim().toLowerCase()
+  if (!q) return undefined
+  const cats = categoriesOf(ownerId)
+  return cats.find((c) => c.name.toLowerCase() === q) ?? cats.find((c) => c.name.toLowerCase().startsWith(q) || q.startsWith(c.name.toLowerCase()))
+}
+
+export function reviewStats(ownerId: number, categoryId?: string) {
+  const list = Object.values(db.reviews).filter((r) => r.ownerId === ownerId && (!categoryId || r.categoryId === categoryId))
   const avg = list.length ? list.reduce((a, r) => a + r.stars, 0) / list.length : 0
   return { count: list.length, rating: Math.round(avg * 10) / 10, list: list.sort((a, b) => b.createdAt - a.createdAt) }
 }
@@ -29,14 +40,17 @@ export function plural(n: number, one: string, few: string, many: string) {
   return many
 }
 
-export function newRequest(owner: { id: number; name: string; services?: string[] }, service?: string, orderId?: string): ReviewRequest {
-  const services = (owner.services ?? []).slice(0, 6)
+export function newRequest(owner: { id: number; name: string }, text?: string, orderId?: string, categoryId?: string): ReviewRequest {
+  const cats = categoriesOf(owner.id)
+  const cat = (categoryId ? cats.find((c) => c.id === categoryId) : undefined) ?? findCategory(owner.id, text) ?? (!text?.trim() && cats.length === 1 ? cats[0] : undefined)
   const req: ReviewRequest = {
     id: newId(),
     ownerId: owner.id,
     ownerName: owner.name,
-    services,
-    service: service?.trim() ? short(service.trim(), 40) : services.length === 1 ? services[0] : undefined,
+    categoryId: cat?.id,
+    categoryIds: !cat && !text?.trim() && cats.length > 1 ? cats.slice(0, 8).map((c) => c.id) : undefined,
+    services: [],
+    service: cat ? cat.name : text?.trim() ? short(text.trim(), 40) : cats.length ? undefined : 'Работа',
     orderId,
     status: 'draft',
     createdAt: Date.now(),
@@ -48,30 +62,36 @@ export function newRequest(owner: { id: number; name: string; services?: string[
   return req
 }
 
+function catLabel(req: ReviewRequest) {
+  const cat = req.categoryId ? categoriesOf(req.ownerId).find((c) => c.id === req.categoryId) : undefined
+  return cat ? `${cat.emoji} ${cat.name}` : (req.service ?? 'Работа')
+}
+
 export function renderReview(req: ReviewRequest): { text: string; markup: Markup } {
   const head = `⭐ <b>Оцени работу</b>\n${esc(req.ownerName)} будет рад твоему отзыву`
   if (req.status === 'done' && req.reviewId) {
     const r = db.reviews[req.reviewId]
-    const st = reviewStats(req.ownerId)
+    const st = reviewStats(req.ownerId, req.categoryId)
     const lines = [
       `${STARS[r?.stars ?? 5]} <b>Спасибо за отзыв!</b>`,
-      `${esc(req.service ?? r?.service ?? 'Работа')} · ${esc(req.ownerName)}`,
+      `${esc(catLabel(req))} · ${esc(req.ownerName)}`,
       r?.comment ? `<blockquote>${esc(r.comment)}</blockquote>` : '',
       `<i>Рейтинг ${st.rating.toFixed(1)} · ${st.count} ${plural(st.count, 'отзыв', 'отзыва', 'отзывов')}</i>`,
     ].filter(Boolean)
     const btns: Array<Array<Record<string, unknown>>> = []
     if (r && !r.comment) btns.push([{ text: '💬 Добавить комментарий', url: `https://t.me/${state.botUsername}?start=review_${req.id}` }])
-    btns.push([{ text: `Все отзывы ${short(req.ownerName, 18)}`, url: reviewsLink(req.ownerId) }])
+    btns.push([{ text: `Все отзывы · ${short(req.categoryId ? catLabel(req) : req.ownerName, 22)}`, url: reviewsLink(req.ownerId, req.categoryId) }])
     return { text: lines.join('\n'), markup: rows(...btns) }
   }
-  if (!req.service && req.services.length > 1) {
-    const svc = req.services.map((s, i) => ({ text: short(s, 24), callback_data: `rv:s:${req.id}:${i}` }))
+  const choice = (req.categoryIds ?? []).map((id) => categoriesOf(req.ownerId).find((c) => c.id === id)).filter(Boolean) as ReviewCategory[]
+  if (!req.service && choice.length > 1) {
+    const svc = choice.map((c, i) => ({ text: short(`${c.emoji} ${c.name}`, 26), callback_data: `rv:s:${req.id}:${i}` }))
     const btnRows: Array<Array<Record<string, unknown>>> = []
     for (let i = 0; i < svc.length; i += 2) btnRows.push(svc.slice(i, i + 2))
-    return { text: `${head}\n<blockquote>Выбери услугу</blockquote>`, markup: rows(...btnRows) }
+    return { text: `${head}\n<blockquote>Выбери, за что оценка</blockquote>`, markup: rows(...btnRows) }
   }
   return {
-    text: `${head}\n<blockquote>${esc(req.service ?? 'Работа')}</blockquote>`,
+    text: `${head}\n<blockquote>${esc(catLabel(req))}</blockquote>`,
     markup: rows(
       [1, 2, 3, 4, 5].map((n) => ({ text: `${n}⭐`, callback_data: `rv:r:${req.id}:${n}` })),
       [{ text: '💬 С комментарием', url: `https://t.me/${state.botUsername}?start=review_${req.id}` }],
@@ -98,14 +118,14 @@ export async function editReviewCard(req: ReviewRequest) {
 }
 
 /** Инлайн-результат «Попросить отзыв» */
-export function reviewArticle(owner: Owner, service?: string) {
-  const req = newRequest(owner, service)
+export function reviewArticle(owner: Owner, query?: string) {
+  const req = newRequest(owner, query)
   const { text, markup } = renderReview(req)
   return {
     type: 'article',
     id: req.id,
     title: '⭐ Попросить отзыв',
-    description: req.service ? `Услуга: ${req.service}` : req.services.length ? `Клиент выберет: ${req.services.join(', ')}` : 'Добавь услуги в «Мои отзывы»',
+    description: req.service ? catLabel(req) : `Клиент выберет: ${(req.categoryIds ?? []).map((id) => categoriesOf(owner.id).find((c) => c.id === id)?.name).filter(Boolean).join(', ')}`,
     input_message_content: { message_text: text, parse_mode: 'HTML', link_preview_options: { is_disabled: true } },
     reply_markup: markup,
   }
@@ -125,8 +145,7 @@ export function onReviewChosen(resultId: string, inlineMessageId?: string): bool
 export function requestForOrder(order: Order): ReviewRequest {
   const existing = Object.values(db.reviewRequests).find((r) => r.orderId === order.id)
   if (existing) return existing
-  const owner = db.owners[String(order.ownerId)]
-  const req = newRequest({ id: order.ownerId, name: order.ownerName, services: owner?.services }, order.title, order.id)
+  const req = newRequest({ id: order.ownerId, name: order.ownerName }, order.title, order.id)
   req.status = 'open'
   save()
   return req
@@ -138,6 +157,7 @@ function addReview(req: ReviewRequest, from: any, stars: number): Review | null 
     id: newId(),
     ownerId: req.ownerId,
     requestId: req.id,
+    categoryId: req.categoryId,
     service: req.service ?? 'Работа',
     stars: Math.max(1, Math.min(5, stars)),
     authorId: from.id,
@@ -159,7 +179,7 @@ async function notifyOwner(review: Review) {
   if (!owner) return
   await tgSafe('sendMessage', {
     chat_id: owner.userChatId ?? owner.id,
-    text: `${STARS[review.stars]} Новый отзыв · ${esc(review.service)}\n<i>${esc(review.authorName)}</i>${review.comment ? `\n<blockquote>${esc(review.comment)}</blockquote>` : ''}`,
+    text: `${STARS[review.stars]} Новый отзыв · ${esc(review.categoryId ? (categoriesOf(review.ownerId).find((c) => c.id === review.categoryId)?.name ?? review.service) : review.service)}\n<i>${esc(review.authorName)}</i>${review.comment ? `\n<blockquote>${esc(review.comment)}</blockquote>` : ''}`,
     parse_mode: 'HTML',
     disable_notification: true,
   })
@@ -175,13 +195,18 @@ export async function onReviewCallback(cq: any, a: string, id: string, arg: stri
   touchUser(cq.from.id, nameOf(cq.from))
   if (a === 's') {
     if (req.status === 'done') return 'Отзыв уже оставлен'
-    req.service = req.services[Number(arg)] ?? req.service
+    const id = req.categoryIds?.[Number(arg)]
+    const cat = id ? categoriesOf(req.ownerId).find((c) => c.id === id) : undefined
+    if (cat) {
+      req.categoryId = cat.id
+      req.service = cat.name
+    }
     save()
     await editReviewCard(req)
-    return req.service ? `Услуга: ${req.service}` : ''
+    return cat ? `${cat.emoji} ${cat.name}` : ''
   }
   if (a === 'r') {
-    if (!req.service && req.services.length > 1) return 'Сначала выбери услугу'
+    if (!req.service && (req.categoryIds ?? []).length > 1) return 'Сначала выбери, за что оценка'
     const review = addReview(req, cq.from, Number(arg))
     if (!review) return 'Отзыв по этой карточке уже есть'
     await editReviewCard(req)
@@ -234,18 +259,21 @@ export async function onReviewText(msg: any): Promise<boolean> {
   return true
 }
 
-/** /start reviews_<uid> — публичная страница отзывов */
-export async function onReviewsStart(chatId: number, uid: string) {
+/** /start reviews_<uid>[_<cat>] — страница отзывов (всех или одной категории) */
+export async function onReviewsStart(chatId: number, param: string) {
+  const [uid, catId] = param.split('_')
   const owner = db.owners[uid]
-  const st = reviewStats(Number(uid))
   if (!owner) return tgSafe('sendMessage', { chat_id: chatId, text: 'Отзывов пока нет' })
+  const cat = catId ? owner.categories?.find((c) => c.id === catId) : undefined
+  const st = reviewStats(Number(uid), cat?.id)
+  const title = cat ? `${cat.emoji} <b>${esc(cat.name)}</b> · ${esc(owner.name)}` : `<b>${esc(owner.name)}</b>`
   const top = st.list
     .slice(0, 3)
-    .map((r) => `${STARS[r.stars]} ${esc(r.service)}${r.comment ? ` — «${esc(short(r.comment, 80))}»` : ''}`)
+    .map((r) => `${STARS[r.stars]}${cat ? '' : ` ${esc(r.service)}`}${r.comment ? ` — «${esc(short(r.comment, 80))}»` : ''}`)
   const text = st.count
-    ? [`<b>${esc(owner.name)}</b> · ${st.rating.toFixed(1)} ⭐ · ${st.count} ${plural(st.count, 'отзыв', 'отзыва', 'отзывов')}`, `<blockquote>${top.join('\n')}</blockquote>`].join('\n')
-    : `<b>${esc(owner.name)}</b> · отзывов пока нет`
-  const url = state.webappUrl ? `${state.webappUrl.replace(/\/$/, '')}/?reviews=${uid}` : ''
+    ? [`${title}\n${st.rating.toFixed(1)} ⭐ · ${st.count} ${plural(st.count, 'отзыв', 'отзыва', 'отзывов')}`, `<blockquote>${top.join('\n')}</blockquote>`].join('\n')
+    : `${title}\nОтзывов пока нет`
+  const url = state.webappUrl ? `${state.webappUrl.replace(/\/$/, '')}/?reviews=${uid}${cat ? `&cat=${cat.id}` : ''}` : ''
   return tgSafe('sendMessage', {
     chat_id: chatId,
     text,

@@ -17,11 +17,14 @@ export type Settings = {
   }
 }
 
+export type ReviewCat = { id: string; name: string; emoji: string; rating: number; count: number; link?: string }
+
 export type PublicReviews = {
   id: number
   own: boolean
   name: string
-  services: string[]
+  category: { id: string; name: string; emoji: string } | null
+  categories: ReviewCat[]
   rating: number
   count: number
   link: string
@@ -48,7 +51,7 @@ export type AppState = {
   status: NameStatus | null
   recentStatuses: Array<{ emoji: string; text: string }>
   statusMax: number
-  services: string[]
+  categories: ReviewCat[]
   reviewSummary: { rating: number; count: number }
   reviewsLink: string
   autoreplyPreview: string
