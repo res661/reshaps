@@ -109,36 +109,105 @@ function catLabel(req: ReviewRequest) {
   return cat ? `${cat.emoji} ${cat.name}` : (req.service ?? 'Работа')
 }
 
+function statsLine(ownerId: number, categoryId?: string, prefix = 'Сейчас') {
+  const st = reviewStats(ownerId, categoryId)
+  return st.count ? `${prefix} ${st.rating.toFixed(1)} ⭐ · ${st.count} ${plural(st.count, 'отзыв', 'отзыва', 'отзывов')}` : 'Пока без отзывов — твой будет первым'
+}
+
+function firstName(n: string) {
+  return n.split(' ')[0] || n
+}
+
+export function reviewStartLink(req: ReviewRequest) {
+  return `https://t.me/${state.botUsername}?start=review_${req.id}`
+}
+
+/**
+ * Карточка для чата/лички: обычный текст, главное — ссылка «⭐ Оценить» (работает без кнопок).
+ * Кнопки — бонус там, где клиент их видит.
+ */
 export function renderReview(req: ReviewRequest): { text: string; markup: Markup } {
-  const head = `⭐ <b>Оцени работу</b>\n${esc(req.ownerName)} будет рад твоему отзыву`
+  const name = esc(firstName(req.ownerName))
   if (req.status === 'done' && req.reviewId) {
     const r = db.reviews[req.reviewId]
-    const st = reviewStats(req.ownerId, req.categoryId)
     const lines = [
-      `${STARS[r?.stars ?? 5]} <b>Спасибо за отзыв!</b>`,
-      `${esc(catLabel(req))} · ${esc(req.ownerName)}`,
+      `✅ <b>Спасибо за отзыв!</b>`,
+      `${STARS[r?.stars ?? 5]} · ${esc(catLabel(req))} · ${name}`,
       r?.comment ? `<blockquote>${esc(r.comment)}</blockquote>` : '',
-      `<i>Рейтинг ${st.rating.toFixed(1)} · ${st.count} ${plural(st.count, 'отзыв', 'отзыва', 'отзывов')}</i>`,
-    ].filter(Boolean)
-    const btns: Array<Array<Record<string, unknown>>> = []
-    if (r && !r.comment) btns.push([{ text: '💬 Добавить комментарий', url: `https://t.me/${state.botUsername}?start=review_${req.id}` }])
-    btns.push([{ text: `Все отзывы · ${short(req.categoryId ? catLabel(req) : req.ownerName, 22)}`, url: reviewsLink(req.ownerId, req.categoryId) }])
-    return { text: lines.join('\n'), markup: rows(...btns) }
+      `<i>${statsLine(req.ownerId, undefined, 'Теперь')}</i>`,
+      '',
+      [r && !r.comment ? `<a href="${reviewStartLink(req)}">💬 Добавить комментарий</a>` : '', `<a href="${reviewsLink(req.ownerId)}">Все отзывы ${name}</a>`].filter(Boolean).join(' · '),
+    ].filter((l, i) => l !== '' || i === 4)
+    return { text: lines.join('\n'), markup: { inline_keyboard: [] } }
   }
   const choice = (req.categoryIds ?? []).map((id) => categoriesOf(req.ownerId).find((c) => c.id === id)).filter(Boolean) as ReviewCategory[]
-  if (!req.service && choice.length > 1) {
+  const needChoice = !req.service && choice.length > 1
+  const text = [
+    `🙏 Оцени, пожалуйста, сделку с <b>${name}</b>`,
+    needChoice ? '' : esc(catLabel(req)),
+    `<i>${statsLine(req.ownerId)}</i>`,
+    '',
+    `👉 <a href="${reviewStartLink(req)}"><b>⭐ Оценить</b></a> — это 10 секунд`,
+  ].filter((l, i) => l !== '' || i === 3)
+  if (needChoice) {
     const svc = choice.map((c, i) => ({ text: short(`${c.emoji} ${c.name}`, 26), callback_data: `rv:s:${req.id}:${i}` }))
     const btnRows: Array<Array<Record<string, unknown>>> = []
     for (let i = 0; i < svc.length; i += 2) btnRows.push(svc.slice(i, i + 2))
-    return { text: `${head}\n<blockquote>Выбери, за что оценка</blockquote>`, markup: rows(...btnRows) }
+    return { text: text.join('\n'), markup: rows(...btnRows) }
+  }
+  return { text: text.join('\n'), markup: rows([1, 2, 3, 4, 5].map((n) => ({ text: `${n}⭐`, callback_data: `rv:r:${req.id}:${n}` }))) }
+}
+
+// ---------- экран отзыва в чате с ботом ----------
+
+const LABEL = ['', 'Плохо', 'Так себе', 'Нормально', 'Хорошо', 'Отлично']
+
+function screenHead(req: ReviewRequest) {
+  const cs = req.categoryId ? reviewStats(req.ownerId, req.categoryId) : null
+  const cat = req.service || req.categoryId ? `\n${esc(catLabel(req))}${cs?.count ? ` · ${cs.rating.toFixed(1)} ⭐ (${cs.count})` : ''}` : ''
+  return `⭐ <b>Отзыв · ${esc(req.ownerName)}</b>${cat}\n<i>${statsLine(req.ownerId)}</i>`
+}
+
+/** Экран в чате с ботом: выбор категории → звёзды */
+export function reviewScreen(req: ReviewRequest): { text: string; markup: Markup } {
+  const choice = (req.categoryIds ?? []).map((id) => categoriesOf(req.ownerId).find((c) => c.id === id)).filter(Boolean) as ReviewCategory[]
+  if (!req.service && choice.length > 1) {
+    return {
+      text: `${screenHead(req)}\n\nЗа что оценка? 👇`,
+      markup: rows(...choice.map((c, i) => [{ text: `${c.emoji} ${c.name}`, callback_data: `rv:bs:${req.id}:${i}` }])),
+    }
   }
   return {
-    text: `${head}\n<blockquote>${esc(catLabel(req))}</blockquote>`,
-    markup: rows(
-      [1, 2, 3, 4, 5].map((n) => ({ text: `${n}⭐`, callback_data: `rv:r:${req.id}:${n}` })),
-      [{ text: '💬 С комментарием', url: `https://t.me/${state.botUsername}?start=review_${req.id}` }],
-    ),
+    text: `${screenHead(req)}\n\nКак всё прошло? Выбери оценку 👇`,
+    markup: rows(...[5, 4, 3, 2, 1].map((n) => [{ text: `${STARS[n]}  ${LABEL[n]}`, callback_data: `rv:br:${req.id}:${n}` }])),
   }
+}
+
+function commentScreen(req: ReviewRequest, review: Review, withSkip = true) {
+  return {
+    text: `${screenHead(req)}\n\nТвоя оценка: ${STARS[review.stars]} ${LABEL[review.stars]}${withSkip ? '\n\n💬 Добавишь пару слов? Просто напиши сообщением (до 300 символов)' : ''}`,
+    markup: withSkip ? rows([{ text: 'Пропустить', callback_data: `rv:bk:${req.id}` }]) : { inline_keyboard: [] },
+  }
+}
+
+function thanksScreen(req: ReviewRequest, review: Review) {
+  const st = reviewStats(req.ownerId)
+  const cat = req.categoryId ? reviewStats(req.ownerId, req.categoryId) : null
+  const text = [
+    `✅ <b>Спасибо! Отзыв сохранён</b>`,
+    `${STARS[review.stars]} · ${esc(catLabel(req))}`,
+    review.comment ? `<blockquote>${esc(review.comment)}</blockquote>` : '',
+    '',
+    `Теперь у ${esc(req.ownerName)}: <b>${st.rating.toFixed(1)} ⭐</b> · ${st.count} ${plural(st.count, 'отзыв', 'отзыва', 'отзывов')}`,
+    cat ? `${esc(catLabel(req))}: ${cat.rating.toFixed(1)} ⭐ · ${cat.count}` : '',
+  ].filter((l, i) => l !== '' || i === 3)
+  const btns: Array<Array<Record<string, unknown>>> = [[{ text: `⭐ Все отзывы · ${short(req.ownerName, 20)}`, url: reviewsLink(req.ownerId) }]]
+  if (req.categoryId) btns.push([{ text: short(`${catLabel(req)} · отзывы`, 30), url: reviewsLink(req.ownerId, req.categoryId) }])
+  return { text: text.join('\n'), markup: rows(...btns) }
+}
+
+async function editScreen(chatId: number, messageId: number, r: { text: string; markup: Markup }) {
+  return tgSafe('editMessageText', { chat_id: chatId, message_id: messageId, text: r.text, parse_mode: 'HTML', reply_markup: r.markup, link_preview_options: { is_disabled: true } })
 }
 
 export async function editReviewCard(req: ReviewRequest) {
@@ -247,16 +316,28 @@ function addReview(req: ReviewRequest, from: any, stars: number): Review | null 
 }
 
 /** Ждём комментарий от автора отзыва: только в чате с ботом, 15 минут, текст сохраняется как часть отзыва */
-const awaitingComment = new Map<number, { requestId: string; until: number }>()
+const awaitingComment = new Map<number, { requestId: string; until: number; chatId?: number; messageId?: number }>()
 
-async function notifyOwner(review: Review) {
+async function notifyOwner(review: Review, commentOnly = false) {
   const owner = db.owners[String(review.ownerId)]
   if (!owner) return
+  const catName = review.categoryId ? (categoriesOf(review.ownerId).find((c) => c.id === review.categoryId)?.name ?? review.service) : review.service
+  const st = reviewStats(review.ownerId)
+  const cs = review.categoryId ? reviewStats(review.ownerId, review.categoryId) : null
+  const text = commentOnly
+    ? `💬 <b>${esc(firstName(review.authorName))}</b> дописал(а) к отзыву ${STARS[review.stars]}\n<blockquote>${esc(review.comment ?? '')}</blockquote>`
+    : [
+        `${STARS[review.stars]} <b>Новый отзыв</b> · ${esc(catName)}`,
+        `от ${esc(firstName(review.authorName))}`,
+        review.comment ? `<blockquote>${esc(review.comment)}</blockquote>` : '',
+        `<i>Рейтинг ${st.rating.toFixed(1)} ⭐ · ${st.count} ${plural(st.count, 'отзыв', 'отзыва', 'отзывов')}${cs ? ` · ${esc(catName)} ${cs.rating.toFixed(1)} (${cs.count})` : ''}</i>`,
+      ].filter(Boolean).join('\n')
   await tgSafe('sendMessage', {
     chat_id: owner.userChatId ?? owner.id,
-    text: `${STARS[review.stars]} Новый отзыв · ${esc(review.categoryId ? (categoriesOf(review.ownerId).find((c) => c.id === review.categoryId)?.name ?? review.service) : review.service)}\n<i>${esc(review.authorName)}</i>${review.comment ? `\n<blockquote>${esc(review.comment)}</blockquote>` : ''}`,
+    text,
     parse_mode: 'HTML',
-    disable_notification: true,
+    disable_notification: commentOnly,
+    reply_markup: rows([{ text: '⭐ Мои отзывы', url: reviewsLink(review.ownerId) }]),
   })
 }
 
@@ -280,6 +361,7 @@ export async function onReviewCallback(cq: any, a: string, id: string, arg: stri
     await editReviewCard(req)
     return cat ? `${cat.emoji} ${cat.name}` : ''
   }
+  if (a === 'bs' || a === 'br' || a === 'bk') return onScreenCallback(cq, req, a, arg)
   if (a === 'r') {
     if (!req.service && (req.categoryIds ?? []).length > 1) return 'Сначала выбери, за что оценка'
     const review = addReview(req, cq.from, Number(arg))
@@ -291,28 +373,61 @@ export async function onReviewCallback(cq: any, a: string, id: string, arg: stri
   return ''
 }
 
-/** /start review_<id> — оценка с комментарием в чате с ботом */
-export async function onReviewStart(chatId: number, from: any, id: string) {
-  const req = db.reviewRequests[id]
-  if (!req) return tgSafe('sendMessage', { chat_id: chatId, text: 'Карточка отзыва не найдена' })
-  if (from.id === req.ownerId) return tgSafe('sendMessage', { chat_id: chatId, text: 'Это твоя карточка — отзыв оставит клиент' })
+/** Нажатия на экране отзыва в чате с ботом */
+async function onScreenCallback(cq: any, req: ReviewRequest, a: string, arg: string): Promise<string> {
+  const m = cq.message
+  if (!m) return ''
+  const chatId = m.chat.id as number
   const review = req.reviewId ? db.reviews[req.reviewId] : null
-  if (review && review.authorId !== from.id) return tgSafe('sendMessage', { chat_id: chatId, text: 'По этой карточке отзыв уже оставлен' })
-  if (review?.comment) return tgSafe('sendMessage', { chat_id: chatId, text: 'Спасибо, отзыв с комментарием уже сохранён' })
-  if (!review) {
-    const r = renderReview(req)
-    return tgSafe('sendMessage', {
-      chat_id: chatId,
-      text: `${r.text}\n\n<i>Поставь оценку — потом попрошу пару слов</i>`,
-      parse_mode: 'HTML',
-      reply_markup: { inline_keyboard: r.markup.inline_keyboard.filter((row) => !row.some((b) => 'url' in b)) },
-    })
+  if (a === 'bs') {
+    if (req.status === 'done') return 'Отзыв уже оставлен'
+    const cid = req.categoryIds?.[Number(arg)]
+    const cat = cid ? categoriesOf(req.ownerId).find((c) => c.id === cid) : undefined
+    if (cat) {
+      req.categoryId = cat.id
+      req.service = cat.name
+      save()
+    }
+    await editScreen(chatId, m.message_id, reviewScreen(req))
+    void editReviewCard(req)
+    return cat ? `${cat.emoji} ${cat.name}` : ''
   }
-  awaitingComment.set(from.id, { requestId: req.id, until: Date.now() + 15 * 60_000 })
-  return tgSafe('sendMessage', { chat_id: chatId, text: '💬 Напиши пару слов о работе одним сообщением (до 300 символов)' })
+  if (a === 'br') {
+    if (review) return review.authorId === cq.from.id ? 'Оценка уже стоит' : 'По этой карточке отзыв уже оставлен'
+    const r = addReview(req, cq.from, Number(arg))
+    if (!r) return 'Отзыв по этой карточке уже есть'
+    awaitingComment.set(cq.from.id, { requestId: req.id, until: Date.now() + 15 * 60_000, chatId, messageId: m.message_id })
+    await editScreen(chatId, m.message_id, commentScreen(req, r))
+    void editReviewCard(req)
+    void notifyOwner(r)
+    return `${STARS[r.stars]} ${LABEL[r.stars]}`
+  }
+  if (a === 'bk') {
+    if (!review || review.authorId !== cq.from.id) return ''
+    awaitingComment.delete(cq.from.id)
+    await editScreen(chatId, m.message_id, thanksScreen(req, review))
+    return 'Готово'
+  }
+  return ''
 }
 
-/** После оценки в чате с ботом — сразу просим комментарий */
+/** /start review_<id> — экран отзыва в чате с ботом */
+export async function onReviewStart(chatId: number, from: any, id: string) {
+  const req = db.reviewRequests[id]
+  if (!req) return tgSafe('sendMessage', { chat_id: chatId, text: 'Ссылка на отзыв устарела — попроси новую 🙏' })
+  if (from.id === req.ownerId) return tgSafe('sendMessage', { chat_id: chatId, text: 'Это твоя ссылка на отзыв — отправь её клиенту 🙂\nСебе оценку поставить нельзя' })
+  const review = req.reviewId ? db.reviews[req.reviewId] : null
+  if (review && review.authorId !== from.id) return tgSafe('sendMessage', { chat_id: chatId, text: 'По этой ссылке отзыв уже оставлен', reply_markup: rows([{ text: '⭐ Все отзывы', url: reviewsLink(req.ownerId) }]) })
+  touchUser(from.id, nameOf(from))
+  if (req.status === 'draft') req.status = 'open'
+  save()
+  const r = review ? (review.comment ? thanksScreen(req, review) : commentScreen(req, review)) : reviewScreen(req)
+  const sent = await tgSafe<any>('sendMessage', { chat_id: chatId, text: r.text, parse_mode: 'HTML', reply_markup: r.markup, link_preview_options: { is_disabled: true } })
+  if (review && !review.comment && sent) awaitingComment.set(from.id, { requestId: req.id, until: Date.now() + 15 * 60_000, chatId, messageId: sent.message_id })
+  return sent
+}
+
+/** После оценки бонус-кнопкой из старого экрана — тоже ждём комментарий */
 export function askCommentAfterRating(userId: number, requestId: string) {
   awaitingComment.set(userId, { requestId, until: Date.now() + 15 * 60_000 })
 }
@@ -328,9 +443,11 @@ export async function onReviewText(msg: any): Promise<boolean> {
   if (!req || !review || review.authorId !== msg.from.id || review.comment) return false
   review.comment = short(String(msg.text ?? '').trim(), 300)
   save()
-  await editReviewCard(req)
-  await notifyOwner(review)
-  await tgSafe('sendMessage', { chat_id: msg.chat.id, text: '✅ Спасибо! Комментарий добавлен к отзыву' })
+  if (w.chatId && w.messageId) await editScreen(w.chatId, w.messageId, commentScreen(req, review, false))
+  const t = thanksScreen(req, review)
+  await tgSafe('sendMessage', { chat_id: msg.chat.id, text: t.text, parse_mode: 'HTML', reply_markup: t.markup, link_preview_options: { is_disabled: true } })
+  void editReviewCard(req)
+  await notifyOwner(review, true)
   return true
 }
 
@@ -341,18 +458,28 @@ export async function onReviewsStart(chatId: number, param: string) {
   if (!owner) return tgSafe('sendMessage', { chat_id: chatId, text: 'Отзывов пока нет' })
   const cat = catId ? owner.categories?.find((c) => c.id === catId) : undefined
   const st = reviewStats(Number(uid), cat?.id)
-  const title = cat ? `${cat.emoji} <b>${esc(cat.name)}</b> · ${esc(owner.name)}` : `<b>${esc(owner.name)}</b>`
-  const top = st.list
-    .slice(0, 3)
-    .map((r) => `${STARS[r.stars]}${cat ? '' : ` ${esc(r.service)}`}${r.comment ? ` — «${esc(short(r.comment, 80))}»` : ''}`)
-  const text = st.count
-    ? [`${title}\n${st.rating.toFixed(1)} ⭐ · ${st.count} ${plural(st.count, 'отзыв', 'отзыва', 'отзывов')}`, `<blockquote>${top.join('\n')}</blockquote>`].join('\n')
-    : `${title}\nОтзывов пока нет`
+  const title = cat ? `${cat.emoji} <b>${esc(cat.name)}</b> · ${esc(owner.name)}` : `⭐ <b>Отзывы · ${esc(owner.name)}</b>`
+  const lines = [title]
+  if (!st.count) lines.push('Отзывов пока нет')
+  else {
+    lines.push(`<b>${st.rating.toFixed(1)} ⭐</b> · ${st.count} ${plural(st.count, 'отзыв', 'отзыва', 'отзывов')}`)
+    if (!cat) {
+      const cats = (owner.categories ?? []).map((c) => ({ c, s: reviewStats(Number(uid), c.id) })).filter((x) => x.s.count)
+      if (cats.length) lines.push('', ...cats.map(({ c, s }) => `${c.emoji} <a href="${reviewsLink(Number(uid), c.id)}">${esc(c.name)}</a> — ${s.rating.toFixed(1)} ⭐ · ${s.count}`))
+    }
+    const top = st.list.slice(0, 5).map((r) => {
+      const d = new Date(r.createdAt)
+      return `${STARS[r.stars]}${cat ? '' : ` · ${esc(r.service)}`} · <i>${d.getDate()} ${MON[d.getMonth()]}</i>${r.comment ? `\n«${esc(short(r.comment, 120))}»` : ''}`
+    })
+    lines.push('', `<blockquote>${top.join('\n\n')}</blockquote>`)
+    if (cat) lines.push(`<a href="${reviewsLink(Number(uid))}">Все отзывы ${esc(owner.name)}</a>`)
+  }
   const url = state.webappUrl ? `${state.webappUrl.replace(/\/$/, '')}/?reviews=${uid}${cat ? `&cat=${cat.id}` : ''}` : ''
   return tgSafe('sendMessage', {
     chat_id: chatId,
-    text,
+    text: lines.join('\n'),
     parse_mode: 'HTML',
-    reply_markup: rows(url ? [{ text: 'Все отзывы', web_app: { url } }] : []),
+    link_preview_options: { is_disabled: true },
+    reply_markup: rows(url ? [{ text: 'Открыть все отзывы', web_app: { url } }] : []),
   })
 }

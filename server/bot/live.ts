@@ -334,7 +334,7 @@ async function editLive(c: LiveCard) {
     }
   }
   if (c.business && !c.preview && !c.photo) {
-    const ok = await tgSafe('editMessageText', { business_connection_id: c.business.connectionId, chat_id: c.business.chatId, message_id: c.business.messageId, text: t.text, parse_mode: 'HTML', reply_markup: textMarkup(c), link_preview_options: { is_disabled: true } })
+    const ok = await tgSafe('editMessageText', { business_connection_id: c.business.connectionId, chat_id: c.business.chatId, message_id: c.business.messageId, text: dmText(c), parse_mode: 'HTML', reply_markup: textMarkup(c), link_preview_options: { is_disabled: true } })
     console.log(`[live] business text edit ${ok ? 'ok' : 'failed'} buttons=${textMarkup(c).inline_keyboard.flat().length}`)
   } else if (c.business) {
     const where = { connectionId: c.business.connectionId, chatId: c.business.chatId, messageId: c.business.messageId }
@@ -439,13 +439,20 @@ export async function sendLiveBusiness(c: LiveCard, connectionId: string, chatId
   } else {
     c.photo = false
     c.preview = false
-    sent = await sendText({ text: textOf(c).text, markup: textMarkup(c) })
+    sent = await sendText({ text: dmText(c), markup: textMarkup(c) })
   }
   if (sent) c.business = { connectionId, chatId, messageId: sent.message_id }
   c.updatedAt = Date.now()
   save()
   countTap(`live.${c.kind}.dm`)
   return sent
+}
+
+/** В личке кнопки у собеседника могут не показываться — главное ссылка в тексте */
+export function dmText(c: LiveCard) {
+  const link = `https://t.me/${state.botUsername}?start=lv_${c.id}`
+  const cta = c.status === 'done' ? '' : c.kind === 'meet' ? `\n\n👉 <a href="${link}"><b>Ответить: иду / опоздаю / не иду</b></a>` : `\n\n👉 <a href="${link}"><b>Отметить «Скинул»</b></a>`
+  return `${textOf(c).text}${cta}`
 }
 
 /** В чате с ботом: карточка + «Отправить в чат» */
@@ -539,9 +546,18 @@ export async function sendProfile(ownerId: number, to: { chatId: number; connect
   const v = profileView(ownerId)
   countTap('live.profile')
   const markup = to.connectionId ? profileMarkup(ownerId) : { inline_keyboard: [...profileMarkup(ownerId).inline_keyboard, [{ text: '📤 Отправить в чат', switch_inline_query: 'карта' }]] }
-  const sent = to.connectionId ? await sendPreviewCard(to, v as CardView, profileCaption(v), markup) : await sendPhotoCard(to, v as CardView, profileCaption(v), markup)
-  if (sent && to.connectionId) await ensureButtons('profile', { business_connection_id: to.connectionId, chat_id: to.chatId, message_id: sent.message_id }, sent, markup)
-  return sent
+  if (to.connectionId) {
+    // в личке — обычный текст со ссылкой на отзывы
+    return tgSafe<any>('sendMessage', {
+      business_connection_id: to.connectionId,
+      chat_id: to.chatId,
+      text: `${profileCaption(v)}\n\n👉 <a href="${reviewsLink(ownerId)}"><b>Мои отзывы</b></a>`,
+      parse_mode: 'HTML',
+      link_preview_options: { is_disabled: true },
+      reply_markup: markup,
+    })
+  }
+  return sendPhotoCard(to, v as CardView, profileCaption(v), markup)
 }
 
 /** Команды текстом (чат с ботом, лички): «собираемся …», «скинь 500 …», «чек 2400 на 4», «карта» */
