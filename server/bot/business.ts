@@ -22,9 +22,9 @@ import type { Deal, Order, Owner, Project } from '../db.ts'
 import { countTap, db, getOwner, newId, save } from '../db.ts'
 import { extractDeadline, formatWhen, parseOrder, parseProject, parseReminderCommand } from '../parse.ts'
 import { esc, tgSafe } from '../tg.ts'
-import { runTestK } from './testk.ts'
-import { newRequest, renderReview, sendReviewPhoto } from './reviews.ts'
-import { matchLiveCommand, newLive, sendLiveBusiness, sendProfile } from './live.ts'
+import { installFallback, recipientHasReshaps } from './fallback.ts'
+import { newRequest, renderReview, reviewScreen, sendReviewPhoto } from './reviews.ts'
+import { matchLiveCommand, newLive, onLiveStart, sendLiveBusiness, sendProfile } from './live.ts'
 import {
   HOUR,
   MIN,
@@ -45,6 +45,16 @@ import {
   short,
   state,
 } from './core.ts'
+
+
+installFallback()
+
+/** Бонус: если собеседник сам пользуется Reshaps — дублируем просьбу в его чат с ботом (там кнопки работают) */
+async function pushToBotChat(userId: number, title: string, r: { text: string; markup: unknown }) {
+  if (!recipientHasReshaps(userId)) return
+  const ok = await tgSafe('sendMessage', { chat_id: userId, text: `${title}\n\n${r.text}`, parse_mode: 'HTML', reply_markup: r.markup, link_preview_options: { is_disabled: true } })
+  console.log(`[push] review request to bot chat: ${ok ? 'ok' : 'failed'}`)
+}
 
 // ---------- Подключение ----------
 
@@ -140,7 +150,7 @@ export async function sendAsOwner(kind: string, params: Record<string, unknown>)
   const markup = businessSafe(params.reply_markup)
   const sent = await tgSafe<any>('sendMessage', { ...params, reply_markup: markup })
   if (!sent) return null
-  const want = countButtons(markup)
+  const want = recipientHasReshaps(params.chat_id) ? 0 : countButtons(markup)
   const got = countButtons(sent.reply_markup)
   console.log(`[business] ${kind} buttons sent=${want} returned=${got}`)
   if (want && !got) {
@@ -179,11 +189,6 @@ export async function onBusinessMessage(msg: any) {
       await sendOwner(owner, menu.text, menu.markup, true)
       return
     }
-    if (/^[./]тестк$/i.test(text)) {
-      await deleteCommand(owner, msg)
-      await runTestK(owner, msg.business_connection_id, msg.chat.id)
-      return
-    }
     const liveCmd = matchLiveCommand(text, true)
     if (liveCmd) {
       await deleteCommand(owner, msg)
@@ -201,9 +206,10 @@ export async function onBusinessMessage(msg: any) {
         await sendOwner(owner, 'Формат: <code>.скинь 500 за билеты до пт</code> или <code>.скинь 2400 на 4 пицца</code>')
         return
       }
-      await sendLiveBusiness(card, msg.business_connection_id, msg.chat.id, (r) =>
+      const sentLive = await sendLiveBusiness(card, msg.business_connection_id, msg.chat.id, (r) =>
         sendAsOwner('live', { business_connection_id: msg.business_connection_id, chat_id: msg.chat.id, text: r.text, parse_mode: 'HTML', reply_markup: r.markup }),
       )
+      if (sentLive && recipientHasReshaps(msg.chat.id)) await onLiveStart(msg.chat.id, card.id)
       return
     }
     const reviewCmd = text.match(/^[./](отзыв|оцени)(?:\s+(.+))?$/is)
@@ -217,6 +223,7 @@ export async function onBusinessMessage(msg: any) {
       else where = await sendBusinessCard(owner, msg, renderReview(req))
       if (where) req.business = where
       save()
+      await pushToBotChat(msg.chat.id, `📩 <b>${esc(owner.name)}</b> просит оценить сделку`, reviewScreen(req))
       return
     }
     const orderCmd = text.match(/^[./](заказ|дело|задача)\s+(.+)$/is)

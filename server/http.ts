@@ -2,7 +2,8 @@ import { myData, wipeMyData } from './privacy.ts'
 import { STATUS_MAX, clearStatus, rememberCustom, setStatus } from './bot/status.ts'
 import { tg } from './tg.ts'
 import { cardJpeg } from './cards/send.ts'
-import { newRequest, reviewStats, reviewsLink } from './bot/reviews.ts'
+import { thumbPng } from './cards/thumbs.ts'
+import { newRequest, rateInfo, reviewStats, reviewsLink, submitFromApp } from './bot/reviews.ts'
 import { shareResultFor } from './bot/handlers.ts'
 import { createReadStream, existsSync, statSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -32,7 +33,18 @@ function send(res: ServerResponse, code: number, body: unknown) {
   res.end(JSON.stringify(body))
 }
 
-async function readBody(req: IncomingMessage): Promise<Record<string, unknown>> {
+const bodies = new WeakMap<IncomingMessage, Promise<Record<string, unknown>>>()
+/** Тело читается один раз: повторный вызов отдаёт то же самое (раньше второй вызов получал пустой объект) */
+function readBody(req: IncomingMessage): Promise<Record<string, unknown>> {
+  let p = bodies.get(req)
+  if (!p) {
+    p = readBodyOnce(req)
+    bodies.set(req, p)
+  }
+  return p
+}
+
+async function readBodyOnce(req: IncomingMessage): Promise<Record<string, unknown>> {
   const chunks: Buffer[] = []
   let size = 0
   for await (const c of req) {
@@ -226,6 +238,20 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string) {
       })
     return send(res, 404, { error: 'not_found' })
   }
+  const rate = path.match(/^\/api\/rate\/(\w+)$/)
+  if (rate && req.method === 'GET') {
+    const info = rateInfo(rate[1], owner.id)
+    return info ? send(res, 200, info) : send(res, 404, { error: 'not_found' })
+  }
+  if (rate && req.method === 'POST') {
+    const b = await readBody(req)
+    const stars = Math.round(Number(b.stars))
+    if (!(stars >= 1 && stars <= 5)) return send(res, 400, { error: 'stars' })
+    const r = await submitFromApp(rate[1], { id: owner.id, first_name: owner.name }, stars, typeof b.comment === 'string' ? b.comment : undefined, typeof b.categoryId === 'string' ? b.categoryId : undefined)
+    if (!r.ok) return send(res, r.error === 'not_found' ? 404 : 409, { error: r.error })
+    countTap('app.rate')
+    return send(res, 200, rateInfo(rate[1], owner.id))
+  }
   const rv = path.match(/^\/api\/reviews\/(\d+)(?:\/(\w+))?$/)
   if (rv && req.method === 'GET') {
     const uid = Number(rv[1])
@@ -361,7 +387,22 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string) {
   }
   if (path === '/api/review-request') {
     const body = await readBody(req)
-    const rq = newRequest(owner, undefined, undefined, typeof body.categoryId === 'string' ? body.categoryId : undefined)
+    let categoryId = typeof body.categoryId === 'string' ? body.categoryId : undefined
+    // новая категория прямо из листа «Попросить отзыв»
+    const nc = body.newCategory as { name?: unknown; emoji?: unknown } | undefined
+    const ncName = nc ? String(nc.name ?? '').trim().replace(/\s+/g, ' ').slice(0, 40) : ''
+    if (ncName) {
+      const cats = (owner.categories ??= [])
+      const found = cats.find((c) => c.name.toLowerCase() === ncName.toLowerCase())
+      if (found) categoryId = found.id
+      else if (cats.length < 20) {
+        const cat = { id: newId().slice(0, 6), name: ncName, emoji: String(nc?.emoji ?? '⭐').slice(0, 16) || '⭐', createdAt: Date.now() }
+        cats.push(cat)
+        categoryId = cat.id
+      }
+    }
+    const rq = newRequest(owner, undefined, undefined, categoryId)
+    countTap('app.review_request')
     return send(res, 200, { ...snapshot(owner), created: rq.id })
   }
   m = path.match(/^\/api\/prepare\/(\w+)$/)
@@ -511,6 +552,18 @@ export function startHttp(port: number) {
   const server = createServer((req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost')
     if (url.pathname === '/health') return send(res, 200, { ok: true })
+    const thumb = url.pathname.match(/^\/thumb\/([a-z]{2,10})\.png$/)
+    if (thumb) {
+      void thumbPng(thumb[1]).then((png) => {
+        if (!png) {
+          res.writeHead(404)
+          return res.end()
+        }
+        res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'public, max-age=604800', 'content-length': png.length })
+        res.end(png)
+      })
+      return
+    }
     const card = url.pathname.match(/^\/card\/([a-f0-9]{20})\.jpg$/)
     if (card) {
       const buf = cardJpeg(card[1])

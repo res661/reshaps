@@ -21,6 +21,7 @@ import { Autoreply, Unanswered } from './premium.tsx'
 import { Policy, Privacy } from './privacy.tsx'
 import { StatusEditor, StatusRow } from './status.tsx'
 import { CategoryEditor, MyReviews, ReviewsPage } from './reviews.tsx'
+import { AskReview, RateScreen } from './rate.tsx'
 import styles from './reshaps.module.css'
 import { CardDetail, Cards, DealDetail, Deals, Notes, ProjectDetail, Projects, Reminders, View } from './screens.tsx'
 import { BrowserMain, Group, Stats } from './ui.tsx'
@@ -35,6 +36,8 @@ export type Route =
   | { name: 'view'; id: string }
   | { name: 'reviews'; id: string; cat?: string }
   | { name: 'catedit'; id?: string }
+  | { name: 'askreview' }
+  | { name: 'rate'; id: string }
 
 export type Act = (path: string, body: unknown, ok?: string) => Promise<AppState | null>
 export type Nav = { push: (r: Route) => void; back: () => void; replace: (r: Route) => void }
@@ -44,6 +47,9 @@ function initialStack(): Route[] {
   const start = getTelegram()?.initDataUnsafe?.start_param ?? ''
   const card = params.get('card') ?? (start.startsWith('c_') ? start.slice(2) : '')
   if (card) return [{ name: 'home' }, { name: 'view', id: card }]
+  const rate = params.get('rate') ?? (start.startsWith('rate_') ? start.slice(5) : '')
+  if (/^\w{4,16}$/.test(rate)) return [{ name: 'home' }, { name: 'rate', id: rate }]
+  if (params.get('screen') === 'askreview' || start === 'ask') return [{ name: 'home' }, { name: 'askreview' }]
   const rvStart = start.startsWith('rv_') ? start.slice(3).split('_') : []
   const reviews = params.get('reviews') ?? rvStart[0] ?? ''
   const rvCat = params.get('cat') ?? rvStart[1]
@@ -206,6 +212,12 @@ export function Reshaps() {
       break
     case 'catedit':
       screen = <CategoryEditor {...props} id={route.id} />
+      break
+    case 'askreview':
+      screen = <AskReview {...props} />
+      break
+    case 'rate':
+      screen = <RateScreen data={data} nav={nav} id={route.id} />
       break
     case 'unanswered':
       screen = (

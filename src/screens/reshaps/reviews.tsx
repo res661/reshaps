@@ -72,12 +72,15 @@ function copy(link: string, showToast: (t: string, k?: 'success' | 'error') => v
 export function MyReviews({ data, nav }: { data: AppState; act: Act; nav: Nav }) {
   const { showToast } = useToast()
   const cats = data.categories
-  useMainButton({ text: cats.length ? 'Попросить отзыв' : 'Новая категория', visible: true, onClick: () => (cats.length ? void askReview(data, cats.length === 1 ? cats[0].id : undefined) : nav.push({ name: 'catedit' })) })
+  useMainButton({ text: '⭐ Попросить отзыв', visible: true, onClick: () => nav.push({ name: 'askreview' }) })
   return (
     <div className={styles.page}>
       <LargeHeader title="Мои отзывы" onAdd={() => nav.push({ name: 'catedit' })} />
       <button type="button" className={styles.heroBtn} onClick={() => nav.push({ name: 'reviews', id: String(data.me.id) })}>
         <Hero rating={data.reviewSummary.rating} count={data.reviewSummary.count} />
+      </button>
+      <button type="button" className={styles.askBig} onClick={() => nav.push({ name: 'askreview' })}>
+        <Star size={20} strokeWidth={0} fill="currentColor" /> Попросить отзыв
       </button>
 
       <Group title="Категории" footer="У каждой категории свой рейтинг, свои отзывы и своя ссылка. Отзыв оставляют только по карточке — один на карточку.">
@@ -90,7 +93,6 @@ export function MyReviews({ data, nav }: { data: AppState; act: Act; nav: Nav })
       </Group>
 
       <Group>
-        <Cell icon={<Share2 />} iconColor="orange" title="Попросить отзыв" chevron onClick={() => void askReview(data, cats.length === 1 ? cats[0].id : undefined)} />
         <Cell icon={<Link2 />} iconColor="blue" title="Ссылка на все отзывы" onClick={() => copy(data.reviewsLink, showToast)} />
       </Group>
 

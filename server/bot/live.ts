@@ -266,31 +266,25 @@ function titles(c: LiveCard) {
 
 /** Кнопки текстовой карточки: действия + «Картинка» (открывает живую картинку в чате с ботом) */
 function textMarkup(c: LiveCard): Markup {
+  if (c.status === 'done') return markupOf(c)
   return { inline_keyboard: [...markupOf(c).inline_keyboard, [{ text: '🖼 Картинка', url: `https://t.me/${state.botUsername}?start=lv_${c.id}` }]] }
 }
 
 /**
- * Инлайн-результаты. Первый — обычная текстовая карточка с кнопками (тот же вид, что у заказов и договорённостей:
- * у получателя кнопки видны). Второй — тест «с картинкой-превью», чтобы сравнить у получателя.
+ * Инлайн-результат: обычная текстовая карточка с кнопками и запасной ссылкой «Нет кнопок?».
  */
+/** Инлайн: собеседник может не видеть кнопки (у него тоже Reshaps) — маленькая ссылка-запаска */
+function inlineText(c: LiveCard, text: string) {
+  return c.status === 'done' ? text : `${text}\n<i><a href="https://t.me/${state.botUsername}?start=lv_${c.id}">Нет кнопок? Открой карточку</a></i>`
+}
+
 export async function liveInlineResults(c: LiveCard, share = ''): Promise<any[]> {
   const { t, d } = titles(c)
   const r = textOf(c)
   c.photo = false
   const out: any[] = [
-    { type: 'article', id: `${share}${c.id}`, title: t, description: d, input_message_content: { message_text: r.text, parse_mode: 'HTML', link_preview_options: { is_disabled: true } }, reply_markup: textMarkup(c) },
+    { type: 'article', id: `${share}${c.id}`, title: t, description: d, input_message_content: { message_text: inlineText(c, r.text), parse_mode: 'HTML', link_preview_options: { is_disabled: true } }, reply_markup: textMarkup(c) },
   ]
-  const img = state.webappUrl ? await prepare(viewOf(c)) : null
-  if (img)
-    out.push({
-      type: 'article',
-      id: `p_${share}${c.id}`,
-      title: `${t} · 🖼 с картинкой`,
-      description: 'Тест: текст с большой картинкой сверху',
-      thumbnail_url: cardUrl(img.hash),
-      input_message_content: { message_text: captionOf(c), parse_mode: 'HTML', link_preview_options: previewOptions(img.hash) },
-      reply_markup: markupOf(c),
-    })
   return out
 }
 
@@ -329,7 +323,7 @@ async function editLive(c: LiveCard) {
       if (!(await editPhotoCard({ inlineMessageId: id }, view, captionOf(c), markup)))
         await tgSafe('editMessageCaption', { inline_message_id: id, caption: captionOf(c), parse_mode: 'HTML', reply_markup: markup })
     } else {
-      const ok = await tgSafe('editMessageText', { inline_message_id: id, text: t.text, parse_mode: 'HTML', reply_markup: textMarkup(c), link_preview_options: { is_disabled: true } })
+      const ok = await tgSafe('editMessageText', { inline_message_id: id, text: inlineText(c, t.text), parse_mode: 'HTML', reply_markup: textMarkup(c), link_preview_options: { is_disabled: true } })
       console.log(`[live] inline text edit ${ok ? 'ok' : 'failed'} buttons=${textMarkup(c).inline_keyboard.flat().length}`)
     }
   }
@@ -538,6 +532,19 @@ export async function profileInlineResult(owner: Owner): Promise<any | null> {
     description: v.count ? `${v.rating.toFixed(1)} ⭐ · ${v.count} отзывов · категории и значки` : 'Имя, категории и значки',
     thumbnail_url: cardUrl(img.hash),
     input_message_content: { message_text: profileCaption(v), parse_mode: 'HTML', link_preview_options: previewOptions(img.hash) },
+    reply_markup: profileMarkup(owner.id),
+  }
+}
+
+/** Инлайн «Моя карта» текстом: лёгкая, без картинки — работает у всех */
+export function profileTextResult(owner: Owner) {
+  const v = profileView(owner.id)
+  return {
+    type: 'article',
+    id: `pt_${owner.id}_${Date.now().toString(36)}`,
+    title: '👤 Моя карта',
+    description: v.count ? `${v.rating.toFixed(1)} ★ · ${v.count} ${plural(v.count, 'отзыв', 'отзыва', 'отзывов')} — ссылка на все отзывы` : 'Имя и ссылка на твои отзывы',
+    input_message_content: { message_text: `${profileCaption(v)}\n\n👉 <a href="${reviewsLink(owner.id)}"><b>Мои отзывы</b></a>`, parse_mode: 'HTML', link_preview_options: { is_disabled: true } },
     reply_markup: profileMarkup(owner.id),
   }
 }

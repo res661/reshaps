@@ -82,6 +82,65 @@ export function plural(n: number, one: string, few: string, many: string) {
   return many
 }
 
+/** Черновик для инлайна/приложения: переиспользуем неотправленный, чтобы не плодить записи на каждую букву */
+export function draftRequest(owner: { id: number; name: string }, categoryId?: string): ReviewRequest {
+  const d = Object.values(db.reviewRequests).find((r) => r.ownerId === owner.id && r.status === 'draft' && !r.inlineMessageId && !r.business && (r.categoryId ?? '') === (categoryId ?? '') && !r.orderId && Date.now() - r.createdAt < 3600_000)
+  return d ?? newRequest(owner, undefined, undefined, categoryId)
+}
+
+/** Для приложения: что показать клиенту на экране оценки */
+export function rateInfo(id: string, userId: number) {
+  const req = db.reviewRequests[id]
+  if (!req) return null
+  const review = req.reviewId ? db.reviews[req.reviewId] : null
+  const cats = categoriesOf(req.ownerId)
+  const choices = (req.categoryIds ?? []).map((cid) => cats.find((c) => c.id === cid)).filter(Boolean) as ReviewCategory[]
+  const cat = req.categoryId ? cats.find((c) => c.id === req.categoryId) : undefined
+  const st = reviewStats(req.ownerId)
+  const cs = cat ? reviewStats(req.ownerId, cat.id) : null
+  return {
+    id: req.id,
+    own: req.ownerId === userId,
+    owner: { id: req.ownerId, name: req.ownerName },
+    category: cat ? { id: cat.id, name: cat.name, emoji: cat.emoji, rating: cs!.rating, count: cs!.count } : req.service ? { id: '', name: req.service, emoji: '⭐', rating: 0, count: 0 } : null,
+    choices: !req.service ? choices.map((c) => ({ id: c.id, name: c.name, emoji: c.emoji })) : [],
+    rating: st.rating,
+    count: st.count,
+    done: Boolean(review),
+    mine: review ? review.authorId === userId : false,
+    review: review && review.authorId === userId ? { stars: review.stars, comment: review.comment ?? null } : null,
+    quick: { good: QUICK_GOOD, bad: QUICK_BAD },
+    link: reviewsLink(req.ownerId),
+  }
+}
+
+/** Оценка из приложения: звёзды + (необязательно) комментарий одним запросом */
+export async function submitFromApp(id: string, from: { id: number; first_name?: string; last_name?: string }, stars: number, comment?: string, categoryId?: string): Promise<{ ok: boolean; error?: string }> {
+  const req = db.reviewRequests[id]
+  if (!req) return { ok: false, error: 'not_found' }
+  if (from.id === req.ownerId) return { ok: false, error: 'own' }
+  if (!req.service && categoryId) {
+    const cat = categoriesOf(req.ownerId).find((c) => c.id === categoryId && (req.categoryIds ?? []).includes(c.id))
+    if (cat) {
+      req.categoryId = cat.id
+      req.service = cat.name
+    }
+  }
+  if (!req.service && (req.categoryIds ?? []).length > 1) return { ok: false, error: 'category' }
+  if (req.status === 'draft') req.status = 'open'
+  const review = addReview(req, from, stars)
+  if (!review) return { ok: false, error: 'done' }
+  const c = comment?.trim()
+  if (c) {
+    review.comment = short(c, 300)
+    save()
+  }
+  awaitingComment.delete(from.id)
+  await editReviewCard(req)
+  await notifyOwner(review)
+  return { ok: true }
+}
+
 export function newRequest(owner: { id: number; name: string }, text?: string, orderId?: string, categoryId?: string): ReviewRequest {
   const cats = categoriesOf(owner.id)
   const cat = (categoryId ? cats.find((c) => c.id === categoryId) : undefined) ?? findCategory(owner.id, text) ?? (!text?.trim() && cats.length === 1 ? cats[0] : undefined)
@@ -179,14 +238,27 @@ export function reviewScreen(req: ReviewRequest): { text: string; markup: Markup
   }
   return {
     text: `${screenHead(req)}\n\nКак всё прошло? Выбери оценку 👇`,
-    markup: rows(...[5, 4, 3, 2, 1].map((n) => [{ text: `${STARS[n]}  ${LABEL[n]}`, callback_data: `rv:br:${req.id}:${n}` }])),
+    markup: rows(
+      ...[5, 4, 3, 2, 1].map((n) => [{ text: `${STARS[n]}  ${LABEL[n]}`, callback_data: `rv:br:${req.id}:${n}` }]),
+      ...(state.webappUrl ? [[{ text: '📱 Оценить в приложении', web_app: { url: `${state.webappUrl.replace(/\/$/, '')}/?rate=${req.id}` } }]] : []),
+    ),
   }
 }
 
+/** Быстрые фразы: один тап — и отзыв готов */
+export const QUICK_GOOD = ['Быстро', 'Качественно', 'Вежливо', 'Рекомендую', 'Всё чётко', 'Буду ещё']
+export const QUICK_BAD = ['Долго', 'Не то, что ждал', 'Плохая связь', 'Дорого']
+export function quickPhrases(stars: number) {
+  return stars >= 4 ? QUICK_GOOD : stars === 3 ? ['Нормально', 'Могло быть быстрее', 'В целом ок', 'Дорого'] : QUICK_BAD
+}
+
 function commentScreen(req: ReviewRequest, review: Review, withSkip = true) {
+  const q = quickPhrases(review.stars)
+  const chips: Array<Array<Record<string, unknown>>> = []
+  for (let i = 0; i < q.length; i += 2) chips.push(q.slice(i, i + 2).map((t, j) => ({ text: t, callback_data: `rv:bq:${req.id}:${i + j}` })))
   return {
-    text: `${screenHead(req)}\n\nТвоя оценка: ${STARS[review.stars]} ${LABEL[review.stars]}${withSkip ? '\n\n💬 Добавишь пару слов? Просто напиши сообщением (до 300 символов)' : ''}`,
-    markup: withSkip ? rows([{ text: 'Пропустить', callback_data: `rv:bk:${req.id}` }]) : { inline_keyboard: [] },
+    text: `${screenHead(req)}\n\nТвоя оценка: ${STARS[review.stars]} ${LABEL[review.stars]}${withSkip ? '\n\n💬 Пару слов? Нажми фразу или напиши своё сообщением' : ''}`,
+    markup: withSkip ? rows(...chips, [{ text: 'Пропустить', callback_data: `rv:bk:${req.id}` }]) : { inline_keyboard: [] },
   }
 }
 
@@ -249,7 +321,8 @@ export async function editReviewCard(req: ReviewRequest) {
 
 /** Инлайн-результат «Попросить отзыв»: картинкой, если сервер виден снаружи, иначе текстом */
 export async function reviewArticle(owner: Owner, query?: string) {
-  const req = newRequest(owner, query)
+  const found = findCategory(owner.id, query)
+  const req = found ? draftRequest(owner, found.id) : newRequest(owner, query)
   const { text, markup } = renderReview(req)
   const img = state.webappUrl && process.env.CARD_STYLE === 'preview' ? await prepare(reviewView(req)) : null
   if (img) {
@@ -268,8 +341,8 @@ export async function reviewArticle(owner: Owner, query?: string) {
   return {
     type: 'article',
     id: req.id,
-    title: '⭐ Попросить отзыв',
-    description: req.service ? catLabel(req) : `Клиент выберет: ${(req.categoryIds ?? []).map((id) => categoriesOf(owner.id).find((c) => c.id === id)?.name).filter(Boolean).join(', ')}`,
+    title: found ? `⭐ Отзыв · ${found.emoji} ${found.name}` : req.service ? `⭐ Отзыв · ${req.service}` : '⭐ Попросить отзыв',
+    description: req.service ? `${statsLine(owner.id, req.categoryId)} · клиент оценит за 10 секунд` : `Клиент выберет: ${(req.categoryIds ?? []).map((id) => categoriesOf(owner.id).find((c) => c.id === id)?.name).filter(Boolean).join(', ')}`,
     input_message_content: { message_text: text, parse_mode: 'HTML', link_preview_options: { is_disabled: true } },
     reply_markup: markup,
   }
@@ -361,7 +434,7 @@ export async function onReviewCallback(cq: any, a: string, id: string, arg: stri
     await editReviewCard(req)
     return cat ? `${cat.emoji} ${cat.name}` : ''
   }
-  if (a === 'bs' || a === 'br' || a === 'bk') return onScreenCallback(cq, req, a, arg)
+  if (a === 'bs' || a === 'br' || a === 'bk' || a === 'bq') return onScreenCallback(cq, req, a, arg)
   if (a === 'r') {
     if (!req.service && (req.categoryIds ?? []).length > 1) return 'Сначала выбери, за что оценка'
     const review = addReview(req, cq.from, Number(arg))
@@ -401,6 +474,18 @@ async function onScreenCallback(cq: any, req: ReviewRequest, a: string, arg: str
     void editReviewCard(req)
     void notifyOwner(r)
     return `${STARS[r.stars]} ${LABEL[r.stars]}`
+  }
+  if (a === 'bq') {
+    if (!review || review.authorId !== cq.from.id || review.comment) return review?.comment ? 'Комментарий уже есть' : ''
+    const phrase = quickPhrases(review.stars)[Number(arg)]
+    if (!phrase) return ''
+    awaitingComment.delete(cq.from.id)
+    review.comment = phrase
+    save()
+    await editScreen(chatId, m.message_id, thanksScreen(req, review))
+    void editReviewCard(req)
+    void notifyOwner(review, true)
+    return 'Спасибо!'
   }
   if (a === 'bk') {
     if (!review || review.authorId !== cq.from.id) return ''

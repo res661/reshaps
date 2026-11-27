@@ -13,7 +13,15 @@ function token(): string {
   return t
 }
 
+type OutgoingHook = (method: string, params: Record<string, any>) => Record<string, any>
+let outgoingHook: OutgoingHook | null = null
+/** Последняя правка исходящего вызова (например, ссылки вместо кнопок) */
+export function setOutgoingHook(h: OutgoingHook | null) {
+  outgoingHook = h
+}
+
 export async function tg<T = unknown>(method: string, params: Record<string, unknown> = {}, timeoutMs = 20000): Promise<T> {
+  if (outgoingHook) params = outgoingHook(method, params)
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), timeoutMs)
   try {

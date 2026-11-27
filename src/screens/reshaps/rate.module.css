@@ -1,0 +1,288 @@
+/* Быстрый отзыв: просьба (продавец) и оценка (клиент) — iOS Settings dark */
+.page {
+  composes: page from './reshaps.module.css';
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 112px;
+  padding: 14px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--card);
+  color: var(--text);
+  text-align: left;
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+
+.tile:active {
+  transform: scale(0.97);
+  opacity: 0.85;
+}
+
+.busy {
+  opacity: 0.55;
+}
+
+.tileEmoji {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 6px;
+  border-radius: 12px;
+  background: rgba(120, 120, 128, 0.2);
+  font-size: 26px;
+}
+
+.tileName {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+}
+
+.tileMeta {
+  font-size: 13px;
+  color: var(--hint);
+}
+
+.tileAdd {
+  background: transparent;
+  outline: 1.5px dashed rgba(120, 120, 128, 0.45);
+  outline-offset: -1.5px;
+}
+
+.tileAdd .tileEmoji {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.tileOn {
+  outline-color: var(--accent);
+}
+
+.newBox {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 22px;
+  background: var(--card);
+}
+
+.input,
+.textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: rgba(120, 120, 128, 0.16);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+  resize: none;
+}
+
+.emojiRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.emojiBtn {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  font-size: 22px;
+}
+
+.emojiOn {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.footer {
+  margin: 2px 6px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--hint);
+}
+
+.footer b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.link {
+  align-self: center;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 15px;
+  padding: 8px;
+}
+
+.rateHead {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 22px 16px 18px;
+  border-radius: 26px;
+  background: var(--card);
+}
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: linear-gradient(160deg, #5e9cff, #3a5bd9);
+  color: #fff;
+  font-size: 28px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.ownerName {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+}
+
+.catChip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(120, 120, 128, 0.2);
+  font-size: 14px;
+}
+
+.avg {
+  font-size: 14px;
+  color: var(--hint);
+}
+
+.avg b {
+  color: var(--text);
+}
+
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 22px;
+  background: var(--card);
+}
+
+.blockTitle {
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.starsRow {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
+.starBtn {
+  border: 0;
+  background: none;
+  padding: 2px;
+  color: rgba(120, 120, 128, 0.42);
+  transition: transform 0.12s ease, color 0.12s ease;
+}
+
+.starBtn:active {
+  transform: scale(0.88);
+}
+
+.starOn {
+  color: #ffd60a;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.chip {
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 14px;
+  background: rgba(120, 120, 128, 0.2);
+  color: var(--text);
+  font-size: 15px;
+}
+
+.chipOn {
+  background: var(--accent);
+  color: #fff;
+}
+
+.done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 28px 16px 24px;
+  border-radius: 26px;
+  background: var(--card);
+  text-align: center;
+}
+
+.doneIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: #30d158;
+  color: #fff;
+}
+
+.doneTitle {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.doneStars {
+  font-size: 26px;
+  color: #ffd60a;
+  letter-spacing: 2px;
+}
+
+.doneComment {
+  font-size: 15px;
+  color: var(--text);
+}
+
+.bigBtn {
+  border: 0;
+  border-radius: 14px;
+  padding: 15px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 600;
+}

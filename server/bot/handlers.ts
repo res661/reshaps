@@ -4,10 +4,10 @@ import { countTap, db, getOwner, newId, save, stepsOf, touchUser } from '../db.t
 import { extractDeadline, formatWhen, parseInlineReminder, parseNatural, parseOrder, parseProject, parseReminderCommand, parseWhen } from '../parse.ts'
 import { esc, tg, tgSafe } from '../tg.ts'
 import { onBusinessMessage, onConnection } from './business.ts'
-import { onTestKStart, onTestKTap, testKInline, testKMark } from './testk.ts'
-import { renderReview, askCommentAfterRating, onReviewCallback, onReviewChosen, onReviewStart, onReviewText, onReviewsStart, requestForOrder, reviewArticle } from './reviews.ts'
+import { decodeCb } from './fallback.ts'
+import { renderReview, askCommentAfterRating, categoriesOf, draftRequest, onReviewCallback, onReviewChosen, onReviewStart, onReviewText, onReviewsStart, plural, requestForOrder, reviewArticle, reviewStats } from './reviews.ts'
 import { onWidgetQuery, refreshWidget, sendDayWidget, widgetAction } from './widget.ts'
-import { liveInlineResults, matchLiveCommand, newLive, onLiveCallback, onLiveChosen, onLiveStart, profileInlineResult, sendLivePrivate, sendProfile } from './live.ts'
+import { liveInlineResults, matchLiveCommand, newLive, onLiveCallback, onLiveChosen, onLiveStart, profileTextResult, sendLivePrivate, sendProfile } from './live.ts'
 import {
   HOUR,
   MIN,
@@ -259,8 +259,9 @@ async function onMessage(msg: any) {
       await onReviewsStart(chat.id, param.slice(8))
       return
     }
-    if (param.startsWith('tk_')) {
-      await tg('sendMessage', { chat_id: chat.id, text: onTestKStart(msg.from.id, param.slice(3)) })
+    if (param.startsWith('cb_')) {
+      countTap('bot.deeplink_action')
+      await onDeepAction(chat.id, msg.from, param.slice(3))
       return
     }
     if (param.startsWith('lv_')) {
@@ -542,6 +543,109 @@ function liveCardResults(userId: number): any[] {
   )
 }
 
+// ---------- инлайн-меню: коротко, с иконками, отзыв первым ----------
+
+function thumbOf(key: string) {
+  return state.webappUrl ? { thumbnail_url: `${state.webappUrl.replace(/\/$/, '')}/thumb/${key}.png`, thumbnail_width: 160, thumbnail_height: 160 } : {}
+}
+
+function thumbKey(title: string) {
+  if (/^⭐/.test(title)) return 'review'
+  if (/Собираемся/.test(title)) return 'meet'
+  if (/Скин/.test(title)) return 'chip'
+  if (/^👤/.test(title)) return 'profile'
+  if (/^⏰|^🔔/.test(title)) return 'remind'
+  if (/^📦/.test(title)) return 'order'
+  if (/^✅/.test(title)) return 'task'
+  if (/^🤝/.test(title)) return 'deal'
+  if (/^🗂/.test(title)) return 'project'
+  if (/^📤/.test(title)) return 'share'
+  return 'app'
+}
+
+/** Без эмодзи в заголовке (иконка уже есть) и с иконкой-картинкой */
+function decorate(results: any[]) {
+  return results.map((r) => {
+    if (r.type !== 'article') return r
+    const key = thumbKey(String(r.title ?? ''))
+    return { ...thumbOf(key), ...r, title: String(r.title ?? '').replace(/^(⭐|👤|⏰|🔔|📦|✅|🤝|🗂|📤|🙋)\s*/u, '') }
+  })
+}
+
+const MENU: Array<{ key: string; words: string[] }> = [
+  { key: 'review', words: ['отзыв', 'оценка', 'оцени', 'рейтинг', 'review'] },
+  { key: 'meet', words: ['собираемся', 'встреча', 'сбор', 'идём'] },
+  { key: 'profile', words: ['карта', 'профиль', 'моя карта'] },
+  { key: 'remind', words: ['напомни', 'напоминание'] },
+]
+const HINTS: Array<{ words: string[]; hint: string }> = [
+  { words: ['скинь', 'скинулись', 'скинемся', 'чек', 'сплит'], hint: '✍️ Допиши: скинь 2400 на 4 пицца' },
+  { words: ['заказ'], hint: '✍️ Допиши: заказ Логотип до пт 3000' },
+  { words: ['дело', 'задача'], hint: '✍️ Допиши: дело Забрать посылку до сб' },
+  { words: ['договор', 'договорились'], hint: '✍️ Допиши: договор 500 грн до пт' },
+  { words: ['проект'], hint: '✍️ Допиши: проект Ремонт: обои; плитка' },
+]
+const hits = (raw: string, words: string[]) => {
+  const q = raw.toLowerCase()
+  return !q || words.some((w) => w.startsWith(q))
+}
+
+function reviewMenu(owner: Owner): any[] {
+  const cats = categoriesOf(owner.id)
+  const out: any[] = []
+  const st = reviewStats(owner.id)
+  const now = st.count ? `сейчас ${st.rating.toFixed(1)} ★` : 'первый отзыв'
+  for (const c of cats.slice(0, 4)) {
+    const req = draftRequest(owner, c.id)
+    const r = renderReview(req)
+    const cs = reviewStats(owner.id, c.id)
+    out.push({
+      type: 'article',
+      id: req.id,
+      title: `⭐ Отзыв · ${c.emoji} ${c.name}`,
+      description: `${cs.count ? `${cs.rating.toFixed(1)} ★ · ${cs.count} ${plural(cs.count, 'отзыв', 'отзыва', 'отзывов')}` : 'Пока без отзывов'} · клиент оценит за 10 секунд`,
+      input_message_content: { message_text: r.text, parse_mode: 'HTML', link_preview_options: { is_disabled: true } },
+      reply_markup: r.markup,
+    })
+  }
+  if (cats.length !== 1) {
+    const req = draftRequest(owner)
+    const r = renderReview(req)
+    out.push({
+      type: 'article',
+      id: req.id,
+      title: cats.length ? '⭐ Отзыв · клиент выберет' : '⭐ Попросить отзыв',
+      description: cats.length ? `Сам выберет из ${cats.length} категорий · ${now}` : `Звёзды и пара слов за 10 секунд · ${now}`,
+      input_message_content: { message_text: r.text, parse_mode: 'HTML', link_preview_options: { is_disabled: true } },
+      reply_markup: r.markup,
+    })
+  }
+  return out
+}
+
+async function blankMeet(owner: Owner): Promise<any[]> {
+  const reuse = Object.values(db.live).find((c) => c.ownerId === owner.id && c.kind === 'meet' && c.status === 'draft' && !c.title && !c.when && !c.place && !c.inline.length)
+  const card = reuse ?? newLive('meet', owner, '')
+  if (!card) return []
+  const [r] = await liveInlineResults(card)
+  return [{ ...r, title: '🙋 Собираемся?', description: 'Кто идёт, кто опоздает — отметят сами. Можно дописать: кино пт 19:00' }]
+}
+
+async function menuResults(q: any, raw: string): Promise<any[]> {
+  const owner = getOwner(q.from.id, nameOf(q.from), q.from.username)
+  const has = (k: string) => hits(raw, MENU.find((m) => m.key === k)!.words)
+  const out: any[] = []
+  if (has('review')) out.push(...reviewMenu(owner))
+  if (has('meet')) out.push(...(await blankMeet(owner)))
+  if (has('profile')) out.push(profileTextResult(owner))
+  if (has('remind')) {
+    const r = reminderResult(q, Date.now() + 2 * HOUR, 'Вернуться к этому чату', '⏰ Напомнить через 2 часа')
+    out.push({ ...r, description: isStarted(q.from.id) ? 'Тихо, придёт только тебе' : r.description })
+  }
+  if (!raw) out.push(...liveCardResults(q.from.id))
+  return out
+}
+
 async function onInline(q: any) {
   touchUser(q.from.id, nameOf(q.from))
   const raw: string = (q.query ?? '').trim()
@@ -552,23 +656,24 @@ async function onInline(q: any) {
   const remindMatch = raw.match(/^(напомни(?:ть)?|remind)(?:\s+(.*))?$/is)
   const reviewMatch = raw.match(/^(отзыв|оцени)\s*(.*)$/is)
   const liveMatch = matchLiveCommand(raw)
-  if (/^тестк$/i.test(raw)) {
-    testKMark(q.from.id)
-    await tgSafe('answerInlineQuery', { inline_query_id: q.id, results: testKInline(), cache_time: 0, is_personal: true })
-    return
-  }
-  if (liveMatch?.kind === 'profile') {
-    const r = await profileInlineResult(getOwner(q.from.id, nameOf(q.from), q.from.username))
-    results = r ? [r] : []
+  const exact = Boolean(liveMatch || orderMatch || projectMatch || shareMatch || remindMatch || reviewMatch)
+  const menuHit = !raw || (!exact && MENU.some((m) => hits(raw, m.words)))
+  const hint = !exact && raw ? HINTS.find((h) => hits(raw, h.words)) : undefined
+  if (menuHit) results = await menuResults(q, raw)
+  else if (hint) results = []
+  else if (liveMatch?.kind === 'profile') {
+    results = [profileTextResult(getOwner(q.from.id, nameOf(q.from), q.from.username))]
   } else if (liveMatch) {
     const card = newLive(liveMatch.kind, getOwner(q.from.id, nameOf(q.from), q.from.username), liveMatch.body)
     results = card ? await liveInlineResults(card) : []
   } else if (shareMatch && db.live[shareMatch[1]]) {
     const c = db.live[shareMatch[1]]
     results = c.ownerId === q.from.id ? await liveInlineResults(c, 's_') : []
-  } else if (!raw) results = [...liveCardResults(q.from.id), reminderResult(q, Date.now() + 2 * HOUR, 'Вернуться к этому чату', '⏰ Напомнить мне через 2 часа')]
-  else if (shareMatch) results = shareResults(q.from.id, shareMatch[1])
-  else if (reviewMatch) results = [await reviewArticle(getOwner(q.from.id, nameOf(q.from), q.from.username), reviewMatch[2])]
+  } else if (shareMatch) results = shareResults(q.from.id, shareMatch[1])
+  else if (reviewMatch) {
+    const owner = getOwner(q.from.id, nameOf(q.from), q.from.username)
+    results = reviewMatch[2].trim() ? [await reviewArticle(owner, reviewMatch[2])] : reviewMenu(owner)
+  }
   else if (projectMatch) {
     const parsed = parseProject(projectMatch[1])
     if (parsed.title && parsed.items.length) {
@@ -660,9 +765,12 @@ async function onInline(q: any) {
       ]
     }
   }
-  let button = inlineButton(q.from.id, raw)
+  results = decorate(results)
+  let button: any = hint ? { text: hint.hint, start_parameter: 'inline' } : inlineButton(q.from.id, raw)
+  if (!raw && isStarted(q.from.id) && state.webappUrl) button = { text: '📱 Открыть Reshaps — все функции', web_app: { url: state.webappUrl } }
   // В личке с человеком напоминание себе не постим в чат: кнопка сверху ставит его тихо, в чате с ботом
-  if (q.chat_type === 'private') {
+  if (!raw) results = results.filter((r) => !(q.chat_type === 'private' && inlineReminders.has(r.id)))
+  if (q.chat_type === 'private' && raw) {
     const mine = results.filter((r) => inlineReminders.has(r.id))
     if (mine.length) {
       results = results.filter((r) => !inlineReminders.has(r.id))
@@ -731,8 +839,35 @@ async function refreshCopies(item: Deal | Order | Project) {
 
 // ---------- Кнопки ----------
 
+let deepAnswer: string | null = null
 async function answer(id: string, text = '', alert = false) {
+  if (id === 'deeplink') {
+    deepAnswer = text
+    return
+  }
   await tgSafe('answerCallbackQuery', { callback_query_id: id, text, show_alert: alert })
+}
+
+/** Ссылка t.me/<бот>?start=cb_… — то же, что нажать кнопку (для тех, у кого кнопки скрыты) */
+async function onDeepAction(chatId: number, from: any, encoded: string) {
+  const data = decodeCb(encoded)
+  if (!data) return tgSafe('sendMessage', { chat_id: chatId, text: 'Ссылка устарела' })
+  deepAnswer = null
+  await onCallback({ id: 'deeplink', from, data, chat_instance: 'deeplink' })
+  const reply = deepAnswer || 'Готово ✅'
+  deepAnswer = null
+  const [kind, a, id] = data.split(':')
+  if (kind === 'lv') {
+    await tgSafe('sendMessage', { chat_id: chatId, text: reply })
+    await onLiveStart(chatId, id)
+    return
+  }
+  if (kind === 'rv') {
+    if (a !== 'r' && a !== 's') await tgSafe('sendMessage', { chat_id: chatId, text: reply })
+    await onReviewStart(chatId, from, id)
+    return
+  }
+  await tgSafe('sendMessage', { chat_id: chatId, text: reply })
 }
 
 /** «Срочно» от собеседника: зовём владельца в чате с ботом (не чаще раза в 10 минут) */
@@ -764,7 +899,6 @@ async function onCallback(cq: any) {
   const [kind, a, b, c] = data.split(':')
   countTap(`cb.${kind}${kind === 'rv' || kind === 'wg' ? `.${a}` : ''}`)
 
-  if (kind === 'tk') return answer(cq.id, onTestKTap(cq, a), true)
   if (kind === 'lv') return answer(cq.id, await onLiveCallback(cq, a, b, c))
 
   if (kind === 'rv') {

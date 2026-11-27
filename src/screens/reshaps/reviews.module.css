@@ -243,3 +243,21 @@
 .emojiOn {
   background: rgba(120, 120, 128, 0.24);
 }
+
+.askBig {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 16px;
+  padding: 16px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.askBig:active {
+  opacity: 0.85;
+}
