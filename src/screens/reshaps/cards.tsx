@@ -3,7 +3,7 @@ import type { CSSProperties } from 'react'
 import { useCallback, useEffect, useState } from 'react'
 import { Cell } from '../../components/Cell.tsx'
 import { useToast } from '../../components/useToast.ts'
-import type { AppState, CardDetail, CardKind, Question } from '../../lib/api.ts'
+import type { AppState, CardDetail, CardKind, Question, StreakDay, StreakInfo } from '../../lib/api.ts'
 import { ApiError, api, fmtAgo, track } from '../../lib/api.ts'
 import { getTelegram, hapticError, hapticPress, hapticSuccess, isTelegramEnv, sendToChat, showConfirm, showPopup, useMainButton } from '../../lib/telegram.ts'
 import type { Nav } from './Reshaps.tsx'
@@ -29,7 +29,19 @@ export const KINDS: Record<CardKind, { label: string; emoji: string; title: stri
   poll: { label: 'Опрос дня', emoji: '📊', title: 'Опрос дня', theme: 'pink', tagline: 'Анонимно про участников', emojis: ['📊', '👑', '🤔', '🔥', '😂', '💰', '🎲', '👀', '💘', '🏆'] },
   test: { label: 'Тест', emoji: '💞', title: 'Насколько хорошо ты меня знаешь?', theme: 'pink', tagline: 'Для друзей и пар', emojis: ['💞', '💘', '🫶', '🤝', '😎', '🧩', '🌹', '🐱'] },
   mood: { label: 'Настроение', emoji: '🌈', title: 'Наше настроение', theme: 'blue', tagline: 'Вайб пары и друзей', emojis: ['🌈', '💫', '☀️', '🌙', '💖', '⚡', '🫧', '🌸'] },
+  streak: { label: 'Стрик', emoji: '🔥', title: 'Наш стрик', theme: 'orange', tagline: 'Отмечайтесь каждый день вместе', emojis: ['🔥', '💞', '💪', '📚', '🏃', '🧘', '💧', '🎸', '🌱', '🚀'] },
 }
+
+export const COUPLE_BANK: Question[] = [
+  { q: 'Где было наше первое свидание?', options: ['Кафе', 'Кино', 'Парк', 'Дома'] },
+  { q: 'Что я закажу в ресторане?', options: ['Пасту', 'Стейк', 'Суши', 'Салат'] },
+  { q: 'Мой язык любви?', options: ['Слова', 'Время вместе', 'Подарки', 'Объятия'] },
+  { q: 'Идеальный вечер для меня?', options: ['Сериал вдвоём', 'Тусовка', 'Прогулка', 'Ужин'] },
+  { q: 'Что меня бесит больше всего?', options: ['Опоздания', 'Шум', 'Враньё', 'Грязная посуда'] },
+  { q: 'Куда я мечтаю поехать вдвоём?', options: ['Япония', 'Италия', 'Бали', 'Исландия'] },
+  { q: 'Как я мирюсь после ссоры?', options: ['Первым пишу', 'Обнимаю', 'Шучу', 'Жду'] },
+  { q: 'Мой любимый твой образ?', options: ['Спортивный', 'Нарядный', 'Домашний', 'Деловой'] },
+]
 
 const POLL_BANK = [
   'Кто из нас первым станет миллионером?',
@@ -191,15 +203,41 @@ function viewOf(d: CardDetail, me: number): PView {
       v.buttons = [...row, [{ text: '✏️ Своё настроение', act: 'custom' }]]
       break
     }
+    case 'streak': {
+      const st = d.streak
+      if (!st) break
+      v.big = { value: `${st.state === 'out' ? '💨' : '🔥'} ${st.count}`, label: st.state === 'lit' ? 'день засчитан · все отметились' : st.state === 'risk' ? `до полуночи ${st.left}` : 'огонь погас — начните заново' }
+      v.rows = st.members.map((m) => ({ lead: first(m.name)[0], title: m.name, sub: m.checked ? 'отметился сегодня' : 'ждём', right: m.checked ? '✅' : '⏳' }))
+      const done = st.members.filter((m) => m.checked).length
+      v.buttons = [[{ text: `🔥 Я тут · ${done}/${st.members.length}`, act: 'c', on: st.me }], [{ text: '⚙️ Мои стрики' }]]
+      break
+    }
   }
   if (d.closed) v.foot = '🔒 Закрыто автором'
   return v
 }
 
-export function Preview({ d, me, onPress, compact }: { d: CardDetail; me: number; onPress?: (act: string, arg: number) => void; compact?: boolean }) {
+export function Preview({ d, me, onPress, compact, image }: { d: CardDetail; me: number; onPress?: (act: string, arg: number) => void; compact?: boolean; image?: string | null }) {
   const [a, b] = THEMES[d.theme] ?? THEMES.purple
   const v = viewOf(d, me)
   const rows = compact ? v.rows.slice(0, 5) : v.rows
+  const [shown, setShown] = useState<string | null>(null)
+  useEffect(() => {
+    // подгружаем новую картинку, пока показываем прежнюю — без мигания
+    if (!image) return
+    const im = new Image()
+    im.onload = () => setShown(image)
+    im.src = image
+  }, [image])
+  if (shown) {
+    return (
+      <div className={c.real}>
+        <img className={c.realImg} src={shown} alt={d.title} />
+        {!d.closed ? <Buttons v={v} onPress={onPress} /> : null}
+        {v.foot ? <div className={c.pFoot}>{v.foot}</div> : null}
+      </div>
+    )
+  }
   return (
     <div className={c.preview} style={{ '--a': a, '--b': b } as CSSProperties}>
       <div className={c.pHead}>
@@ -247,7 +285,14 @@ export function Preview({ d, me, onPress, compact }: { d: CardDetail; me: number
           {compact && v.rows.length > rows.length ? <div className={c.pRow}><span className={c.pRowSub}>+ ещё {v.rows.length - rows.length}</span></div> : null}
         </div>
       ) : null}
-      {!d.closed ? (
+      {!d.closed ? <Buttons v={v} onPress={onPress} /> : null}
+      {v.foot ? <div className={c.pFoot}>{v.foot}</div> : null}
+    </div>
+  )
+}
+
+function Buttons({ v, onPress }: { v: PView; onPress?: (act: string, arg: number) => void }) {
+  return (
         <div className={c.pButtons}>
           {v.buttons.map((row, i) => (
             <div key={i} className={c.pBtnRow}>
@@ -269,10 +314,22 @@ export function Preview({ d, me, onPress, compact }: { d: CardDetail; me: number
             </div>
           ))}
         </div>
-      ) : null}
-      {v.foot ? <div className={c.pFoot}>{v.foot}</div> : null}
-    </div>
   )
+}
+
+/** Живая картинка черновика: сервер рисует её так же, как в чате */
+function usePreviewImage(d: Draft) {
+  const [img, setImg] = useState<string | null>(null)
+  const key = JSON.stringify(bodyOf(d))
+  useEffect(() => {
+    const t = setTimeout(() => {
+      void api<{ image: string | null }>('/api/cards/preview', JSON.parse(key))
+        .then((r) => r.image && setImg(r.image))
+        .catch(() => {})
+    }, 450)
+    return () => clearTimeout(t)
+  }, [key])
+  return img
 }
 
 // ---------- отправка ----------
@@ -310,6 +367,18 @@ type Draft = {
   bank: boolean
   presets: Array<{ emoji: string; text: string }>
   testPicked: boolean[]
+  custom: boolean
+}
+
+export type DraftInit = Partial<Draft>
+
+/** Цвет по умолчанию из настроек мини-приложения */
+export function defaultTheme(kind: CardKind): string | null {
+  try {
+    return localStorage.getItem(`reshaps.theme.${kind}`)
+  } catch {
+    return null
+  }
 }
 
 function emptyDraft(kind: CardKind): Draft {
@@ -327,6 +396,7 @@ function emptyDraft(kind: CardKind): Draft {
     bank: true,
     presets: MOOD_PRESETS.map((p) => ({ ...p })),
     testPicked: TEST_BANK.map((_, i) => i < 5),
+    custom: false,
   }
 }
 
@@ -352,7 +422,9 @@ function bodyOf(d: Draft) {
   const common = { kind: d.kind, title: d.title, emoji: d.emoji, theme: d.theme }
   if (d.kind === 'list') return { ...common, items: d.items.map((s) => s.trim()).filter(Boolean) }
   if (d.kind === 'quiz') return { ...common, questions: d.questions }
+  if (d.kind === 'test' && d.custom) return { ...common, questions: d.questions.filter((q) => q.q.trim() && q.options.filter((o) => o.trim()).length >= 2).map((q) => ({ ...q, options: q.options.filter((o) => o.trim()) })) }
   if (d.kind === 'test') return { ...common, questions: d.questions.filter((_, i) => d.testPicked[i]) }
+  if (d.kind === 'streak') return { ...common, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }
   if (d.kind === 'poll') return { ...common, question: d.question, pollMode: d.pollMode, options: d.options.map((s) => s.trim()).filter(Boolean), bank: d.bank }
   if (d.kind === 'mood') return { ...common, presets: d.presets.filter((p) => p.text.trim()) }
   return common
@@ -362,7 +434,8 @@ function validOf(d: Draft): string | null {
   if (!d.title.trim()) return 'Нужно название'
   if (d.kind === 'list' && !d.items.some((s) => s.trim())) return 'Добавь хотя бы один пункт'
   if (d.kind === 'quiz' && !d.questions.some((q) => q.q.trim() && q.options.filter((o) => o.trim()).length >= 2)) return 'Нужен вопрос и два варианта'
-  if (d.kind === 'test' && !d.testPicked.some(Boolean)) return 'Выбери хотя бы один вопрос'
+  if (d.kind === 'test' && d.custom && !d.questions.some((q) => q.q.trim() && q.options.filter((o) => o.trim()).length >= 2)) return 'Нужен вопрос и два варианта'
+  if (d.kind === 'test' && !d.custom && !d.testPicked.some(Boolean)) return 'Выбери хотя бы один вопрос'
   if (d.kind === 'poll' && !d.question.trim()) return 'Нужен вопрос'
   if (d.kind === 'poll' && d.pollMode === 'names' && d.options.filter((s) => s.trim()).length < 2) return 'Впиши хотя бы два имени'
   if (d.kind === 'mood' && !d.presets.some((p) => p.text.trim())) return 'Нужен хотя бы один вариант'
@@ -407,6 +480,10 @@ function draftDetail(d: Draft, me: AppState['me']): CardDetail {
     reveal: null,
     presets: d.kind === 'mood' ? (b.presets as Array<{ emoji: string; text: string }>) : null,
     moods: d.kind === 'mood' && d.presets[0] ? [{ id: me.id, name: me.name, ...d.presets[0], at: Date.now() }] : null,
+    streak:
+      d.kind === 'streak'
+        ? { count: 6, best: 6, state: 'risk', tier: 'none', milestone: null, left: '5 ч', me: true, members: [{ id: me.id, name: me.name, checked: true }, { id: -1, name: 'Друг', checked: false }], freeze: true, tz: 'Europe/Warsaw', days: [], total: 6 }
+        : null,
   }
 }
 
@@ -457,17 +534,17 @@ function Lines({ values, onChange, placeholder, max, prefix }: { values: string[
   )
 }
 
-function QuizEditor({ d, set }: { d: Draft; set: (p: Partial<Draft>) => void }) {
+function QuizEditor({ d, set, test }: { d: Draft; set: (p: Partial<Draft>) => void; test?: boolean }) {
   const qs = d.questions
   const upd = (i: number, q: Partial<Question>) => set({ questions: qs.map((x, j) => (j === i ? { ...x, ...q } : x)) })
   return (
     <>
-      <div className={c.templates}>
+      <div className={c.templates} hidden={test}>
         <button type="button" className={c.tpl} onClick={() => set({ questions: QUIZ_SAMPLE.map((q) => ({ ...q, options: q.options.slice() })) })}>
           ✨ Пример вопросов
         </button>
       </div>
-      <Group title="Вопросы" footer="Нажми на кружок, чтобы отметить верный ответ. До 10 вопросов, до 4 вариантов.">
+      <Group title={test ? 'Свои вопросы о тебе' : 'Вопросы'} footer={test ? 'Кружок — твой ответ. Его знает только бот, друзья видят счёт.' : 'Нажми на кружок, чтобы отметить верный ответ. До 10 вопросов, до 4 вариантов.'}>
         {qs.map((q, i) => (
           <div key={i} className={c.question}>
             <div className={c.qTitle}>
@@ -595,9 +672,14 @@ function MoodEditor({ d, set }: { d: Draft; set: (p: Partial<Draft>) => void }) 
   )
 }
 
-export function CardSetup({ data, nav, kind, edit, reload }: { data: AppState; nav: Nav; kind: CardKind; edit?: string; reload: () => void }) {
+export function CardSetup({ data, nav, kind, edit, reload, init }: { data: AppState; nav: Nav; kind: CardKind; edit?: string; reload: () => void; init?: DraftInit }) {
   const { showToast } = useToast()
-  const [d, setD] = useState<Draft>(() => emptyDraft(kind))
+  const [d, setD] = useState<Draft>(() => {
+    const base = emptyDraft(kind)
+    const theme = defaultTheme(kind)
+    return { ...base, ...(theme && THEMES[theme] ? { theme } : null), ...init, kind }
+  })
+  const image = usePreviewImage(d)
   const [busy, setBusy] = useState(false)
   const [loaded, setLoaded] = useState(!edit)
   const set = (p: Partial<Draft>) => setD((x) => ({ ...x, ...p }))
@@ -646,8 +728,9 @@ export function CardSetup({ data, nav, kind, edit, reload }: { data: AppState; n
   return (
     <div className={styles.page}>
       <LargeHeader title={edit ? 'Изменить' : k.label} subtitle={edit ? undefined : k.tagline} />
-      <Preview d={draftDetail(d, data.me)} me={data.me.id} compact />
+      <Preview d={draftDetail(d, data.me)} me={data.me.id} compact image={image} />
       <p className={c.sendHint}>Так карточка будет выглядеть в чате. Кнопки работают у всех — в личке и в группе.</p>
+      {kind === 'streak' ? <StreakSetup d={d} set={set} /> : null}
       {kind === 'list' ? (
         <div className={c.templates}>
           {LIST_TEMPLATES.map(([e, t, items]) => (
@@ -671,7 +754,7 @@ export function CardSetup({ data, nav, kind, edit, reload }: { data: AppState; n
         </Group>
       ) : null}
       {kind === 'quiz' ? <QuizEditor d={d} set={set} /> : null}
-      {kind === 'test' ? <TestEditor d={d} set={set} /> : null}
+      {kind === 'test' ? d.custom ? <QuizEditor d={d} set={set} test /> : <TestEditor d={d} set={set} /> : null}
       {kind === 'poll' ? <PollEditor d={d} set={set} /> : null}
       {kind === 'mood' ? <MoodEditor d={d} set={set} /> : null}
       <BrowserMain text={action} onClick={() => void submit()} disabled={busy || !loaded} />
@@ -752,8 +835,9 @@ export function CardScreen({ data, nav, id, reload }: { data: AppState; nav: Nav
   return (
     <div className={styles.page}>
       <LargeHeader title={d.label} subtitle={d.own ? `Твоя карточка · в ${d.sent} ${plural(d.sent, 'чате', 'чатах', 'чатах')}` : `Карточка ${first(d.ownerName)}`} />
-      <Preview d={d} me={data.me.id} onPress={(a, b) => void press(a, b)} />
+      <Preview d={d} me={data.me.id} onPress={(a, b) => void press(a, b)} image={d.image} />
       <p className={c.sendHint}>Это та же карточка, что в чате: нажатия здесь видят все.</p>
+      {d.kind === 'streak' && d.streak ? <StreakBlock s={d.streak} closed={d.closed} onCheck={() => void press('c', 0)} /> : null}
       <div className={c.stat}>
         <div className={c.statBox}>
           <b>{d.membersList.length}</b>
@@ -890,7 +974,7 @@ export function MyCards({ data, nav }: { data: AppState; nav: Nav }) {
   return (
     <div className={styles.page}>
       <LargeHeader title="Живые карточки" subtitle="Настрой → отправь в чат → кнопки у всех" />
-      <NewCardGrid nav={nav} kinds={['list', 'spy', 'quiz', 'poll', 'test', 'mood']} />
+      <NewCardGrid nav={nav} kinds={['streak', 'list', 'spy', 'quiz', 'poll', 'test', 'mood']} />
       <Group title="Мои карточки">
         {list.length ? list.map((card) => <CardRow key={card.id} card={card} nav={nav} />) : <Empty icon={<Send size={36} />} title="Пока пусто" text="Создай первую карточку и отправь в чат" />}
         {!all && data.cards.length > 12 ? (
@@ -921,5 +1005,93 @@ export function GamesHub({ data, nav, onSoon }: { data: AppState; nav: Nav; onSo
       </Group>
       {games.length ? <Group title="Мои игры">{games.map((g) => <CardRow key={g.id} card={g} nav={nav} />)}</Group> : null}
     </div>
+  )
+}
+
+// ---------- стрики ----------
+
+export const STREAK_PRESETS: Array<{ id: string; emoji: string; title: string; subtitle: string; init: DraftInit }> = [
+  { id: 'friend', emoji: '🤜', title: 'С другом', subtitle: 'Как в Snapchat: огонь живёт, пока вы оба на месте', init: { emoji: '🔥', title: 'Наш стрик', theme: 'orange' } },
+  { id: 'couple', emoji: '💞', title: 'Для пары', subtitle: 'Каждый день — «я тут» друг для друга', init: { emoji: '💞', title: 'Мы вдвоём', theme: 'pink' } },
+  { id: 'group', emoji: '👥', title: 'С компанией', subtitle: 'Зал, английский, вода — серия всей группы', init: { emoji: '💪', title: 'Всей бандой', theme: 'green' } },
+]
+
+function StreakSetup({ d, set }: { d: Draft; set: (p: Partial<Draft>) => void }) {
+  return (
+    <>
+      <div className={c.templates}>
+        {STREAK_PRESETS.map((p) => (
+          <button key={p.id} type="button" className={c.tpl} data-active={d.title === p.init.title} onClick={() => (hapticPress(), set(p.init))}>
+            {p.emoji} {p.title}
+          </button>
+        ))}
+      </div>
+      <Group title="Как это работает" footer={`День меняется в полночь по твоему времени (${Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Warsaw'}).`}>
+        <Cell icon={<span>🔥</span>} iconColor="orange" title="Каждый жмёт «Я тут»" subtitle="Прямо на карточке в чате или здесь" />
+        <Cell icon={<span>🤝</span>} iconColor="green" title="День засчитан, когда отметились все" subtitle="Пропустили — огонь гаснет" />
+        <Cell icon={<span>🛟</span>} iconColor="blue" title="Спасательный круг" subtitle="Один пропуск в неделю прощается сам" />
+        <Cell icon={<span>🏆</span>} iconColor="yellow" title="Уровни 7 · 30 · 100 · 365" subtitle="Особый вид карточки на каждом рубеже" />
+        <Cell icon={<span>🔔</span>} iconColor="purple" title="Вечером напомним" subtitle="В 20:00 бот напишет, если ты ещё не отметился" />
+      </Group>
+    </>
+  )
+}
+
+const WD = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
+const DAY_MARK: Record<string, string> = { done: '🔥', frozen: '🛟', miss: '·', today: '', future: '', before: '' }
+
+export function StreakCalendar({ days }: { days: StreakDay[] }) {
+  return (
+    <div className={c.cal}>
+      {WD.map((w) => (
+        <span key={w} className={c.calHead}>
+          {w}
+        </span>
+      ))}
+      {days.map((x) => (
+        <span key={x.day} className={c.calDay} data-s={x.status} title={x.day}>
+          <i>{DAY_MARK[x.status]}</i>
+          <small>{Number(x.day.slice(8))}</small>
+        </span>
+      ))}
+    </div>
+  )
+}
+
+const TIER_LABEL: Record<string, string> = { none: '', bronze: '🥉 7+ дней', silver: '🥈 30+ дней', gold: '🏆 100+ дней', legend: '👑 Легенда · 365' }
+
+function StreakBlock({ s, closed, onCheck }: { s: StreakInfo; closed: boolean; onCheck: () => void }) {
+  const done = s.members.filter((m) => m.checked).length
+  return (
+    <>
+      {!closed ? (
+        <button type="button" className={c.checkBtn} data-done={s.me} disabled={s.me} onClick={() => (hapticSuccess(), onCheck())}>
+          {s.me ? `✓ Ты отметился · ${done}/${s.members.length}` : `🔥 Я тут · ${done}/${s.members.length}`}
+          <span>{s.state === 'lit' ? 'День засчитан — увидимся завтра' : `До полуночи ${s.left}`}</span>
+        </button>
+      ) : null}
+      <div className={c.stat}>
+        <div className={c.statBox}>
+          <b>{s.count}</b>
+          <span>серия</span>
+        </div>
+        <div className={c.statBox}>
+          <b>{s.best}</b>
+          <span>рекорд</span>
+        </div>
+        <div className={c.statBox}>
+          <b>{s.total}</b>
+          <span>дней всего</span>
+        </div>
+      </div>
+      <Group title="История" footer={`🔥 все отметились · 🛟 спасательный круг ${s.freeze ? '(на этой неделе есть)' : '(на этой неделе потрачен)'} · пусто — пропуск`}>
+        <StreakCalendar days={s.days} />
+      </Group>
+      {s.tier !== 'none' ? (
+        <Group>
+          <Cell icon={<span>🏆</span>} iconColor="yellow" title={TIER_LABEL[s.tier]} subtitle="Особый вид карточки в чате" />
+        </Group>
+      ) : null}
+    </>
   )
 }

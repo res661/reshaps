@@ -42,3 +42,25 @@ test('poll: один голос на человека, можно передум
   press(c, u(2, 'A'), 'x', 1)
   assert.deepEqual(Object.values(c.votes ?? {}), [1])
 })
+
+test('streak: день засчитан только когда отметились все, круг спасает один пропуск', async () => {
+  const { addDays, dayKey, rollover, streakState } = await import('./live/streak.ts')
+  const c = mk({ kind: 'streak', tz: 'Europe/Warsaw' })
+  const today = dayKey(Date.now(), 'Europe/Warsaw')
+  c.members = [owner, u(2, 'Маша')]
+  c.startDay = addDays(today, -5)
+  c.joined = { 1: c.startDay, 2: c.startDay }
+  c.checkins = {}
+  for (let i = 2; i <= 5; i++) c.checkins[addDays(today, -i)] = [1, 2]
+  rollover(c) // вчера пропуск → круг
+  assert.equal(streakState(c).count, 4)
+  press(c, owner, 'c', 0)
+  assert.equal(streakState(c).state, 'risk')
+  press(c, u(2, 'Маша'), 'c', 0)
+  const s = streakState(c)
+  assert.equal(s.state, 'lit')
+  assert.equal(s.count, 5)
+  assert.match(renderText(c), /5/)
+  const cb = markup(c, { bot: 'reshapsbot' }).inline_keyboard.flat().map((b) => b.callback_data).filter(Boolean) as string[]
+  assert.ok(cb.includes(`L:c:${c.id}:0`))
+})

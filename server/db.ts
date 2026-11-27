@@ -7,6 +7,10 @@ export type Owner = {
   username?: string
   /** Категории отзывов автора: у каждой свой рейтинг, список и ссылка */
   categories?: ReviewCategory[]
+  /** Часовой пояс из приложения (Intl), для стриков */
+  tz?: string
+  /** Вечернее напоминание про стрики (по умолчанию да) */
+  streakRemind?: boolean
 }
 
 /** Поля прошлых версий (личка, автоответ, статус, виджет) — удаляются при загрузке */
@@ -60,7 +64,7 @@ export type Review = {
 export type User = { id: number; name: string; started: boolean }
 
 export type Member = { id: number; name: string }
-export type CardKind = 'list' | 'spy' | 'quiz' | 'poll' | 'test' | 'mood'
+export type CardKind = 'list' | 'spy' | 'quiz' | 'poll' | 'test' | 'mood' | 'streak'
 export type Question = { q: string; options: string[]; correct?: number }
 /**
  * Живая карточка. Храним только то, что нужно для отрисовки: имена нажавших, их выбор.
@@ -103,6 +107,17 @@ export type LiveCard = {
   // mood
   presets?: Array<{ emoji: string; text: string }>
   moods?: Record<string, { emoji: string; text: string; at: number }>
+  // streak
+  tz?: string
+  startDay?: string
+  joined?: Record<string, string>
+  checkins?: Record<string, number[]>
+  frozen?: Record<string, boolean>
+  rolled?: string
+  best?: number
+  reminded?: Record<string, string>
+  /** день/час последней перерисовки (обратный отсчёт и полночь) */
+  drawn?: string
 }
 
 type Data = {

@@ -11,9 +11,10 @@ import { TgError, tg } from '../tg.ts'
 import { state } from '../bot/core.ts'
 import { avatarKey, avatarOf } from '../cards/avatars.ts'
 import type { CardView, Person } from '../cards/render.ts'
-import { canvasLib, renderCard } from '../cards/render.ts'
+import { canvasLib, peopleOf, renderCard } from '../cards/render.ts'
 import { KIND_LABEL, head, markup, renderText, renderView, summary } from './model.ts'
 import { esc } from '../tg.ts'
+import { fmtLeft, streakState } from './streak.ts'
 
 const jpegs = new Map<string, { buf: Buffer; at: number }>()
 const MAX_JPEGS = 200
@@ -22,7 +23,8 @@ const base = () => state.webappUrl.replace(/\/$/, '')
 export const links = () => ({ bot: state.botUsername })
 
 function people(v: CardView): Person[] {
-  return [...v.rows.map((r) => r.person).filter(Boolean), ...(v.faces ?? [])] as Person[]
+  // одна и та же аватарка может встречаться несколько раз — объект Person у каждого свой
+  return peopleOf(v)
 }
 
 async function withPhotos(v: CardView) {
@@ -69,6 +71,18 @@ export function caption(card: LiveCard): string {
   else if (card.kind === 'list') L.push(`${summary(card)} · жми «Беру» или ✅`)
   else if (card.kind === 'test') L.push(`Кто знает ${esc(card.ownerName.split(' ')[0])} лучше всех? · ${summary(card)}`)
   else if (card.kind === 'mood') L.push('Жми своё настроение — увидят все')
+  else if (card.kind === 'streak') {
+    const st = streakState(card)
+    L.push(
+      st.milestone
+        ? `🏆 <b>${st.milestone} дней подряд!</b>`
+        : st.state === 'lit'
+          ? `🔥 <b>${st.count}</b> · сегодня засчитан`
+          : st.state === 'risk'
+            ? `🔥 <b>${st.count}</b> · ⏳ до полуночи ${fmtLeft(st.leftMs)} — отметьтесь все`
+            : '💨 Огонь погас — жми «Я тут» и начните заново',
+    )
+  }
   else L.push(esc(summary(card)))
   if (card.closed) L.push('🔒 Закрыто автором')
   return L.join('\n')

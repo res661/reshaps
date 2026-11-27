@@ -5,7 +5,8 @@
  */
 import type { CardKind, LiveCard, Member, Question } from '../db.ts'
 import { esc } from '../tg.ts'
-import type { CardView, Row } from '../cards/render.ts'
+import type { CardView } from '../cards/render.ts'
+import { DEFAULT_TZ, checkIn, dayKey, fmtLeft, rollover, streakState, validTz } from './streak.ts'
 import { THEMES, plural } from '../cards/render.ts'
 
 export const KIND_LABEL: Record<CardKind, string> = {
@@ -15,6 +16,7 @@ export const KIND_LABEL: Record<CardKind, string> = {
   poll: 'Опрос дня',
   test: 'Тест',
   mood: 'Настроение',
+  streak: 'Стрик',
 }
 
 export const KIND_DEFAULTS: Record<CardKind, { emoji: string; title: string; theme: string }> = {
@@ -24,6 +26,7 @@ export const KIND_DEFAULTS: Record<CardKind, { emoji: string; title: string; the
   poll: { emoji: '📊', title: 'Опрос дня', theme: 'pink' },
   test: { emoji: '💞', title: 'Насколько хорошо ты меня знаешь?', theme: 'pink' },
   mood: { emoji: '🌈', title: 'Наше настроение', theme: 'blue' },
+  streak: { emoji: '🔥', title: 'Наш стрик', theme: 'orange' },
 }
 
 export const SPY_LOCATIONS = [
@@ -84,6 +87,7 @@ export type CardInput = {
   options?: string[]
   bank?: boolean
   presets?: Array<{ emoji: string; text: string }>
+  tz?: string
 }
 
 export function cleanQuestions(list: unknown, withCorrect: boolean): Question[] {
@@ -117,6 +121,16 @@ export function buildCard(input: CardInput, owner: Member, id: string, now = Dat
     createdAt: now,
     updatedAt: now,
     members: [],
+  }
+  if (kind === 'streak') {
+    card.tz = validTz(input.tz) ?? DEFAULT_TZ
+    card.startDay = dayKey(now, card.tz)
+    // автор сразу в стрике
+    card.members = [{ id: owner.id, name: owner.name }]
+    card.joined = { [owner.id]: card.startDay }
+    card.checkins = {}
+    card.frozen = {}
+    card.best = 0
   }
   return applyConfig(card, input)
 }
@@ -168,6 +182,8 @@ export function applyConfig(card: LiveCard, input: Partial<CardInput>): LiveCard
       card.votes ??= {}
       break
     }
+    case 'streak':
+      break
     case 'mood': {
       if (input.presets) {
         const p = input.presets
@@ -402,6 +418,13 @@ function pressInner(card: LiveCard, u: Member, act: string, arg: number, rnd: ()
       }
       break
     }
+    case 'streak': {
+      if (act === 'c') {
+        const r = checkIn(card, u)
+        return r.ok ? ok(r.toast) : no(r.toast)
+      }
+      break
+    }
     case 'mood': {
       if (act === 'm') {
         const p = card.presets?.[arg]
@@ -555,6 +578,12 @@ export function renderText(card: LiveCard, now = Date.now()): string {
       break
     }
   }
+  if (card.kind === 'streak') {
+    const st = streakState(card, now)
+    const got = new Set(st.checkedToday)
+    L.push(`${st.state === 'out' ? '💨' : '🔥'} <b>${st.count}</b> ${plural(st.count, 'день', 'дня', 'дней')} подряд · рекорд ${st.best}`, st.state === 'risk' ? `⏳ До полуночи ${fmtLeft(st.leftMs)}` : st.state === 'lit' ? '✅ Сегодня засчитан' : 'Огонь погас — начните заново', '')
+    for (const m of st.need) L.push(`${got.has(m.id) ? '✅' : '⏳'} ${esc(first(m.name))}`)
+  }
   if (card.closed) L.push('', '🔒 Закрыто автором')
   return L.join('\n')
 }
@@ -616,6 +645,11 @@ export function markup(card: LiveCard, links: Links): { inline_keyboard: Btn[][]
     case 'test':
       R.push([{ text: '✍️ Пройти тест', callback_data: cb(card, 'p') }], [open])
       break
+    case 'streak': {
+      const st = streakState(card)
+      R.push([{ text: `🔥 Я тут · ${st.checkedToday.length}/${Math.max(st.need.length, st.checkedToday.length)}`, callback_data: cb(card, 'c') }], [open])
+      break
+    }
     case 'mood': {
       const p = card.presets ?? []
       for (let i = 0; i < p.length; i += 3) R.push(p.slice(i, i + 3).map((x, j) => ({ text: shortBtn(`${x.emoji} ${x.text}`, 20), callback_data: cb(card, 'm', i + j) })))
@@ -630,92 +664,74 @@ const person = (m: Member) => ({ id: m.id, name: m.name })
 
 /** Вид картинки (без фото — их подставит send.ts) */
 export function renderView(card: LiveCard, now = Date.now()): CardView {
-  const v: CardView = { emoji: card.emoji, tag: KIND_LABEL[card.kind], title: card.title, theme: card.theme, rows: [] }
-  const cap = (rows: Row[], max = 8) => {
-    v.rows = rows.slice(0, max)
-    if (rows.length > max) v.more = rows.length - max
-  }
+  const base = { emoji: card.emoji, title: card.title, theme: card.theme, tag: KIND_LABEL[card.kind], closed: !!card.closed }
   switch (card.kind) {
     case 'list': {
       const items = card.items ?? []
-      const done = items.filter((i) => i.done).length
-      v.progress = { value: items.length ? done / items.length : 0, label: `${done} из ${items.length} готово` }
-      cap(
-        items.map((it, i) =>
-          it.done
-            ? { check: true, title: it.text, sub: it.by ? `сделал(а) ${first(it.by.name)}` : 'готово', strike: true }
-            : it.by
-              ? { person: person(it.by), title: it.text, sub: `взял(а) ${first(it.by.name)}` }
-              : { icon: String(i + 1), title: it.text, sub: 'свободно', dim: false },
-        ),
-      )
-      break
+      return { ...base, kind: 'list', done: items.filter((i) => i.done).length, total: items.length, items: items.map((i) => ({ text: i.text, by: i.by ? person(i.by) : undefined, done: !!i.done })) }
     }
     case 'spy': {
-      const ph = card.phase ?? 'lobby'
-      v.subtitle = ph === 'lobby' ? 'Лобби · жмите «Играю»' : ph === 'play' ? `Раунд ${card.round} · ищем шпиона` : ph === 'vote' ? `Раунд ${card.round} · голосование` : `Раунд ${card.round} · итоги`
-      if (ph === 'end') {
-        const tally = new Map(spyTally(card).map((t) => [t.m.id, t.n]))
-        v.big = { value: '🕵️', label: `Шпион — ${card.members.find((m) => m.id === card.spyId)?.name ?? '?'} · ${card.location}` }
-        cap(card.members.map((m) => ({ person: person(m), title: m.name, sub: m.id === card.spyId ? 'шпион' : 'мирный', right: `${tally.get(m.id) ?? 0} 🗳`, rightColor: m.id === card.spyId ? '#ff453a' : '#fff' })), 10)
-      } else if (ph === 'vote') {
-        const voted = new Set(Object.keys(card.votes ?? {}).map(Number))
-        cap(card.members.map((m) => ({ person: person(m), title: m.name, sub: voted.has(m.id) ? 'проголосовал(а)' : 'думает…', right: voted.has(m.id) ? '✓' : '', rightColor: '#30d158' })), 10)
-      } else {
-        v.faces = card.members.map(person)
-        v.facesLabel = card.members.length ? `${card.members.length} ${plural(card.members.length, 'игрок', 'игрока', 'игроков')}` : 'Пока никого — жми «Играю»'
-        v.big = { value: String(card.members.length), label: ph === 'play' ? 'играют · роль по кнопке «Моя роль»' : 'в лобби · нужно от 3' }
+      const tally = new Map(spyTally(card).map((t) => [t.m.id, t.n]))
+      const voted = new Set(Object.keys(card.votes ?? {}).map(Number))
+      const top = spyTally(card)
+      const caught = !!top[0] && top[0].m.id === card.spyId && (top[1]?.n ?? 0) < top[0].n
+      return {
+        ...base,
+        kind: 'spy',
+        phase: card.phase ?? 'lobby',
+        round: card.round ?? 0,
+        players: card.members.map((m) => ({ ...person(m), voted: voted.has(m.id), votes: tally.get(m.id) ?? 0, spy: card.phase === 'end' && m.id === card.spyId })),
+        spyName: card.phase === 'end' ? card.members.find((m) => m.id === card.spyId)?.name : undefined,
+        location: card.phase === 'end' ? card.location : undefined,
+        caught,
       }
-      break
     }
     case 'quiz': {
       const qs = card.questions ?? []
-      const sc = quizScores(card)
-      if (card.phase === 'play') {
-        const qi = card.qIndex ?? 0
-        v.subtitle = `Вопрос ${qi + 1}/${qs.length}: ${qs[qi]?.q ?? ''}`
-        v.progress = { value: (qi + 1) / qs.length, label: `Вопрос ${qi + 1} из ${qs.length}` }
-      } else if (card.phase === 'end') v.subtitle = '🏆 Итоги'
-      else v.subtitle = `${qs.length} ${plural(qs.length, 'вопрос', 'вопроса', 'вопросов')} · жмите «Играю»`
-      cap(sc.map((t, i) => ({ person: person(t.m), title: t.m.name, sub: card.phase === 'end' ? ['1 место', '2 место', '3 место'][i] ?? `${i + 1} место` : `ответов: ${t.answered}`, right: `${t.score}`, rightColor: i === 0 && t.score > 0 ? '#ffd60a' : '#fff' })))
-      if (!sc.length) v.facesLabel = 'Ждём игроков'
-      break
+      const qi = card.qIndex ?? 0
+      const phase = card.phase === 'play' ? 'play' : card.phase === 'end' ? 'end' : 'lobby'
+      return {
+        ...base,
+        kind: 'quiz',
+        phase,
+        q: qi,
+        total: qs.length,
+        question: qs[qi]?.q,
+        options: qs[qi]?.options,
+        answered: card.members.filter((m) => (card.answers?.[m.id]?.[qi] ?? -1) >= 0).length,
+        players: phase === 'lobby' ? card.members.map((m) => ({ p: person(m), score: 0 })) : quizScores(card).map((s) => ({ p: person(s.m), score: s.score })),
+      }
     }
     case 'poll': {
       const opts = pollOptions(card)
       const counts = pollCounts(card)
-      const total = counts.reduce((a, b) => a + b, 0)
-      v.subtitle = card.question
-      const max = Math.max(1, ...counts)
-      cap(
-        opts.map((o, i) => {
-          const m = card.pollMode === 'names' ? undefined : card.members[i]
-          const crown = card.phase === 'end' && counts[i] === max && counts[i] > 0
-          return { person: m ? person(m) : undefined, icon: m ? undefined : '👤', title: `${o}${crown ? ' 👑' : ''}`, bar: total ? counts[i] / total : 0, right: String(counts[i]) }
-        }),
-        10,
-      )
-      v.footer = `анонимно · ${total} ${plural(total, 'голос', 'голоса', 'голосов')}`
-      break
+      return { ...base, kind: 'poll', question: card.question ?? '', ended: card.phase === 'end', total: counts.reduce((a, b) => a + b, 0), rows: opts.map((name, i) => ({ name, count: counts[i], p: card.pollMode === 'names' ? undefined : card.members[i] ? person(card.members[i]) : undefined })) }
     }
-    case 'test': {
-      const qs = card.questions ?? []
-      const sc = quizScores(card)
-      v.subtitle = `${qs.length} ${plural(qs.length, 'вопрос', 'вопроса', 'вопросов')} про ${first(card.ownerName)}`
-      v.faces = [{ id: card.ownerId, name: card.ownerName }]
-      v.facesLabel = sc.length ? `прошли ${sc.length}` : 'Кто знает лучше всех?'
-      cap(sc.map((t) => ({ person: person(t.m), title: t.m.name, bar: qs.length ? t.score / qs.length : 0, right: `${t.score}/${qs.length}` })))
-      break
-    }
+    case 'test':
+      return { ...base, kind: 'test', owner: { id: card.ownerId, name: card.ownerName }, total: card.questions?.length ?? 0, rows: quizScores(card).map((s) => ({ p: person(s.m), score: s.score })) }
     case 'mood': {
       const list = card.members.filter((m) => card.moods?.[m.id]).sort((a, b) => card.moods![b.id].at - card.moods![a.id].at)
-      if (!list.length) v.subtitle = 'Нажми своё настроение'
-      cap(list.map((m) => ({ person: person(m), title: first(m.name), sub: `${card.moods![m.id].text} · ${ago(card.moods![m.id].at, now)}`, right: card.moods![m.id].emoji })))
-      break
+      return { ...base, kind: 'mood', rows: list.map((m) => ({ p: person(m), emoji: card.moods![m.id].emoji, text: card.moods![m.id].text, ago: ago(card.moods![m.id].at, now) })) }
+    }
+    case 'streak': {
+      rollover(card, now)
+      const st = streakState(card, now)
+      const got = new Set(st.checkedToday)
+      return {
+        ...base,
+        kind: 'streak',
+        count: st.count,
+        best: st.best,
+        state: st.state,
+        tier: st.tier,
+        left: fmtLeft(st.leftMs),
+        members: st.need.map((m) => ({ p: person(m), checked: got.has(m.id) })),
+        week: st.week.map((d) => ({ label: d.label, status: d.status })),
+        freeze: st.freezeAvailable,
+        milestone: st.milestone,
+      }
     }
   }
-  if (card.closed) v.footer = 'закрыто'
-  return v
 }
 
 /** Короткое описание для инлайн-списка и приложения */
@@ -735,5 +751,9 @@ export function summary(card: LiveCard): string {
       return `прошли ${quizScores(card).length}`
     case 'mood':
       return `${Object.keys(card.moods ?? {}).length} в карточке`
+    case 'streak': {
+      const st = streakState(card)
+      return `🔥 ${st.count} · ${st.state === 'lit' ? 'сегодня ✓' : st.state === 'risk' ? `отметились ${st.checkedToday.length}/${st.need.length}` : 'погас'}`
+    }
   }
 }

@@ -11,6 +11,7 @@ export const THUMBS: Record<string, { emoji: string; from: string; to: string }>
   poll: { emoji: '📊', from: '#ff375f', to: '#c9184a' },
   test: { emoji: '💞', from: '#ff6482', to: '#d70015' },
   mood: { emoji: '🌈', from: '#64d2ff', to: '#0a84ff' },
+  streak: { emoji: '🔥', from: '#ff9f0a', to: '#ff375f' },
   app: { emoji: '✨', from: '#2c2c2e', to: '#1c1c1e' },
 }
 

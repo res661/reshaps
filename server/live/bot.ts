@@ -73,6 +73,9 @@ export async function onLiveCallback(cq: any): Promise<boolean> {
     return true
   }
   await tgSafe('answerCallbackQuery', { callback_query_id: cq.id, text: r.toast ?? '', show_alert: !!r.alert })
+  // «🔥 Я тут» из вечернего напоминания в чате с ботом — меняем сообщение на итог
+  if (cq.message && card.kind === 'streak' && act === 'c')
+    await tgSafe('editMessageText', { chat_id: cq.message.chat.id, message_id: cq.message.message_id, text: `${esc(card.emoji)} <b>${esc(card.title)}</b>\n${esc(r.toast ?? '')}`, parse_mode: 'HTML', reply_markup: rows(appRow('Мои стрики', 'screen=streaks')) })
   if (r.changed) {
     save()
     refresh(card)

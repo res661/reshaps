@@ -538,3 +538,121 @@
 .kindEmoji {
   font-size: 28px;
 }
+
+/* ---------- v6: настоящая картинка карточки ---------- */
+.real {
+  margin: 0 var(--page-pad, 16px);
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--card);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+.realImg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.real .pButtons {
+  padding: 8px;
+}
+
+.tpl[data-active='true'] {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* ---------- стрики ---------- */
+.checkBtn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: calc(100% - 2 * var(--page-pad, 16px));
+  margin: 16px var(--page-pad, 16px) 0;
+  padding: 16px;
+  border: 0;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #ff9f0a, #ff375f);
+  color: #fff;
+  font-size: 19px;
+  font-weight: 700;
+  box-shadow: 0 8px 24px rgba(255, 85, 50, 0.35);
+}
+
+.checkBtn span {
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+.checkBtn[data-done='true'] {
+  background: var(--card);
+  color: var(--text);
+  box-shadow: none;
+}
+
+.checkBtn:active {
+  transform: scale(0.98);
+}
+
+.cal {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  padding: 12px;
+}
+
+.calHead {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--hint);
+}
+
+.calDay {
+  position: relative;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--field);
+}
+
+.calDay i {
+  font-style: normal;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.calDay small {
+  position: absolute;
+  right: 4px;
+  bottom: 2px;
+  font-size: 9px;
+  color: var(--hint);
+}
+
+.calDay[data-s='done'] {
+  background: linear-gradient(135deg, rgba(255, 159, 10, 0.35), rgba(255, 55, 95, 0.35));
+}
+
+.calDay[data-s='frozen'] {
+  background: rgba(10, 132, 255, 0.28);
+}
+
+.calDay[data-s='miss'] i {
+  color: var(--hint);
+}
+
+.calDay[data-s='today'] {
+  background: transparent;
+  outline: 2px dashed #ff9f0a;
+  outline-offset: -2px;
+}
+
+.calDay[data-s='future'],
+.calDay[data-s='before'] {
+  opacity: 0.35;
+}

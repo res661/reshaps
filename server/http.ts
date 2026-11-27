@@ -11,6 +11,7 @@ import { myData, wipeMyData } from './privacy.ts'
 import { validateInitData } from './validateInitData.ts'
 import { cardsApi, myCards } from './live/api.ts'
 import { cardJpeg } from './live/send.ts'
+import { validTz } from './live/streak.ts'
 import { thumbPng } from './cards/thumbs.ts'
 
 const DIST = resolve('dist')
@@ -59,7 +60,14 @@ function auth(req: IncomingMessage): Owner | null {
   const result = validateInitData(initData, { maxAgeSec: 7 * 24 * 3600 })
   if (!result.ok || !result.user) return null
   const u = result.user
-  return getOwner(u.id, [u.first_name, u.last_name].filter(Boolean).join(' '), u.username)
+  const owner = getOwner(u.id, [u.first_name, u.last_name].filter(Boolean).join(' '), u.username)
+  // часовой пояс телефона — для стриков и вечерних напоминаний
+  const tz = validTz(String(req.headers['x-tz'] ?? ''))
+  if (tz && owner.tz !== tz) {
+    owner.tz = tz
+    save()
+  }
+  return owner
 }
 
 function snapshot(owner: Owner) {
@@ -82,6 +90,7 @@ function snapshot(owner: Owner) {
       .sort((a, b) => b.createdAt - a.createdAt)
       .slice(0, 200),
     cards: myCards(owner.id),
+    settings: { streakRemind: owner.streakRemind !== false, tz: owner.tz ?? 'Europe/Warsaw' },
   }
 }
 
@@ -150,6 +159,11 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string) {
   }
   if (req.method !== 'POST') return send(res, 405, { error: 'method' })
   const body = await readBody(req)
+  if (path === '/api/settings') {
+    if (typeof body.streakRemind === 'boolean') owner.streakRemind = body.streakRemind
+    save()
+    return send(res, 200, snapshot(owner))
+  }
   if (path === '/api/tap') {
     if (typeof body.f === 'string') countTap(`app.${body.f}`)
     return send(res, 200, { ok: true })

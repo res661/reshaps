@@ -8,6 +8,8 @@ import { useToast } from '../../components/useToast.ts'
 import type { AppState } from '../../lib/api.ts'
 import { ApiError, api, track } from '../../lib/api.ts'
 import type { CardKind } from '../../lib/api.ts'
+import { AppGrid, MiniAppScreen } from './apps.tsx'
+import type { DraftInit } from './cards.tsx'
 import { getTelegram, hapticError, hapticPress, hapticSuccess, isTelegramEnv, showPopup, useBackButton, useMainButton } from '../../lib/telegram.ts'
 import { CardRow, CardScreen, CardSetup, GamesHub, MyCards } from './cards.tsx'
 import type { Feature, ScreenName as FeatureScreen } from './catalog.ts'
@@ -27,7 +29,8 @@ export type Route =
   | { name: 'reviews'; id: string; cat?: string }
   | { name: 'catedit'; id?: string }
   | { name: 'rate'; id: string }
-  | { name: 'newcard'; kind: CardKind; edit?: string }
+  | { name: 'newcard'; kind: CardKind; edit?: string; init?: DraftInit }
+  | { name: 'app'; id: string; tab?: 'new' | 'mine' | 'settings' }
   | { name: 'card'; id: string }
 
 export type Act = (path: string, body: unknown, ok?: string) => Promise<AppState | null>
@@ -45,10 +48,13 @@ function initialStack(): Route[] {
   if (/^\d+$/.test(reviews)) return [{ name: 'home' }, { name: 'reviews', id: reviews, cat: rvCat || undefined }]
   const card = params.get('card') ?? (start.startsWith('card_') ? start.slice(5) : '')
   if (/^\w{4,16}$/.test(card)) return [{ name: 'home' }, { name: 'card', id: card }]
-  const kinds = ['list', 'spy', 'quiz', 'poll', 'test', 'mood']
+  const kinds = ['list', 'spy', 'quiz', 'poll', 'test', 'mood', 'streak']
   const nk = params.get('new') ?? (start.startsWith('new_') ? start.slice(4) : '')
   if (kinds.includes(nk)) return [{ name: 'home' }, { name: 'newcard', kind: nk as CardKind }]
   const screen = params.get('screen')
+  if (screen === 'streaks' || start === 'streaks') return [{ name: 'home' }, { name: 'app', id: 'streaks', tab: 'mine' }]
+  const app = params.get('app') ?? (start.startsWith('app_') ? start.slice(4) : '')
+  if (/^[a-z]{3,12}$/.test(app)) return [{ name: 'home' }, { name: 'app', id: app }]
   if (screen === 'notes' || screen === 'reminders' || screen === 'myreviews' || screen === 'mycards' || screen === 'games') return [{ name: 'home' }, { name: screen }]
   return [{ name: 'home' }]
 }
@@ -177,10 +183,13 @@ export function Reshaps() {
       screen = <RateScreen data={data} nav={nav} id={route.id} />
       break
     case 'newcard':
-      screen = <CardSetup data={data} nav={nav} kind={route.kind} edit={route.edit} reload={() => void load()} />
+      screen = <CardSetup data={data} nav={nav} kind={route.kind} edit={route.edit} init={route.init} reload={() => void load()} />
       break
     case 'card':
       screen = <CardScreen data={data} nav={nav} id={route.id} reload={() => void load()} />
+      break
+    case 'app':
+      screen = <MiniAppScreen data={data} nav={nav} id={route.id} tab={route.tab} reload={() => void load()} />
       break
     case 'mycards':
       screen = <MyCards data={data} nav={nav} />
@@ -362,6 +371,7 @@ function Home({ data, nav }: { data: AppState; nav: Nav }) {
         </Group>
       ) : (
         <>
+          <AppGrid data={data} nav={nav} />
           <Banners open={openId} />
           <Group title="Мои карточки">
             {data.cards.slice(0, 3).map((card) => (

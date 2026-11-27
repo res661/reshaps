@@ -15,6 +15,14 @@ export type PublicReviews = {
   reviews: Array<{ id: string; stars: number; service: string; comment: string | null; author: string; createdAt: number }>
 }
 
+const TZ = (() => {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || ''
+  } catch {
+    return ''
+  }
+})()
+
 /** Счётчик нажатий: только название функции, без данных */
 export function track(f: string) {
   void fetch('/api/tap', {
@@ -33,6 +41,7 @@ export type AppState = {
   reminders: Array<{ id: string; contactName: string; contactUsername?: string; text: string; dueAt: number }>
   notes: Note[]
   cards: CardBrief[]
+  settings?: { streakRemind: boolean; tz: string }
   created?: string
 }
 
@@ -49,7 +58,7 @@ export class ApiError extends Error {
 export async function api<T = AppState>(path: string, body?: unknown, method?: 'GET' | 'POST' | 'DELETE'): Promise<T> {
   const res = await fetch(path, {
     method: method ?? (body === undefined ? 'GET' : 'POST'),
-    headers: { 'content-type': 'application/json', authorization: `tma ${getInitData()}` },
+    headers: { 'content-type': 'application/json', authorization: `tma ${getInitData()}`, 'x-tz': TZ },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   if (!res.ok) throw new ApiError(res.status)
@@ -76,7 +85,23 @@ export function fmtAgo(ts: number): string {
   return `${Math.round(h / 24)} дн`
 }
 
-export type CardKind = 'list' | 'spy' | 'quiz' | 'poll' | 'test' | 'mood'
+export type CardKind = 'list' | 'spy' | 'quiz' | 'poll' | 'test' | 'mood' | 'streak'
+export type StreakBrief = { count: number; best: number; state: 'lit' | 'risk' | 'out'; me: boolean; done: number; need: number; tier: 'none' | 'bronze' | 'silver' | 'gold' | 'legend'; left: string }
+export type StreakDay = { day: string; status: 'done' | 'frozen' | 'miss' | 'today' | 'future' | 'before' }
+export type StreakInfo = {
+  count: number
+  best: number
+  state: 'lit' | 'risk' | 'out'
+  tier: StreakBrief['tier']
+  milestone: number | null
+  left: string
+  me: boolean
+  members: Array<{ id: number; name: string; checked: boolean }>
+  freeze: boolean
+  tz: string
+  days: StreakDay[]
+  total: number
+}
 export type Question = { q: string; options: string[]; correct?: number }
 export type CardBrief = {
   id: string
@@ -90,8 +115,11 @@ export type CardBrief = {
   sent: number
   members: number
   updatedAt: number
+  streak?: StreakBrief
 }
-export type CardDetail = CardBrief & {
+export type CardDetail = Omit<CardBrief, 'streak'> & {
+  image?: string | null
+  streak?: StreakInfo | null
   ownerName: string
   closed: boolean
   phase: 'lobby' | 'play' | 'vote' | 'end' | null
