@@ -72,7 +72,15 @@ async function poll() {
       )
       for (const u of updates) {
         offset = u.update_id + 1
-        await handleUpdate(u)
+        // только тип апдейта, без содержимого
+        const kind = Object.keys(u).find((k) => k !== 'update_id') ?? '?'
+        const t0 = Date.now()
+        try {
+          await handleUpdate(u)
+          console.log(`[upd] ${kind} ok ${Date.now() - t0}ms`)
+        } catch (e) {
+          console.error(`[upd] ${kind} failed:`, (e as Error).message)
+        }
       }
     } catch (err) {
       console.warn('[poll]', (err as Error).message)
@@ -92,4 +100,5 @@ process.on('SIGTERM', () => {
   flush()
   process.exit(0)
 })
+console.log('[poll] started')
 void poll()
