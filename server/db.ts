@@ -157,6 +157,8 @@ export type ReviewRequest = {
   business?: { connectionId: string; chatId: number; messageId: number }
   /** Карточка отправлена картинкой: правим через editMessageMedia */
   photo?: boolean
+  /** Инлайн-копия — текст с картинкой-превью */
+  preview?: boolean
   createdAt: number
 }
 
@@ -202,6 +204,8 @@ export type LiveCard = {
   msgs: Array<{ chatId: number; messageId: number; text?: boolean }>
   /** Карточка отправлена картинкой (иначе — текстом) */
   photo?: boolean
+  /** Инлайн-копии — текстом с большой картинкой-превью сверху (кнопки видны у всех) */
+  preview?: boolean
   createdAt: number
   updatedAt: number
 }

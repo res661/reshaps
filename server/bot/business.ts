@@ -206,7 +206,7 @@ export async function onBusinessMessage(msg: any) {
       const req = newRequest(owner, reviewCmd[2])
       req.status = 'open'
       let where = owner.rights.canReply ? await sendReviewPhoto(req, msg.business_connection_id, msg.chat.id) : null
-      if (where) req.photo = true
+      if (where) req.preview = true
       else where = await sendBusinessCard(owner, msg, renderReview(req))
       if (where) req.business = where
       save()

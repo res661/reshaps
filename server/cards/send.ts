@@ -126,11 +126,26 @@ export async function editPhotoCard(where: Where, v: CardView, caption: string, 
       )
       if (msg && typeof msg === 'object') rememberFileId(img.hash, msg)
     }
-    return true
   } catch (err) {
-    if (err instanceof TgError && /not modified/i.test(err.message)) return true
-    console.warn('[cards] editMessageMedia:', (err as Error).message)
-    return false
+    if (!(err instanceof TgError && /not modified/i.test(err.message))) {
+      console.warn('[cards] editMessageMedia:', (err as Error).message)
+      return false
+    }
+  }
+  // Telegram может снять клавиатуру при замене картинки (так было у инлайн-карточек в личке) —
+  // поэтому после каждой правки отдельно досылаем полную клавиатуру
+  await resendMarkup(target, markup, where.inlineMessageId ? 'inline' : where.connectionId ? 'business' : 'chat')
+  return true
+}
+
+export async function resendMarkup(target: Record<string, unknown>, markup: any, kind: string) {
+  if (!countButtons(markup)) return
+  try {
+    await tg('editMessageReplyMarkup', { ...target, reply_markup: markup })
+    console.log(`[cards] ${kind} edit: markup re-sent ok buttons=${countButtons(markup)}`)
+  } catch (err) {
+    if (err instanceof TgError && /not modified/i.test(err.message)) console.log(`[cards] ${kind} edit: markup kept buttons=${countButtons(markup)}`)
+    else console.warn(`[cards] ${kind} edit: markup re-send failed:`, (err as Error).message)
   }
 }
 
@@ -154,7 +169,7 @@ const countButtons = (m: any): number => (m?.inline_keyboard ?? []).reduce((a: n
 export async function ensureButtons(kind: string, target: Record<string, unknown>, sent: any, markup: any) {
   const want = countButtons(markup)
   const got = countButtons(sent?.reply_markup)
-  console.log(`[business] ${kind} photo buttons sent=${want} returned=${got}`)
+  console.log(`[business] ${kind} card buttons sent=${want} returned=${got}`)
   if (!want || got) return
   for (let i = 0; i < 2; i++) {
     await new Promise((r) => setTimeout(r, 600 * (i + 1)))
@@ -164,3 +179,41 @@ export async function ensureButtons(kind: string, target: Record<string, unknown
   }
 }
 
+
+/** Превью-картинка над текстом: так инлайн-карточка остаётся текстовым сообщением, и кнопки видят все */
+export function previewOptions(hash: string) {
+  return { url: cardUrl(hash), prefer_large_media: true, show_above_text: true }
+}
+
+/** Отправить карточку текстом с большой картинкой-превью сверху (для личек: кнопки видят обе стороны) */
+export async function sendPreviewCard(to: { chatId: number; connectionId?: string }, v: CardView, text: string, markup: any): Promise<any | null> {
+  if (!state.webappUrl) return null
+  const img = await prepare(v)
+  if (!img) return null
+  try {
+    return await tg('sendMessage', { business_connection_id: to.connectionId, chat_id: to.chatId, text, parse_mode: 'HTML', link_preview_options: previewOptions(img.hash), reply_markup: markup })
+  } catch (err) {
+    console.warn('[cards] send preview:', (err as Error).message)
+    return null
+  }
+}
+
+/** Правка карточки «текст + картинка-превью»: текст, новая картинка и полная клавиатура одним вызовом */
+export async function editPreviewCard(where: Where | string, v: CardView, text: string, markup: any): Promise<boolean> {
+  const w: Where = typeof where === 'string' ? { inlineMessageId: where } : where
+  const img = await prepare(v)
+  const target = w.inlineMessageId ? { inline_message_id: w.inlineMessageId } : { business_connection_id: w.connectionId, chat_id: w.chatId, message_id: w.messageId }
+  const params: Record<string, unknown> = { ...target, text, parse_mode: 'HTML', reply_markup: markup }
+  params.link_preview_options = img && state.webappUrl ? previewOptions(img.hash) : { is_disabled: true }
+  const kind = w.inlineMessageId ? 'inline' : 'business'
+  try {
+    await tg('editMessageText', params)
+    console.log(`[cards] ${kind} preview edit ok buttons=${countButtons(markup)}`)
+  } catch (err) {
+    if (!(err instanceof TgError && /not modified/i.test(err.message))) {
+      console.warn(`[cards] ${kind} preview edit:`, (err as Error).message)
+      return false
+    }
+  }
+  return true
+}

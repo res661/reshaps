@@ -9,7 +9,7 @@ import { esc, tgSafe } from '../tg.ts'
 import { nameOf, rows, short, state } from './core.ts'
 import type { Markup } from './core.ts'
 import type { ReviewView } from '../cards/render.ts'
-import { cardUrl, editPhotoCard, ensureButtons, prepare, sendPhotoCard } from '../cards/send.ts'
+import { cardUrl, editPhotoCard, editPreviewCard, ensureButtons, prepare, previewOptions, sendPreviewCard } from '../cards/send.ts'
 
 const MON = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря']
 
@@ -45,7 +45,7 @@ function reviewCaption(req: ReviewRequest, withLink = false) {
 /** В личку от имени владельца картинкой. null — не вышло (тогда шлём текстом) */
 export async function sendReviewPhoto(req: ReviewRequest, connectionId: string, chatId: number) {
   const { markup } = renderReview(req)
-  const sent = await sendPhotoCard({ chatId, connectionId }, reviewView(req), reviewCaption(req, true), markup)
+  const sent = await sendPreviewCard({ chatId, connectionId }, reviewView(req), reviewCaption(req, true), markup)
   if (!sent) return null
   await ensureButtons('review', { business_connection_id: connectionId, chat_id: chatId, message_id: sent.message_id }, sent, markup)
   return { connectionId, chatId, messageId: sent.message_id as number }
@@ -143,11 +143,19 @@ export function renderReview(req: ReviewRequest): { text: string; markup: Markup
 
 export async function editReviewCard(req: ReviewRequest) {
   const { text, markup } = renderReview(req)
-  if (req.photo) {
+  if (req.preview) {
+    if (req.inlineMessageId && !(await editPreviewCard(req.inlineMessageId, reviewView(req), reviewCaption(req), markup)))
+      await tgSafe('editMessageText', { inline_message_id: req.inlineMessageId, text, parse_mode: 'HTML', reply_markup: markup, link_preview_options: { is_disabled: true } })
+    const w = req.business
+    if (w && !(await editPreviewCard({ connectionId: w.connectionId, chatId: w.chatId, messageId: w.messageId }, reviewView(req), reviewCaption(req, true), markup)))
+      await tgSafe('editMessageText', { business_connection_id: w.connectionId, chat_id: w.chatId, message_id: w.messageId, text: reviewCaption(req, true), parse_mode: 'HTML', reply_markup: markup, link_preview_options: { is_disabled: true } })
+    return
+  }
+  if (req.photo || req.preview) {
     const view = reviewView(req)
-    if (req.inlineMessageId && !(await editPhotoCard({ inlineMessageId: req.inlineMessageId }, view, reviewCaption(req), markup)))
+    if (req.photo && req.inlineMessageId && !(await editPhotoCard({ inlineMessageId: req.inlineMessageId }, view, reviewCaption(req), markup)))
       await tgSafe('editMessageCaption', { inline_message_id: req.inlineMessageId, caption: reviewCaption(req), parse_mode: 'HTML', reply_markup: markup })
-    if (req.business) {
+    if (req.business && req.photo) {
       const w = req.business
       if (!(await editPhotoCard({ connectionId: w.connectionId, chatId: w.chatId, messageId: w.messageId }, view, reviewCaption(req, true), markup)))
         await tgSafe('editMessageCaption', { business_connection_id: w.connectionId, chat_id: w.chatId, message_id: w.messageId, caption: reviewCaption(req, true), parse_mode: 'HTML', reply_markup: markup })
@@ -176,19 +184,15 @@ export async function reviewArticle(owner: Owner, query?: string) {
   const { text, markup } = renderReview(req)
   const img = state.webappUrl ? await prepare(reviewView(req)) : null
   if (img) {
-    req.photo = true
+    req.preview = true
     save()
     return {
-      type: 'photo',
+      type: 'article',
       id: req.id,
-      photo_url: cardUrl(img.hash),
-      thumbnail_url: cardUrl(img.hash),
-      photo_width: 1080,
-      photo_height: 720,
       title: '⭐ Попросить отзыв',
       description: req.service ? catLabel(req) : 'Клиент выберет категорию',
-      caption: text,
-      parse_mode: 'HTML',
+      thumbnail_url: cardUrl(img.hash),
+      input_message_content: { message_text: text, parse_mode: 'HTML', link_preview_options: previewOptions(img.hash) },
       reply_markup: markup,
     }
   }

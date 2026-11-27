@@ -1148,6 +1148,13 @@ async function onCallback(cq: any) {
   return answer(cq.id)
 }
 
+/** Диагностика: сколько кнопок у карточки после правки — только счётчики, без текста */
+function logBusinessEdit(m: any) {
+  if (!m?.via_bot && !m?.sender_business_bot) return
+  const n = (m.reply_markup?.inline_keyboard ?? []).reduce((a: number, r: any[]) => a + r.length, 0)
+  console.log(`[biz-edit] via_bot=${m.via_bot ? 'yes' : 'no'} photo=${m.photo ? 'yes' : 'no'} buttons=${n}`)
+}
+
 export async function handleUpdate(u: any) {
   try {
     if (u.business_connection) await onConnection(u.business_connection)
@@ -1157,6 +1164,7 @@ export async function handleUpdate(u: any) {
     else if (u.chosen_inline_result) onChosen(u.chosen_inline_result)
     else if (u.callback_query) await onCallback(u.callback_query)
     else if (u.widget_query) await onWidgetQuery(u.widget_query)
+    else if (u.edited_business_message) logBusinessEdit(u.edited_business_message)
   } catch (err) {
     console.error('[update]', (err as Error).message)
   }
