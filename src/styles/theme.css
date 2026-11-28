@@ -50,7 +50,7 @@
   --radius-sheet: 20px;
   --radius-pill: 999px;
 
-  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro', Roboto, 'Segoe UI', sans-serif;
+  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'SF Pro', Inter, Roboto, 'Segoe UI', system-ui, sans-serif;
   --row: 60px;
   --tile: 30px;
   --group-gap: 20px;

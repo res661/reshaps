@@ -163,10 +163,11 @@ describe('ether', { concurrency: false }, () => {
     for (const u of [oa, ol, { id: 404, name: 'Илья' }, { id: 405, name: 'Оля' }]) toggleLike(u, fresh.id)
     const tip = startTip(oa, fresh.id, 15)
     fulfillTip(tip.payload)
+    const later = publishPost(ol, { text: 'Только что и без реакций', hours: 6 })
     const hot = feed(oa, 'hot', {})
     assert.equal(hot[0].id, fresh.id)
     const neu = feed(oa, 'new', {})
-    assert.equal(neu[0].id, fresh.id)
+    assert.equal(neu[0].id, later.id)
   })
 
   test('HTTP: 401 without HMAC, post and feed with signed initData', async () => {

@@ -26,7 +26,7 @@ import { NoticesSheet } from './Notices.tsx'
 import { Profile } from './Profile.tsx'
 import { Dissolve } from './Dissolve.tsx'
 import { Island, MorphSheet } from './Island.tsx'
-import { compactCount, leftLabel, topReactions } from './format.ts'
+import { compactCount, leftLabel, splitReactions, topReactions } from './format.ts'
 import s from './pulse.module.css'
 
 const SIGNALS = [
@@ -118,7 +118,7 @@ export function PulseApp({ nav, friends = false }: { nav: Nav; friends?: boolean
   const [tab, setTab] = useState<'friends' | 'ether'>('ether')
   const [data, setData] = useState<PulseState | null>(null)
   const [feed, setFeed] = useState<EtherState | null>(null)
-  const [sort, setSort] = useState<'hot' | 'new'>('hot')
+  const [sort, setSort] = useState<'hot' | 'new'>('new')
   const [load, setLoad] = useState<'ok' | 'wait' | 'auth' | 'err'>('wait')
   const [view, setView] = useState<
     | { name: 'home' }
@@ -665,9 +665,9 @@ function CometsHome({
           </button>
         </div>
       </div>
-      <div className={s.sortSeg} role="tablist" aria-label="Сортировка">
-        <button type="button" role="tab" aria-selected={sort === 'hot'} className={`${s.sortBtn} ${sort === 'hot' ? s.sortOn : ''}`} onClick={() => onSort('hot')}>Горячее</button>
-        <button type="button" role="tab" aria-selected={sort === 'new'} className={`${s.sortBtn} ${sort === 'new' ? s.sortOn : ''}`} onClick={() => onSort('new')}>Новое</button>
+      <div className={s.sortSeg} role="tablist" aria-label="Сортировка" data-testid="sort-seg">
+        <button type="button" role="tab" aria-selected={sort === 'new'} className={`${s.sortBtn} ${sort === 'new' ? s.sortOn : ''}`} data-testid="sort-lenta" onClick={() => onSort('new')}>Лента</button>
+        <button type="button" role="tab" aria-selected={sort === 'hot'} className={`${s.sortBtn} ${sort === 'hot' ? s.sortOn : ''}`} data-testid="sort-hot" onClick={() => onSort('hot')}>Горячее</button>
       </div>
       {feed?.stories?.length ? <StoryRow stories={feed.stories} /> : null}
       {hall ? (
@@ -754,7 +754,7 @@ function PostCard({
   const { showToast } = useToast()
   const [tip, setTip] = useState(false)
   const [burnOpen, setBurnOpen] = useState(false)
-  const [reactOpen, setReactOpen] = useState(false)
+  const [reactOpen, setReactOpen] = useState<'pos' | 'neg' | 'all' | null>(null)
   const [more, setMore] = useState(false)
   const [comments, setComments] = useState(false)
   const [dissolving, setDissolving] = useState(false)
@@ -776,7 +776,12 @@ function PostCard({
     if (post.author.link) openTelegramLink(post.author.link)
   }
   const liked = post.likedBy ?? []
-  const reactLead = topReactions(post.reactions ?? [])
+  const reactions = post.reactions ?? []
+  const sides = splitReactions(reactions)
+  const posLead = topReactions(sides.positive, 2)
+  const negLead = topReactions(sides.negative, 2)
+  const reactLead = topReactions(reactions)
+  const isAnon = post.author.kind === 'anon'
 
   useEffect(() => {
     if (hall) return
@@ -842,35 +847,68 @@ function PostCard({
         <div className={`${s.life} ${grow ? s.lifeGrow : ''} ${burnFlash ? s.lifeBurnFlash : ''}`} data-testid="life-bar" data-flash={grow ? 'extend' : burnFlash ? 'burn' : undefined}><i style={{ width: `${Math.round(Math.max(2, life * 100))}%` }} />{burnFlash ? <span className={s.fireBurst} aria-hidden>🔥🔥🔥</span> : null}</div>
         <div className={s.postFoot} data-testid="post-foot">
           <div className={s.footMain}>
-            <button
-              type="button"
-              className={`${s.reactPill} ${(post.reactions ?? []).some((r) => r.mine) ? s.reactPillOn : ''}`}
-              data-testid="react-pill"
-              aria-label="Реакции"
-              onClick={() => { hapticPress(); setReactOpen(true) }}
-            >
-              <span className={s.reactStack} aria-hidden>
-                {(reactLead.emojis.length ? reactLead.emojis : ['❤️']).map((e) => (
-                  <span key={e}>{e}</span>
-                ))}
-              </span>
-              {reactLead.total ? compactCount(reactLead.total) : ''}
-            </button>
+            {isAnon ? (
+              <>
+                <button
+                  type="button"
+                  className={`${s.reactPill} ${sides.positive.some((r) => r.mine) ? s.reactPillOn : ''}`}
+                  data-testid="react-pill-pos"
+                  aria-label="Положительные реакции"
+                  onClick={() => { hapticPress(); setReactOpen('pos') }}
+                >
+                  <span className={s.reactStack} aria-hidden>
+                    {(posLead.emojis.length ? posLead.emojis : ['❤️']).map((e) => (
+                      <span key={e}>{e}</span>
+                    ))}
+                  </span>
+                  {posLead.total ? compactCount(posLead.total) : ''}
+                </button>
+                <button
+                  type="button"
+                  className={`${s.reactPill} ${s.reactPillNeg} ${sides.negative.some((r) => r.mine) ? s.reactPillOn : ''}`}
+                  data-testid="react-pill-neg"
+                  aria-label="Негативные реакции"
+                  onClick={() => { hapticPress(); setReactOpen('neg') }}
+                >
+                  <span className={s.reactStack} aria-hidden>
+                    {(negLead.emojis.length ? negLead.emojis : ['👎']).map((e) => (
+                      <span key={e}>{e}</span>
+                    ))}
+                  </span>
+                  {negLead.total ? compactCount(negLead.total) : ''}
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                className={`${s.reactPill} ${reactions.some((r) => r.mine) ? s.reactPillOn : ''}`}
+                data-testid="react-pill"
+                aria-label="Реакции"
+                onClick={() => { hapticPress(); setReactOpen('all') }}
+              >
+                <span className={s.reactStack} aria-hidden>
+                  {(reactLead.emojis.length ? reactLead.emojis : (post.reactionMode === 'stars' ? ['⭐'] : ['❤️'])).map((e) => (
+                    <span key={e}>{e}</span>
+                  ))}
+                </span>
+                {reactLead.total ? compactCount(reactLead.total) : ''}
+              </button>
+            )}
             <button type="button" className={s.act} aria-label="Комментарии" onClick={() => { hapticPress(); setComments(true) }}>
-              <MessageCircle size={18} strokeWidth={1.5} /> {post.commentCount ? compactCount(post.commentCount) : ''}
+              <MessageCircle size={17} strokeWidth={1.7} /> {post.commentCount ? compactCount(post.commentCount) : ''}
             </button>
-            <button type="button" className={s.act} aria-label="Продлить" onClick={() => { hapticPress(); setTip(true) }}>
-              <Star size={18} strokeWidth={1.5} /> {post.stars ? compactCount(post.stars) : ''}
+            <button type="button" className={s.act} aria-label="Продлить" data-testid="extend-btn" onClick={() => { hapticPress(); setTip(true) }}>
+              <Star size={17} strokeWidth={1.7} /> {post.stars ? compactCount(post.stars) : ''}
             </button>
-            {post.author.kind === 'anon' && !hall ? (
+            {isAnon && !hall ? (
               <button type="button" className={`${s.act} ${s.actIcon}`} aria-label="Сжечь" data-testid="burn-btn" onClick={() => { hapticPress(); setBurnOpen(true) }}>
-                <Flame size={18} strokeWidth={1.5} />
+                <Flame size={17} strokeWidth={1.7} />
               </button>
             ) : null}
           </div>
           <span className={`${s.timer} ${!hall && left < 15 * 60_000 ? s.timerLow : ''}`} data-testid="timer">{hall ? leftLabel(Math.max(0, (post.hallUntil ?? 0) - Date.now())) : leftLabel(left)}</span>
           <button type="button" className={`${s.act} ${s.actIcon} ${s.more}`} aria-label="Ещё" onClick={() => { hapticPress(); setMore(true) }}>
-            <MoreHorizontal size={18} strokeWidth={1.5} />
+            <MoreHorizontal size={17} strokeWidth={1.7} />
           </button>
         </div>
       </article>
@@ -906,9 +944,9 @@ function PostCard({
         </BottomSheet>
       ) : null}
       {reactOpen ? (
-        <BottomSheet open title="Реакции" onClose={() => setReactOpen(false)}>
+        <BottomSheet open title={reactOpen === 'neg' ? 'Негативные реакции' : reactOpen === 'pos' ? 'Положительные реакции' : 'Реакции'} onClose={() => setReactOpen(null)}>
           <div className={s.reactPicker} data-testid="react-picker">
-            {(post.reactions ?? []).map((r) => (
+            {(reactOpen === 'pos' ? sides.positive : reactOpen === 'neg' ? sides.negative : reactions).map((r) => (
               <button
                 key={r.emoji}
                 type="button"

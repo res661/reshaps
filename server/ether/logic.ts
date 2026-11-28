@@ -419,7 +419,8 @@ function authorView(p: EtherPost, viewerId: number, people: Record<number, { nam
 
 function hotScore(p: EtherPost, at: number) {
   const ageH = Math.max(0, (at - p.createdAt) / 3600_000)
-  return (p.likes.length + p.stars * 2 + 1) / Math.pow(ageH + 2, 1.2)
+  const likes = p.likes.length + (p.reactions?.['❤️']?.length ?? 0)
+  return (likes + p.extraHours * 5 + 1) / Math.pow(ageH + 2, 1.2)
 }
 
 export type FeedSort = 'hot' | 'new'

@@ -48,7 +48,11 @@ function people() {
   return out
 }
 
-function pack(owner: Owner, sort: 'hot' | 'new' = 'hot') {
+function parseSort(v: unknown): 'hot' | 'new' {
+  return v === 'hot' ? 'hot' : 'new'
+}
+
+function pack(owner: Owner, sort: 'hot' | 'new' = 'new') {
   const me = ensureUser(owner)
   return {
     sort,
@@ -79,7 +83,7 @@ export async function etherApi(req: IncomingMessage, res: ServerResponse, path: 
   try {
     ensureUser(owner)
     if (req.method === 'GET' && path === '/api/ether') {
-      const sort = url.searchParams.get('sort') === 'new' ? 'new' : 'hot'
+      const sort = parseSort(url.searchParams.get('sort'))
       return send(res, 200, pack(owner, sort))
     }
     if (req.method === 'POST' && path === '/api/ether/post') {
@@ -91,13 +95,13 @@ export async function etherApi(req: IncomingMessage, res: ServerResponse, path: 
       } else {
         publishPost(owner, { text: String(body.text ?? ''), hours: Number(body.hours), anon: true, photo: body.photo != null ? String(body.photo) : undefined })
       }
-      const sort = body.sort === 'new' ? 'new' : 'hot'
+      const sort = parseSort(body.sort)
       return send(res, 200, pack(owner, sort))
     }
     if (req.method === 'POST' && path === '/api/ether/like') {
       const id = String(body.id ?? '')
       toggleLike(owner, id)
-      const sort = body.sort === 'new' ? 'new' : 'hot'
+      const sort = parseSort(body.sort)
       return send(res, 200, pack(owner, sort))
     }
     if (req.method === 'POST' && path === '/api/ether/react') {
@@ -110,12 +114,12 @@ export async function etherApi(req: IncomingMessage, res: ServerResponse, path: 
         return send(res, 200, { url: urlInv, ...r })
       }
       toggleReaction(owner, id, emoji)
-      const sort = body.sort === 'new' ? 'new' : 'hot'
+      const sort = parseSort(body.sort)
       return send(res, 200, pack(owner, sort))
     }
     if (req.method === 'POST' && path === '/api/ether/report') {
       const r = reportPost(owner, String(body.id ?? ''))
-      const sort = body.sort === 'new' ? 'new' : 'hot'
+      const sort = parseSort(body.sort)
       return send(res, 200, { ...pack(owner, sort), report: r })
     }
     if (req.method === 'POST' && path === '/api/ether/tip') {
@@ -125,7 +129,7 @@ export async function etherApi(req: IncomingMessage, res: ServerResponse, path: 
     }
     if (req.method === 'POST' && path === '/api/ether/comment') {
       addComment(owner, String(body.id ?? ''), String(body.text ?? ''), Boolean(body.anon))
-      const sort = body.sort === 'new' ? 'new' : 'hot'
+      const sort = parseSort(body.sort)
       return send(res, 200, pack(owner, sort))
     }
     if (req.method === 'POST' && path === '/api/ether/photo') {
@@ -151,7 +155,7 @@ export async function etherApi(req: IncomingMessage, res: ServerResponse, path: 
     }
     if (req.method === 'POST' && path === '/api/ether/credit/apply') {
       applyCredit(owner, String(body.id ?? ''), Number(body.hours))
-      const sort = body.sort === 'new' ? 'new' : 'hot'
+      const sort = parseSort(body.sort)
       return send(res, 200, { ...pack(owner, sort), profile: profileView(owner, people()) })
     }
     if (req.method === 'GET' && path === '/api/ether/profile') {

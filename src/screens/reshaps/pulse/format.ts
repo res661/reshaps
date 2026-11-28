@@ -40,3 +40,19 @@ export function topReactions(
     .map((r) => r.emoji)
   return { emojis, total }
 }
+
+/** Свободные негативные реакции на анонимных (и личных) постах. */
+export const NEGATIVE_REACTIONS = ['👎', '🤡', '💩'] as const
+
+export function isNegativeReaction(emoji: string) {
+  return (NEGATIVE_REACTIONS as readonly string[]).includes(emoji)
+}
+
+/** Делит реакции на плюс и минус, чтобы негатив был виден отдельно. */
+export function splitReactions<T extends { emoji: string; count: number }>(reactions: T[]) {
+  const list = Array.isArray(reactions) ? reactions : []
+  return {
+    positive: list.filter((r) => !isNegativeReaction(r.emoji)),
+    negative: list.filter((r) => isNegativeReaction(r.emoji)),
+  }
+}

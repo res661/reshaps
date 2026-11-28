@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { leftLabel, compactCount, topReactions } from '../src/screens/reshaps/pulse/format.ts'
+import { leftLabel, compactCount, topReactions, splitReactions, isNegativeReaction } from '../src/screens/reshaps/pulse/format.ts'
 
 describe('leftLabel', () => {
   test('keeps remaining time on one compact line', () => {
@@ -42,5 +42,25 @@ describe('topReactions', () => {
     assert.deepEqual(topReactions(list, 2), { emojis: ['❤️', '🤡'], total: 1261 })
     assert.deepEqual(topReactions([]), { emojis: [], total: 0 })
     assert.deepEqual(topReactions([{ emoji: '❤️', count: 0 }, { emoji: '👎', count: 0 }]), { emojis: [], total: 0 })
+  })
+})
+
+describe('splitReactions', () => {
+  test('keeps negative reactions visible as their own group', () => {
+    const list = [
+      { emoji: '❤️', count: 99_000 },
+      { emoji: '👎', count: 10 },
+      { emoji: '🤡', count: 50 },
+      { emoji: '💩', count: 1 },
+    ]
+    const { positive, negative } = splitReactions(list)
+    assert.deepEqual(topReactions(positive), { emojis: ['❤️'], total: 99_000 })
+    assert.deepEqual(topReactions(negative), { emojis: ['🤡', '👎', '💩'], total: 61 })
+    assert.deepEqual(topReactions(negative, 2), { emojis: ['🤡', '👎'], total: 61 })
+    assert.equal(isNegativeReaction('❤️'), false)
+    assert.equal(isNegativeReaction('👎'), true)
+    assert.equal(isNegativeReaction('🤡'), true)
+    assert.equal(isNegativeReaction('💩'), true)
+    assert.deepEqual(splitReactions([]), { positive: [], negative: [] })
   })
 })
