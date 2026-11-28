@@ -4,6 +4,7 @@
  */
 import { db, save } from './db.ts'
 import { wipeSwipe } from './swipe/store.ts'
+import { wipePulse, pulse } from './pulse/store.ts'
 import { forgetAvatar } from './cards/avatars.ts'
 
 export function myData(uid: number) {
@@ -21,6 +22,9 @@ export function myData(uid: number) {
       .filter((c) => c.ownerId !== uid && c.members.some((m) => m.id === uid))
       .map((c) => ({ id: c.id, title: c.title, kind: c.kind, mood: c.moods?.[uid] ?? null, answers: c.answers?.[uid] ?? null })),
     spaces: Object.values(db.spaces).filter((s) => s.members.some((m) => m.id === uid)).map((s) => ({ id: s.id, title: s.title, own: s.ownerId === uid })),
+    pulse: {
+      friends: (pulse.friends ?? []).filter((f) => f.a === uid || f.b === uid).length,
+    },
     pending: Object.entries(db.forwards)
       .filter(([k]) => k.startsWith(`${uid}:`))
       .map(([k, v]) => ({ key: k, ...v })),
@@ -30,6 +34,7 @@ export function myData(uid: number) {
 /** Удаляет всё, что связано с пользователем. Отзывы, которые он оставил другим, обезличиваются */
 export function wipeMyData(uid: number) {
   wipeSwipe(uid)
+  wipePulse(uid)
   const key = String(uid)
   delete db.owners[key]
   delete db.users[key]

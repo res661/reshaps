@@ -4,12 +4,14 @@ loadBoxEnv()
 loadEnv()
 
 const { flush } = await import('./db.ts')
+const { flush: flushPulse } = await import('./pulse/store.ts')
 const { tg } = await import('./tg.ts')
 const { state } = await import('./bot/core.ts')
 const { handleUpdate } = await import('./bot/handlers.ts')
 const { tick } = await import('./bot/scheduler.ts')
 const { startHttp } = await import('./http.ts')
 const { handleSwipeUpdate } = await import('./swipe/bot.ts')
+const { handlePulseUpdate, installPulseNotify } = await import('./pulse/bot.ts')
 
 const PORT = Number(process.env.PORT ?? 3100)
 state.webappUrl = process.env.WEBAPP_URL ?? ''
@@ -19,8 +21,8 @@ state.webappUrl = process.env.WEBAPP_URL ?? ''
 const DESIGN = process.env.RESHAPS_FULL !== '1'
 // Свайп живой всегда: my_chat_member + channel_post + пересланные посты. Остальные функции — макет, пока нет RESHAPS_FULL=1.
 const ALLOWED = DESIGN
-  ? ['message', 'my_chat_member', 'channel_post']
-  : ['message', 'callback_query', 'inline_query', 'chosen_inline_result', 'my_chat_member', 'channel_post']
+  ? ['message', 'edited_message', 'my_chat_member', 'channel_post', 'pre_checkout_query']
+  : ['message', 'edited_message', 'callback_query', 'inline_query', 'chosen_inline_result', 'my_chat_member', 'channel_post', 'pre_checkout_query']
 
 async function designUpdate(u: any) {
   const msg = u.message
@@ -30,7 +32,7 @@ async function designUpdate(u: any) {
   const url = state.webappUrl
   await tg('sendMessage', {
     chat_id: msg.chat.id,
-    text: '👋 <b>Reshaps</b> — свайп каналов и чатов.\n\n1. Добавь @reshapsbot <b>админом</b> в свой канал или группу\n2. Открой приложение → «Свой канал/чат»\n3. Выбери 1–2 поста (или перешли их сюда) и опубликуй\n\nС другого аккаунта карточка появится в колоде. Остальные разделы приложения пока в виде макета.',
+    text: '👋 <b>Reshaps · Пульс</b> — живой круг друзей.\n\nСтатусы, огоньки, пинги и вопрос дня. Пригласи друга ссылкой из приложения. Чтобы радар работал в фоне, можно прислать живую геолокацию сюда — храним только последнюю точку, без истории.',
     parse_mode: 'HTML',
     reply_markup: url ? { inline_keyboard: [[{ text: 'Открыть', web_app: { url } }]] } : undefined,
   })
@@ -42,6 +44,7 @@ async function setup() {
   state.mainApp = Boolean(me.has_main_web_app)
   console.log(`[links] ${state.shortName ? `t.me/${me.username}/${state.shortName}?startapp=` : state.mainApp ? `t.me/${me.username}?startapp=` : `t.me/${me.username}?start= (Main Mini App выключено)`}`)
   console.log(`[bot] @${me.username}`)
+  installPulseNotify()
   if (state.webappUrl) {
     await tg('setChatMenuButton', {
       menu_button: { type: 'web_app', text: 'Reshaps', web_app: { url: state.webappUrl } },
@@ -88,7 +91,8 @@ async function poll() {
         const t0 = Date.now()
         try {
           await handleSwipeUpdate(u as any)
-          await (DESIGN ? designUpdate(u) : handleUpdate(u))
+          const pulseDone = await handlePulseUpdate(u as any)
+          if (!pulseDone) await (DESIGN ? designUpdate(u) : handleUpdate(u))
           console.log(`[upd] ${kind} ok ${Date.now() - t0}ms`)
         } catch (e) {
           console.error(`[upd] ${kind} failed:`, (e as Error).message)
@@ -105,13 +109,13 @@ startHttp(PORT)
 await setup()
 // в макете — никаких фоновых задач (напоминания, стрики, перерисовка карточек)
 if (!DESIGN) setInterval(() => void tick(), 15_000)
-console.log(DESIGN ? '[mode] свайп каналов живой; остальные экраны — макет' : '[mode] полная версия')
+console.log(DESIGN ? '[mode] пульс живой; свайп каналов скрыт (RESHAPS_CHANNELS=1 чтобы показать)' : '[mode] полная версия')
 process.on('SIGINT', () => {
-  flush()
+  flush(); flushPulse()
   process.exit(0)
 })
 process.on('SIGTERM', () => {
-  flush()
+  flush(); flushPulse()
   process.exit(0)
 })
 console.log('[poll] started')

@@ -11,7 +11,8 @@ import { DEMO } from '../../lib/demo.ts'
 import type { CardKind } from '../../lib/api.ts'
 import { AppGrid, MiniAppScreen } from './apps.tsx'
 import { SpaceScreen, SpacesScreen } from './spaces.tsx'
-import { AddChannel, HomeTabs, type HomeTab } from './swipe.tsx'
+import { AddChannel } from './swipe.tsx'
+import { PulseApp } from './pulse/Pulse.tsx'
 import type { DraftInit } from './cards.tsx'
 import { getTelegram, hapticError, hapticPress, hapticSuccess, isTelegramEnv, showPopup, useBackButton, useMainButton } from '../../lib/telegram.ts'
 import { CardRow, CardScreen, CardSetup, GamesHub, MyCards } from './cards.tsx'
@@ -73,10 +74,6 @@ export function Reshaps() {
   const [error, setError] = useState<string | null>(null)
   const [stack, setStack] = useState<Route[]>(initialStack)
   const [dir, setDir] = useState<'push' | 'pop'>('push')
-  const [tab, setTab] = useState<HomeTab>(() => {
-    const t = new URLSearchParams(window.location.search).get('tab')
-    return t === 'mine' || t === 'more' ? t : 'swipe'
-  })
 
   const load = useCallback(async () => {
     try {
@@ -165,10 +162,10 @@ export function Reshaps() {
   let screen
   switch (route.name) {
     case 'home':
-      screen = <HomeTabs tab={tab} setTab={setTab} nav={nav} more={<Home data={data} nav={nav} />} />
+      screen = <PulseApp nav={nav} />
       break
     case 'addchannel':
-      screen = <AddChannel nav={nav} />
+      screen = data.channels ? <AddChannel nav={nav} /> : <PulseApp nav={nav} />
       break
     case 'reminders':
       screen = <Reminders {...props} />
@@ -348,7 +345,7 @@ function SoonSheet({ f, onClose }: { f: Feature | null; onClose: () => void }) {
   )
 }
 
-function Home({ data, nav }: { data: AppState; nav: Nav }) {
+export function Home({ data, nav }: { data: AppState; nav: Nav }) {
   const [query, setQuery] = useState('')
   const [soon, setSoon] = useState<Feature | null>(null)
   useMainButton({ text: '✨ Новая карточка в чат', visible: !soon, onClick: () => nav.push({ name: 'mycards' }) })

@@ -16,6 +16,8 @@ import { validTz } from './live/streak.ts'
 import { thumbPng } from './cards/thumbs.ts'
 import { swipeApi } from './swipe/api.ts'
 import { serveSwipeMedia } from './swipe/media.ts'
+import { pulseApi } from './pulse/api.ts'
+import { channelsEnabled } from './pulse/flag.ts'
 
 const DIST = resolve('dist')
 const TYPES: Record<string, string> = {
@@ -99,6 +101,7 @@ function snapshot(owner: Owner) {
     spaces: mySpaces(owner.id),
     linkMode: linkMode(),
     settings: { streakRemind: owner.streakRemind !== false, tz: owner.tz ?? 'Europe/Warsaw' },
+    channels: channelsEnabled(),
   }
 }
 
@@ -108,8 +111,13 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string) {
   const owner = auth(req)
   if (!owner) return send(res, 401, { error: 'unauthorized' })
   if (path.startsWith('/api/swipe')) {
+    if (!channelsEnabled()) return send(res, 404, { error: 'disabled' })
     const body = req.method === 'GET' ? {} : await readBody(req)
     return swipeApi(req, res, path, owner, body)
+  }
+  if (path.startsWith('/api/pulse')) {
+    const body = req.method === 'GET' ? {} : await readBody(req)
+    return pulseApi(req, res, path, owner, body)
   }
   if (req.method === 'GET' && path === '/api/state') return send(res, 200, snapshot(owner))
   if (path === '/api/mydata') {
@@ -316,7 +324,14 @@ export function startHttp(port: number) {
     }
     if (url.pathname.startsWith('/swipe-media/')) return serveSwipeMedia(res, url.pathname)
     // макет: чужие API выключены, свайп живой
-    if (process.env.RESHAPS_FULL !== '1' && (url.pathname.startsWith('/api/') || url.pathname.startsWith('/card/') || url.pathname.startsWith('/thumb/')) && !url.pathname.startsWith('/api/swipe')) return send(res, 410, { error: 'design_mode' })
+    if (
+      process.env.RESHAPS_FULL !== '1' &&
+      (url.pathname.startsWith('/api/') || url.pathname.startsWith('/card/') || url.pathname.startsWith('/thumb/')) &&
+      !url.pathname.startsWith('/api/swipe') &&
+      !url.pathname.startsWith('/api/pulse') &&
+      url.pathname !== '/api/state' &&
+      url.pathname !== '/api/mydata'
+    ) return send(res, 410, { error: 'design_mode' })
     if (url.pathname.startsWith('/api/')) {
       api(req, res, url.pathname).catch((err) => {
         console.error('[api]', (err as Error).message)

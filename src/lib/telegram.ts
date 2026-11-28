@@ -87,6 +87,13 @@ type TelegramWebApp = {
   isFullscreen?: boolean
   contentSafeAreaInset?: SafeInset
   safeAreaInset?: SafeInset
+  openInvoice?: (url: string, cb?: (status: 'paid' | 'cancelled' | 'failed' | 'pending') => void) => void
+  LocationManager?: {
+    init: (cb?: (ok: boolean) => void) => void
+    getLocation: (cb: (loc: { latitude: number; longitude: number; course?: number; speed?: number; horizontal_accuracy?: number } | null) => void) => void
+    isInited?: boolean
+    isAccessGranted?: boolean
+  }
 }
 
 declare global {
@@ -521,4 +528,58 @@ export async function sendToChat(prepared: string | null, query: string, bot: st
   if (tg?.openTelegramLink && isTelegramEnv()) tg.openTelegramLink(url)
   else window.open(url, '_blank')
   return 'link'
+}
+
+export type PulseGeo = { lat: number; lon: number; acc?: number; speed?: number }
+
+/** Гео: LocationManager Mini App, иначе navigator.geolocation. Только с согласия. */
+export function requestPulseGeo(): Promise<PulseGeo | null> {
+  const tg = getTelegram()
+  if (tg?.LocationManager && isTelegramEnv()) {
+    return new Promise((resolve) => {
+      const run = () => {
+        try {
+          tg.LocationManager!.getLocation((loc) => {
+            if (!loc) return resolve(null)
+            resolve({
+              lat: loc.latitude,
+              lon: loc.longitude,
+              acc: loc.horizontal_accuracy,
+              speed: loc.speed,
+            })
+          })
+        } catch {
+          resolve(null)
+        }
+      }
+      try {
+        tg.LocationManager!.init(() => run())
+      } catch {
+        run()
+      }
+    })
+  }
+  if (!navigator.geolocation) return Promise.resolve(null)
+  return new Promise((resolve) => {
+    navigator.geolocation.getCurrentPosition(
+      (p) => resolve({ lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy ?? undefined, speed: p.coords.speed ?? undefined }),
+      () => resolve(null),
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 15_000 },
+    )
+  })
+}
+
+export function openStarsInvoice(url: string): Promise<'paid' | 'cancelled' | 'failed' | 'pending'> {
+  const tg = getTelegram()
+  if (tg?.openInvoice && isTelegramEnv()) {
+    return new Promise((resolve) => {
+      try {
+        tg.openInvoice!(url, (status) => resolve(status))
+      } catch {
+        resolve('failed')
+      }
+    })
+  }
+  window.open(url, '_blank')
+  return Promise.resolve('pending')
 }

@@ -6,6 +6,7 @@ import { after, before, describe, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { loadBoxEnv } from './env.ts'
 
+process.env.RESHAPS_CHANNELS = '1'
 process.env.RESHAPS_SWIPE_TEST = '1'
 process.env.RESHAPS_SWIPE_DATA = join(tmpdir(), 'reshaps-swipe-test')
 loadBoxEnv()

@@ -47,6 +47,8 @@ export type AppState = {
   spaces?: SpaceBrief[]
   linkMode?: 'shortname' | 'main' | 'start'
   created?: string
+  /** Свайп каналов. По умолчанию скрыт; включается RESHAPS_CHANNELS=1 */
+  channels?: boolean
 }
 
 export type Note = { id: string; text: string; tag: string; from?: string; createdAt: number }
