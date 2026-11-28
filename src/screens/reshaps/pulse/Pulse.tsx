@@ -26,7 +26,7 @@ import { NoticesSheet } from './Notices.tsx'
 import { Profile } from './Profile.tsx'
 import { Dissolve } from './Dissolve.tsx'
 import { Island, MorphSheet } from './Island.tsx'
-import { compactCount, leftLabel } from './format.ts'
+import { compactCount, leftLabel, topReactions } from './format.ts'
 import s from './pulse.module.css'
 
 const SIGNALS = [
@@ -754,6 +754,7 @@ function PostCard({
   const { showToast } = useToast()
   const [tip, setTip] = useState(false)
   const [burnOpen, setBurnOpen] = useState(false)
+  const [reactOpen, setReactOpen] = useState(false)
   const [more, setMore] = useState(false)
   const [comments, setComments] = useState(false)
   const [dissolving, setDissolving] = useState(false)
@@ -775,6 +776,7 @@ function PostCard({
     if (post.author.link) openTelegramLink(post.author.link)
   }
   const liked = post.likedBy ?? []
+  const reactLead = topReactions(post.reactions ?? [])
 
   useEffect(() => {
     if (hall) return
@@ -838,44 +840,36 @@ function PostCard({
           </button>
         ) : null}
         <div className={`${s.life} ${grow ? s.lifeGrow : ''} ${burnFlash ? s.lifeBurnFlash : ''}`} data-testid="life-bar" data-flash={grow ? 'extend' : burnFlash ? 'burn' : undefined}><i style={{ width: `${Math.round(Math.max(2, life * 100))}%` }} />{burnFlash ? <span className={s.fireBurst} aria-hidden>🔥🔥🔥</span> : null}</div>
-        <div className={s.postFoot}>
-          {(post.reactions ?? []).map((r) => (
+        <div className={s.postFoot} data-testid="post-foot">
+          <div className={s.footMain}>
             <button
-              key={r.emoji}
               type="button"
-              className={`${s.act} ${r.mine ? s.actOn : ''}`}
-              title={r.paid ? `${r.stars}⭐` : undefined}
-              onClick={async () => {
-                hapticPress()
-                if (r.paid) {
-                  const inv = await etherApi<{ url: string }>('/api/ether/react', { id: post.id, emoji: r.emoji, paid: true })
-                  const status = await openStarsInvoice(inv.url)
-                  if (status === 'paid') {
-                    hapticSuccess()
-                    onChange(await etherApi<EtherState>(`/api/ether?sort=${sort}`))
-                  }
-                  return
-                }
-                onChange(await etherApi<EtherState>('/api/ether/react', { id: post.id, emoji: r.emoji, sort }))
-              }}
+              className={`${s.reactPill} ${(post.reactions ?? []).some((r) => r.mine) ? s.reactPillOn : ''}`}
+              data-testid="react-pill"
+              aria-label="Реакции"
+              onClick={() => { hapticPress(); setReactOpen(true) }}
             >
-              <span className={s.reactEmo}>{r.emoji}</span>
-              {r.count ? compactCount(r.count) : ''}
+              <span className={s.reactStack} aria-hidden>
+                {(reactLead.emojis.length ? reactLead.emojis : ['❤️']).map((e) => (
+                  <span key={e}>{e}</span>
+                ))}
+              </span>
+              {reactLead.total ? compactCount(reactLead.total) : ''}
             </button>
-          ))}
-          <button type="button" className={s.act} onClick={() => { hapticPress(); setComments(true) }}>
-            <MessageCircle size={18} strokeWidth={1.5} /> {post.commentCount ? compactCount(post.commentCount) : ''}
-          </button>
-          <button type="button" className={s.act} aria-label="Продлить" onClick={() => { hapticPress(); setTip(true) }}>
-            <Star size={18} strokeWidth={1.5} /> {post.stars ? compactCount(post.stars) : ''}
-          </button>
-          {post.author.kind === 'anon' && !hall ? (
-            <button type="button" className={s.act} aria-label="Сжечь" data-testid="burn-btn" onClick={() => { hapticPress(); setBurnOpen(true) }}>
-              <Flame size={18} strokeWidth={1.5} />
+            <button type="button" className={s.act} aria-label="Комментарии" onClick={() => { hapticPress(); setComments(true) }}>
+              <MessageCircle size={18} strokeWidth={1.5} /> {post.commentCount ? compactCount(post.commentCount) : ''}
             </button>
-          ) : null}
-          <span className={`${s.timer} ${!hall && left < 15 * 60_000 ? s.timerLow : ''}`}>{hall ? leftLabel(Math.max(0, (post.hallUntil ?? 0) - Date.now())) : leftLabel(left)}</span>
-          <button type="button" className={`${s.act} ${s.more}`} aria-label="Ещё" onClick={() => { hapticPress(); setMore(true) }}>
+            <button type="button" className={s.act} aria-label="Продлить" onClick={() => { hapticPress(); setTip(true) }}>
+              <Star size={18} strokeWidth={1.5} /> {post.stars ? compactCount(post.stars) : ''}
+            </button>
+            {post.author.kind === 'anon' && !hall ? (
+              <button type="button" className={`${s.act} ${s.actIcon}`} aria-label="Сжечь" data-testid="burn-btn" onClick={() => { hapticPress(); setBurnOpen(true) }}>
+                <Flame size={18} strokeWidth={1.5} />
+              </button>
+            ) : null}
+          </div>
+          <span className={`${s.timer} ${!hall && left < 15 * 60_000 ? s.timerLow : ''}`} data-testid="timer">{hall ? leftLabel(Math.max(0, (post.hallUntil ?? 0) - Date.now())) : leftLabel(left)}</span>
+          <button type="button" className={`${s.act} ${s.actIcon} ${s.more}`} aria-label="Ещё" onClick={() => { hapticPress(); setMore(true) }}>
             <MoreHorizontal size={18} strokeWidth={1.5} />
           </button>
         </div>
@@ -911,7 +905,39 @@ function PostCard({
           </div>
         </BottomSheet>
       ) : null}
+      {reactOpen ? (
+        <BottomSheet open title="Реакции" onClose={() => setReactOpen(false)}>
+          <div className={s.reactPicker} data-testid="react-picker">
+            {(post.reactions ?? []).map((r) => (
+              <button
+                key={r.emoji}
+                type="button"
+                className={`${s.reactPick} ${r.mine ? s.actOn : ''}`}
+                title={r.paid ? `${r.stars}⭐` : undefined}
+                onClick={async () => {
+                  hapticPress()
+                  if (r.paid) {
+                    const inv = await etherApi<{ url: string }>('/api/ether/react', { id: post.id, emoji: r.emoji, paid: true })
+                    const status = await openStarsInvoice(inv.url)
+                    if (status === 'paid') {
+                      hapticSuccess()
+                      onChange(await etherApi<EtherState>(`/api/ether?sort=${sort}`))
+                    }
+                    return
+                  }
+                  onChange(await etherApi<EtherState>('/api/ether/react', { id: post.id, emoji: r.emoji, sort }))
+                }}
+              >
+                <span className={s.reactEmo}>{r.emoji}</span>
+                {r.count ? compactCount(r.count) : ''}
+                {r.paid ? <span className={s.meta}>{r.stars}⭐</span> : null}
+              </button>
+            ))}
+          </div>
+        </BottomSheet>
+      ) : null}
       {burnOpen ? (
+
         <BottomSheet open title="Сжечь 30 мин" onClose={() => setBurnOpen(false)}>
           <div data-testid="burn-sheet">
             <p className={s.hint}>10⭐ снимают 30 минут жизни анонимного поста. Один раз с человека. Нельзя в первые и последние 10 минут — тогда только продлить. Звёзды идут в Reshaps, вывода нет.</p>

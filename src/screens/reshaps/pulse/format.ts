@@ -25,3 +25,18 @@ export function compactCount(n: number) {
   }
   return `${Math.round(v / 1_000_000)}M`
 }
+
+/** Лидеры реакций для компактной таблетки: 2–3 эмодзи и сумма. */
+export function topReactions(
+  reactions: Array<{ emoji: string; count: number }>,
+  limit = 3,
+): { emojis: string[]; total: number } {
+  const list = Array.isArray(reactions) ? reactions : []
+  const total = list.reduce((n, r) => n + Math.max(0, Math.floor(Number(r.count) || 0)), 0)
+  const emojis = [...list]
+    .filter((r) => (r.count || 0) > 0 && r.emoji)
+    .sort((a, b) => b.count - a.count)
+    .slice(0, Math.max(0, limit))
+    .map((r) => r.emoji)
+  return { emojis, total }
+}

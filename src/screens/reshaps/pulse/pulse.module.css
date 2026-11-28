@@ -968,18 +968,29 @@
   margin: 0 0 6px;
 }
 .shelfLead { margin: 0 0 10px; font-size: 13px; color: var(--p-sec); }
+.lastChance { overflow: visible; }
 .shelfRow {
   display: flex;
   gap: 10px;
   overflow-x: auto;
-  padding: 2px 0 8px;
+  margin-inline: -20px;
+  padding: 8px 20px 14px;
+  scroll-padding-inline: 20px;
+  scroll-snap-type: x mandatory;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
 }
 .shelfRow::-webkit-scrollbar { display: none; }
+.shelfRow::after {
+  content: '';
+  flex: none;
+  width: 10px;
+  height: 1px;
+  scroll-snap-align: none;
+}
 .shelfCard {
   flex: none;
-  width: 168px;
+  width: 152px;
   text-align: left;
   border: 0;
   border-radius: 14px;
@@ -987,6 +998,7 @@
   color: inherit;
   padding: 12px;
   box-shadow: var(--p-dock-shadow);
+  scroll-snap-align: start;
 }
 .shelfTime { display: block; font-size: 13px; font-weight: 700; color: #ff9f0a; margin-bottom: 4px; }
 .shelfText {
@@ -1108,18 +1120,90 @@
 }
 
 .postFoot {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
   overflow: visible;
+  padding-right: 1px;
 }
+.footMain {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.reactPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px 0 7px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--p-field);
+  color: var(--p-text);
+  font: 600 12px/1 var(--font);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.2px;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  max-width: none;
+}
+.reactPillOn { background: color-mix(in srgb, var(--p-text) 8%, transparent); }
+.reactStack {
+  display: inline-flex;
+  align-items: center;
+}
+.reactStack span {
+  font-size: 14px;
+  line-height: 1;
+  margin-left: -5px;
+}
+.reactStack span:first-child { margin-left: 0; }
 .act {
   flex: 0 0 auto;
   min-width: 28px;
   max-width: none;
-  padding: 0 4px;
+  padding: 0 5px;
   overflow: visible;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.2px;
 }
-.timer, .more { flex: 0 0 auto; max-width: none; }
+.actIcon { width: 28px; padding: 0; justify-content: center; }
+.timer {
+  margin-left: 4px;
+  flex: 0 0 auto;
+  min-width: 4.75em;
+  text-align: right;
+  padding: 0 2px 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: visible;
+  letter-spacing: -0.2px;
+}
+.more { margin-left: 0; flex: 0 0 auto; }
+.reactPicker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 4px 0 12px;
+}
+.reactPick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--p-field);
+  color: var(--p-text);
+  font: 600 15px/1 var(--font);
+  font-variant-numeric: tabular-nums;
+}
 
 .noticeList { display: flex; flex-direction: column; gap: 2px; padding-bottom: 8px; }
 .noticeRow {
