@@ -18,10 +18,18 @@ export type Channel = {
   verified?: boolean
   boosted?: boolean
   about: string
+  rules?: string
+  tags?: string[]
+  vibe?: string
   postsPerDay: number
   /** средний охват поста, % */
   reach: number
   posts: Post[]
+  kind?: 'channel' | 'group'
+  avatarUrl?: string
+  joinUrl?: string
+  joinLabel?: 'Подписаться' | 'Вступить'
+  demo?: boolean
 }
 
 export const TOPICS = ['Все', 'Еда', 'Путешествия', 'IT', 'Игры', 'Книги', 'Финансы']
@@ -278,4 +286,18 @@ export function fmtViews(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace('.', ',')}M`
   if (n >= 1000) return `${(n / 1000).toFixed(1).replace('.', ',').replace(',0', '')}K`
   return String(n)
+}
+
+export function fmtMembers(n: number): string {
+  const word = (k: number) => {
+    const a = k % 100
+    const b = k % 10
+    if (a >= 11 && a <= 14) return 'участников'
+    if (b === 1) return 'участник'
+    if (b >= 2 && b <= 4) return 'участника'
+    return 'участников'
+  }
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace('.', ',').replace(',0', '')} млн ${word(1_000_000)}`
+  if (n >= 10_000) return `${Math.round(n / 1000)} тыс. ${word(1000)}`
+  return `${n.toLocaleString('ru-RU')} ${word(n)}`
 }

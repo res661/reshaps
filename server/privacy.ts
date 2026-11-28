@@ -3,6 +3,7 @@
  * Отдаём записи из базы как есть, без пересказа: что лежит в data/db.json, то и видно.
  */
 import { db, save } from './db.ts'
+import { wipeSwipe } from './swipe/store.ts'
 import { forgetAvatar } from './cards/avatars.ts'
 
 export function myData(uid: number) {
@@ -28,6 +29,7 @@ export function myData(uid: number) {
 
 /** Удаляет всё, что связано с пользователем. Отзывы, которые он оставил другим, обезличиваются */
 export function wipeMyData(uid: number) {
+  wipeSwipe(uid)
   const key = String(uid)
   delete db.owners[key]
   delete db.users[key]

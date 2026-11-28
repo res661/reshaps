@@ -9,7 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "start": "node --experimental-strip-types --no-warnings server/index.ts reshaps-lichka",
-    "test": "node --experimental-strip-types --no-warnings --test server/parse.test.ts server/live.test.ts"
+    "test": "node --experimental-strip-types --no-warnings --test server/parse.test.ts server/live.test.ts server/swipe.test.ts"
   },
   "dependencies": {
     "@napi-rs/canvas": "^0.1.100",

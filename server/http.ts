@@ -14,6 +14,8 @@ import { linkMode } from './bot/core.ts'
 import { cardJpeg } from './live/send.ts'
 import { validTz } from './live/streak.ts'
 import { thumbPng } from './cards/thumbs.ts'
+import { swipeApi } from './swipe/api.ts'
+import { serveSwipeMedia } from './swipe/media.ts'
 
 const DIST = resolve('dist')
 const TYPES: Record<string, string> = {
@@ -105,6 +107,10 @@ const cleanName = (v: unknown) => String(v ?? '').trim().replace(/\s+/g, ' ').sl
 async function api(req: IncomingMessage, res: ServerResponse, path: string) {
   const owner = auth(req)
   if (!owner) return send(res, 401, { error: 'unauthorized' })
+  if (path.startsWith('/api/swipe')) {
+    const body = req.method === 'GET' ? {} : await readBody(req)
+    return swipeApi(req, res, path, owner, body)
+  }
   if (req.method === 'GET' && path === '/api/state') return send(res, 200, snapshot(owner))
   if (path === '/api/mydata') {
     if (req.method === 'GET') return send(res, 200, myData(owner.id))
@@ -308,8 +314,9 @@ export function startHttp(port: number) {
       })
       return
     }
-    // макет дизайна: сервер только раздаёт статику, данные — внутри приложения
-    if (process.env.RESHAPS_FULL !== '1' && (url.pathname.startsWith('/api/') || url.pathname.startsWith('/card/') || url.pathname.startsWith('/thumb/'))) return send(res, 410, { error: 'design_mode' })
+    if (url.pathname.startsWith('/swipe-media/')) return serveSwipeMedia(res, url.pathname)
+    // макет: чужие API выключены, свайп живой
+    if (process.env.RESHAPS_FULL !== '1' && (url.pathname.startsWith('/api/') || url.pathname.startsWith('/card/') || url.pathname.startsWith('/thumb/')) && !url.pathname.startsWith('/api/swipe')) return send(res, 410, { error: 'design_mode' })
     if (url.pathname.startsWith('/api/')) {
       api(req, res, url.pathname).catch((err) => {
         console.error('[api]', (err as Error).message)

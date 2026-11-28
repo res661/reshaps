@@ -1069,3 +1069,139 @@
   align-items: center;
   justify-content: center;
 }
+
+/* ---------- карточка группы / чата ---------- */
+
+.groupCard {
+  background: var(--surface);
+}
+
+.groupHero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 28px 20px 8px;
+}
+
+.groupMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  color: var(--hint);
+  font-size: 14px;
+}
+
+.dotSep {
+  opacity: 0.5;
+}
+
+.topicChip {
+  margin-top: 10px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--link) 14%, transparent);
+  color: var(--link);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.groupAbout {
+  padding: 8px 20px 4px;
+  font-size: 15px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 16px;
+}
+
+.tag {
+  padding: 4px 10px;
+  border-radius: 11px;
+  background: var(--field);
+  color: var(--link);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.rules {
+  margin: 4px 16px 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--field);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.rulesLabel {
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--link);
+  text-transform: uppercase;
+}
+
+.groupJoin {
+  margin-top: auto;
+  padding: 16px 16px 56px;
+  text-align: center;
+}
+
+.joinHint {
+  font-size: 13px;
+  color: var(--hint);
+}
+
+.demoChip {
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--link) 16%, transparent);
+  color: var(--link);
+  font-size: 11px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.area,
+.input {
+  width: 100%;
+  margin-top: 8px;
+  border: 0;
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--field);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  resize: vertical;
+}
+
+.input {
+  margin-top: 8px;
+  height: 42px;
+}
+
+.err,
+.ok {
+  padding: 0 4px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.err { color: var(--danger, #ff3b30); }
+.ok { color: #34c759; }

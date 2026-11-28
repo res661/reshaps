@@ -1,14 +1,42 @@
-// «Свайп каналов» — главная Reshaps. Колода каналов в стиле Telegram: свайп вправо — подписаться,
-// влево — пропустить, вверх — ⭐ в избранное. Всё локально (макет): подписки хранятся в localStorage.
-import { BadgeCheck, Check, ChevronRight, ChevronUp, Coins, Eye, Grid3x3, Heart, Image as ImageIcon, LayoutGrid, Megaphone, MessageCircle, MessagesSquare, Plus, RotateCcw, Star, Type, X, Zap } from 'lucide-react'
+// «Свайп каналов» — главная Reshaps. Живая колода: каналы и чаты, которые авторы опубликовали через бота.
+// Свайп вправо — подписаться / вступить (реальная t.me-ссылка), влево — мимо, вверх — ⭐ в избранное.
+import { BadgeCheck, Check, ChevronRight, ChevronUp, Coins, Eye, Grid3x3, Heart, Image as ImageIcon, LayoutGrid, Megaphone, MessageCircle, MessagesSquare, Plus, RefreshCw, RotateCcw, Star, Type, Users, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
 import { BottomSheet } from '../../components/BottomSheet.tsx'
-import { DEMO, demoNotice } from '../../lib/demo.ts'
+import { ApiError } from '../../lib/api.ts'
+import { demoNotice } from '../../lib/demo.ts'
+import type { DeckItem, MineState, SwipePost } from '../../lib/swipeApi.ts'
+import { swipeApi } from '../../lib/swipeApi.ts'
 import { getTelegram, hapticPress, hapticSuccess, isTelegramEnv, useMainButton } from '../../lib/telegram.ts'
 import type { Nav } from './Reshaps.tsx'
 import type { Channel, Post } from './swipeData.ts'
-import { CHANNELS, MY_CHANNEL, TOPICS, fmtSubs, fmtViews } from './swipeData.ts'
+import { TOPICS, fmtMembers, fmtSubs, fmtViews } from './swipeData.ts'
 import s from './swipe.module.css'
+
+export function fromDeck(d: DeckItem): Channel {
+  return {
+    id: d.id,
+    kind: d.kind,
+    title: d.title,
+    username: d.username ?? '',
+    avatar: d.avatarLetter,
+    avatarUrl: d.avatar,
+    colors: d.colors,
+    subscribers: d.members,
+    topic: d.topic,
+    about: d.about,
+    rules: d.rules,
+    tags: d.tags,
+    vibe: d.vibe,
+    postsPerDay: 0,
+    reach: 0,
+    posts: d.posts as Post[],
+    joinUrl: d.joinUrl,
+    joinLabel: d.joinLabel,
+    demo: d.demo,
+  }
+}
+
 
 // ---------- локальное состояние (подписки / избранное) ----------
 
@@ -50,11 +78,11 @@ function mark(id: string, m: Mark | null) {
 }
 
 function openChannel(c: Channel) {
-  const url = `https://t.me/${c.username}`
-  if (DEMO) {
-    demoNotice('Макет: тут откроется канал')
+  if (c.demo || !c.joinUrl) {
+    demoNotice(c.demo ? 'Это пример, не настоящий канал' : 'Ссылка для вступления пока недоступна')
     return
   }
+  const url = c.joinUrl
   const tg = getTelegram()
   if (tg?.openTelegramLink && isTelegramEnv()) tg.openTelegramLink(url)
   else window.open(url, '_blank')
@@ -62,11 +90,59 @@ function openChannel(c: Channel) {
 
 // ---------- мелкие части в стиле Telegram ----------
 
-export function ChannelAvatar({ c, size = 48 }: { c: Pick<Channel, 'avatar' | 'colors'>; size?: number }) {
+export function ChannelAvatar({ c, size = 48 }: { c: Pick<Channel, 'avatar' | 'colors' | 'avatarUrl'>; size?: number }) {
   return (
     <span className={s.avatar} style={{ width: size, height: size, fontSize: size * 0.44, background: `linear-gradient(180deg, ${c.colors[0]}, ${c.colors[1]})` }} aria-hidden>
-      {c.avatar}
+      {c.avatarUrl ? <img src={c.avatarUrl} alt="" draggable={false} /> : c.avatar}
     </span>
+  )
+}
+
+function Face({ item, onMore }: { item: Channel; onMore?: () => void }) {
+  return item.kind === 'group' ? <GroupCard c={item} onMore={onMore} /> : <ChannelCard c={item} onMore={onMore} />
+}
+
+/** Карточка группы/чата — не «стена постов», а сообщество: люди, атмосфера, правила, вход. */
+export function GroupCard({ c, onMore }: { c: Channel; onMore?: () => void }) {
+  return (
+    <div className={`${s.card} ${s.groupCard}`}>
+      <div className={s.groupHero}>
+        <ChannelAvatar c={c} size={76} />
+        <div className={s.cardTitle} style={{ marginTop: 10, justifyContent: 'center' }}>
+          <span className={s.ellipsis}>{c.title}</span>
+        </div>
+        <div className={s.groupMeta}>
+          <Users size={14} /> {fmtMembers(c.subscribers)}
+          {c.vibe ? <span className={s.dotSep}>·</span> : null}
+          {c.vibe ? <span>{c.vibe}</span> : null}
+        </div>
+        {c.topic ? <span className={s.topicChip}>{c.topic}</span> : null}
+      </div>
+      {c.about ? <p className={s.groupAbout}>{c.about}</p> : null}
+      {c.tags?.length ? (
+        <div className={s.tags}>
+          {c.tags.map((t) => (
+            <span key={t} className={s.tag}>
+              #{t}
+            </span>
+          ))}
+        </div>
+      ) : null}
+      {c.rules ? (
+        <div className={s.rules}>
+          <div className={s.rulesLabel}>Правила</div>
+          <div>{c.rules}</div>
+        </div>
+      ) : null}
+      <div className={s.groupJoin}>
+        <span className={s.joinHint}>Вступить — свайп вправо или кнопка ✓</span>
+      </div>
+      {onMore ? (
+        <button type="button" className={s.more} onClick={onMore}>
+          <ChevronUp size={16} /> Подробнее
+        </button>
+      ) : null}
+    </div>
   )
 }
 
@@ -138,11 +214,7 @@ export function ChannelCard({ c, onMore, posts }: { c: Channel; onMore?: () => v
           </div>
           <div className={s.cardSubs}>{fmtSubs(c.subscribers)}</div>
         </div>
-        {c.boosted ? (
-          <span className={s.boostChip}>
-            <Zap size={12} /> Буст
-          </span>
-        ) : null}
+        {c.demo ? <span className={s.demoChip}>пример</span> : c.boosted ? <span className={s.boostChip}>Буст</span> : null}
       </div>
       <p className={s.about}>{c.about}</p>
       <div className={s.wall}>
@@ -259,10 +331,10 @@ function SwipeDeck({ deck, onSwipe, onMore }: { deck: Channel[]; onSwipe: (c: Ch
   return (
     <div className={s.deckWrap}>
       <div className={s.deck}>
-        {deck.length > 2 ? <div className={`${s.slot} ${s.third}`}><ChannelCard c={deck[2]} /></div> : null}
+        {deck.length > 2 ? <div className={`${s.slot} ${s.third}`}><Face item={deck[2]} /></div> : null}
         {deck.length > 1 ? (
           <div ref={nextRef} key={deck[1].id} className={`${s.slot} ${s.next}`}>
-            <ChannelCard c={deck[1]} />
+            <Face item={deck[1]} />
           </div>
         ) : null}
         {top ? (
@@ -275,8 +347,8 @@ function SwipeDeck({ deck, onSwipe, onMore }: { deck: Channel[]; onSwipe: (c: Ch
             onPointerUp={onUp}
             onPointerCancel={onUp}
           >
-            <ChannelCard c={top} onMore={() => onMore(top)} />
-            <span className={`${s.stamp} ${s.stampLike}`}>ПОДПИСКА</span>
+            <Face item={top} onMore={() => onMore(top)} />
+            <span className={`${s.stamp} ${s.stampLike}`}>{top.kind === "group" ? "ВСТУПИТЬ" : "ПОДПИСКА"}</span>
             <span className={`${s.stamp} ${s.stampNope}`}>МИМО</span>
             <span className={`${s.stamp} ${s.stampSuper}`}>★ ИЗБРАННОЕ</span>
           </div>
@@ -308,6 +380,9 @@ const CHANNEL_FEATURES: Array<{ id: string; title: string; text: string; icon: t
 
 export function ChannelSheet({ c, onClose, onSub }: { c: Channel | null; onClose: () => void; onSub: (c: Channel) => void }) {
   const marks = useMarks()
+  const group = c?.kind === 'group'
+  const join = c?.joinLabel ?? (group ? 'Вступить' : 'Подписаться')
+  const joined = c ? marks[c.id] : undefined
   return (
     <BottomSheet open={Boolean(c)} onClose={onClose}>
       {c ? (
@@ -317,67 +392,92 @@ export function ChannelSheet({ c, onClose, onSub }: { c: Channel | null; onClose
             <div className={s.sheetTitle}>
               {c.title}
               {c.verified ? <BadgeCheck size={20} className={s.verified} /> : null}
+              {c.demo ? <span className={s.demoChip}>пример</span> : null}
             </div>
             <div className={s.sheetSubs}>
-              @{c.username} · {fmtSubs(c.subscribers)}
+              {c.username ? `@${c.username} · ` : ''}
+              {group ? fmtMembers(c.subscribers) : fmtSubs(c.subscribers)}
+              {c.vibe ? ` · ${c.vibe}` : ''}
             </div>
           </div>
           <div className={s.sheetBtns}>
-            <button type="button" className={`${s.sheetBtn} ${marks[c.id] ? s.sheetBtnDone : ''}`} onClick={() => onSub(c)}>
-              {marks[c.id] ? <Check size={22} /> : <Plus size={22} />}
-              <span>{marks[c.id] ? 'Подписан' : 'Подписаться'}</span>
+            <button type="button" className={`${s.sheetBtn} ${joined ? s.sheetBtnDone : ''}`} onClick={() => onSub(c)}>
+              {joined ? <Check size={22} /> : <Plus size={22} />}
+              <span>{joined ? (group ? 'Вы в чате' : 'Подписан') : join}</span>
             </button>
             <button type="button" className={s.sheetBtn} onClick={() => openChannel(c)}>
-              <Megaphone size={22} />
+              {group ? <Users size={22} /> : <Megaphone size={22} />}
               <span>Открыть</span>
             </button>
-            <button type="button" className={`${s.sheetBtn} ${marks[c.id] === 'star' ? s.sheetBtnDone : ''}`} onClick={() => mark(c.id, marks[c.id] === 'star' ? null : 'star')}>
+            <button type="button" className={`${s.sheetBtn} ${joined === 'star' ? s.sheetBtnDone : ''}`} onClick={() => mark(c.id, joined === 'star' ? null : 'star')}>
               <Star size={22} />
               <span>Избранное</span>
             </button>
           </div>
           <div className={s.group}>
-            <div className={s.infoRow}>
-              <span className={s.infoLabel}>описание</span>
-              <span>{c.about}</span>
-            </div>
+            {c.about ? (
+              <div className={s.infoRow}>
+                <span className={s.infoLabel}>описание</span>
+                <span>{c.about}</span>
+              </div>
+            ) : null}
+            {c.rules ? (
+              <div className={s.infoRow}>
+                <span className={s.infoLabel}>правила</span>
+                <span>{c.rules}</span>
+              </div>
+            ) : null}
+            {c.tags?.length ? (
+              <div className={s.infoRow}>
+                <span className={s.infoLabel}>теги</span>
+                <span>{c.tags.map((x) => `#${x}`).join('  ')}</span>
+              </div>
+            ) : null}
             <div className={s.stats}>
               <div>
                 <b>{fmtViews(c.subscribers)}</b>
-                <span>подписчиков</span>
+                <span>{group ? 'участников' : 'подписчиков'}</span>
               </div>
               <div>
-                <b>{c.postsPerDay}</b>
-                <span>поста в день</span>
+                <b>{c.topic || '—'}</b>
+                <span>тема</span>
               </div>
               <div>
-                <b>{c.reach}%</b>
-                <span>охват поста</span>
+                <b>{group ? c.vibe ?? 'чат' : `${c.posts.length}`}</b>
+                <span>{group ? 'атмосфера' : 'постов в карточке'}</span>
               </div>
             </div>
           </div>
-          <div className={s.groupTitle}>В канале</div>
-          <div className={s.features}>
-            {CHANNEL_FEATURES.map((f) => {
-              const Icon = f.icon
-              return (
-                <button key={f.id} type="button" className={s.feature} onClick={() => demoNotice('Скоро — функция в разработке')}>
-                  <span className={s.featureIcon} style={{ background: `var(--tile-${f.color})` }}>
-                    <Icon size={20} />
-                  </span>
-                  <span className={s.featureTitle}>{f.title}</span>
-                  <span className={s.featureText}>{f.text}</span>
-                  <span className={s.soon}>Скоро</span>
-                </button>
-              )
-            })}
-          </div>
-          <div className={s.groupTitle}>Посты, которые выбрал автор</div>
-          <div className={`${s.wall} ${s.wallSheet}`}>
-            {c.posts.map((p) => (
-              <PostBubble key={p.id} post={p} title={c.title} />
-            ))}
-          </div>
+          {group ? null : (
+            <>
+              <div className={s.groupTitle}>В канале</div>
+              <div className={s.features}>
+                {CHANNEL_FEATURES.map((f) => {
+                  const Icon = f.icon
+                  return (
+                    <button key={f.id} type="button" className={s.feature} onClick={() => demoNotice('Скоро — функция в разработке')}>
+                      <span className={s.featureIcon} style={{ background: `var(--tile-${f.color})` }}>
+                        <Icon size={20} />
+                      </span>
+                      <span className={s.featureTitle}>{f.title}</span>
+                      <span className={s.featureText}>{f.text}</span>
+                      <span className={s.soon}>Скоро</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </>
+          )}
+          {c.posts.length ? (
+            <>
+              <div className={s.groupTitle}>{group ? 'От автора' : 'Посты, которые выбрал автор'}</div>
+              <div className={`${s.wall} ${s.wallSheet}`}>
+                {c.posts.map((p) => (
+                  <PostBubble key={p.id} post={p} title={c.title} />
+                ))}
+              </div>
+            </>
+          ) : null}
         </div>
       ) : null}
     </BottomSheet>
@@ -388,17 +488,31 @@ export function ChannelSheet({ c, onClose, onSub }: { c: Channel | null; onClose
 
 function SwipeTab({ nav }: { nav: Nav }) {
   const [topic, setTopic] = useState('Все')
+  const [items, setItems] = useState<Channel[]>([])
+  const [demo, setDemo] = useState(false)
+  const [load, setLoad] = useState<'ok' | 'wait' | 'auth' | 'err'>('wait')
   const [seen, setSeen] = useState<string[]>([])
   const [history, setHistory] = useState<string[]>([])
   const [open, setOpen] = useState<Channel | null>(null)
   const [toast, setToast] = useState<{ text: string; key: number } | null>(null)
-  const marks = useMarks()
+  useMarks()
 
-  const deck = useMemo(() => {
-    const pool = CHANNELS.filter((c) => topic === 'Все' || c.topic === topic)
-    // буст — выше в колоде
-    return pool.filter((c) => !seen.includes(c.id)).sort((a, b) => Number(Boolean(b.boosted)) - Number(Boolean(a.boosted)))
-  }, [topic, seen])
+  const loadDeck = useCallback(async () => {
+    try {
+      const r = await swipeApi<{ items: DeckItem[]; demo: boolean }>(`/api/swipe/deck?topic=${encodeURIComponent(topic)}`)
+      setItems(r.items.map(fromDeck))
+      setDemo(r.demo)
+      setLoad('ok')
+    } catch (err) {
+      setLoad(err instanceof ApiError && err.status === 401 ? 'auth' : 'err')
+    }
+  }, [topic])
+
+  useEffect(() => {
+    void loadDeck()
+  }, [loadDeck])
+
+  const deck = useMemo(() => items.filter((c) => !seen.includes(c.id)), [items, seen])
 
   useEffect(() => {
     if (!toast) return
@@ -411,7 +525,7 @@ function SwipeTab({ nav }: { nav: Nav }) {
     setHistory((h) => [...h, c.id])
     if (d === 'right') {
       mark(c.id, 'sub')
-      setToast({ text: `Подписка: ${c.title}`, key: Date.now() })
+      setToast({ text: `${c.kind === 'group' ? 'Вступить' : 'Подписка'}: ${c.title}`, key: Date.now() })
       openChannel(c)
     } else if (d === 'up') {
       mark(c.id, 'star')
@@ -436,7 +550,7 @@ function SwipeTab({ nav }: { nav: Nav }) {
         </button>
         <div className={s.topTitle}>
           <span>Свайп каналов</span>
-          <small>{DEMO ? 'макет · каналы вымышлены' : `${deck.length} в колоде`}</small>
+          <small>{demo ? 'пока пусто · показаны примеры' : load === 'ok' ? `${deck.length} в колоде` : ' '}</small>
         </div>
         <button type="button" className={s.round} aria-label="Добавить свой канал" onClick={() => nav.push({ name: 'addchannel' })}>
           <Plus size={21} />
@@ -444,18 +558,30 @@ function SwipeTab({ nav }: { nav: Nav }) {
       </header>
       <div className={s.topics}>
         {TOPICS.map((t) => (
-          <button key={t} type="button" className={`${s.topic} ${t === topic ? s.topicOn : ''}`} onClick={() => setTopic(t)}>
+          <button key={t} type="button" className={`${s.topic} ${t === topic ? s.topicOn : ''}`} onClick={() => { setTopic(t); setSeen([]); setHistory([]) }}>
             {t}
           </button>
         ))}
       </div>
-      {deck.length ? (
+      {load === 'wait' ? (
+        <div className={s.emptyDeck}>Загружаю колоду…</div>
+      ) : load === 'auth' ? (
+        <div className={s.emptyDeck}>
+          <b>Открой Reshaps в Telegram</b>
+          <span>Кнопка «Reshaps» в чате с @reshapsbot — так мы узнаём, что это ты.</span>
+        </div>
+      ) : load === 'err' ? (
+        <div className={s.emptyDeck}>
+          <b>Не получилось загрузить</b>
+          <button type="button" className={s.pill} onClick={() => void loadDeck()}>Повторить</button>
+        </div>
+      ) : deck.length ? (
         <SwipeDeck deck={deck} onSwipe={onSwipe} onMore={setOpen} />
       ) : (
         <div className={s.emptyDeck}>
           <span className={s.emptyEmoji}>🎉</span>
-          <b>Каналы на сегодня закончились</b>
-          <span>Подписок: {Object.values(marks).length}. Новые каналы появятся завтра.</span>
+          <b>На сегодня всё</b>
+          <span>Просмотрено: {seen.length}. Новые карточки появятся, когда авторы их опубликуют.</span>
           <button type="button" className={s.pill} onClick={() => setSeen([])}>
             <RotateCcw size={16} /> Посмотреть ещё раз
           </button>
@@ -484,12 +610,18 @@ function SwipeTab({ nav }: { nav: Nav }) {
 function MineTab({ nav }: { nav: Nav }) {
   const marks = useMarks()
   const [open, setOpen] = useState<Channel | null>(null)
-  const subs = CHANNELS.filter((c) => marks[c.id])
-  const shown = subs.length ? subs : CHANNELS.slice(0, 3)
+  const [items, setItems] = useState<Channel[]>([])
+  useEffect(() => {
+    void swipeApi<{ items: DeckItem[] }>('/api/swipe/deck')
+      .then((r) => setItems(r.items.filter((x) => !x.demo).map(fromDeck)))
+      .catch(() => setItems([]))
+  }, [])
+  const saved = items.filter((c) => marks[c.id])
+  const shown = saved.length ? saved : items.slice(0, 8)
   return (
     <div className={s.listScreen}>
       <h1 className={s.largeTitle}>Мои каналы</h1>
-      <div className={s.groupTitle}>Мой канал</div>
+      <div className={s.groupTitle}>Свой канал или чат</div>
       <div className={s.list}>
         <button type="button" className={s.row} onClick={() => nav.push({ name: 'addchannel' })}>
           <span className={s.rowPlus}>
@@ -497,32 +629,36 @@ function MineTab({ nav }: { nav: Nav }) {
           </span>
           <span className={s.rowText}>
             <span className={s.rowTitle} style={{ color: 'var(--link)' }}>
-              Добавить свой канал в свайп
+              Добавить канал или группу
             </span>
-            <span className={s.rowSub}>Бот-админ, 1–2 поста и буст за Stars</span>
+            <span className={s.rowSub}>Сделай @reshapsbot админом, выбери посты и опубликуй</span>
           </span>
           <ChevronRight size={18} className={s.rowChevron} />
         </button>
       </div>
-      <div className={s.groupTitle}>{subs.length ? `Подписки из свайпа · ${subs.length}` : 'Подписки из свайпа · пример'}</div>
-      <div className={s.list}>
-        {shown.map((c) => (
-          <button key={c.id} type="button" className={s.row} onClick={() => setOpen(c)}>
-            <ChannelAvatar c={c} size={44} />
-            <span className={s.rowText}>
-              <span className={s.rowTitle}>
-                <span className={s.ellipsis}>{c.title}</span>
-                {(marks[c.id] ?? (subs.length ? 'sub' : c.id === 'kod' ? 'star' : 'sub')) === 'star' ? <Star size={14} className={s.rowStar} fill="currentColor" /> : null}
+      <div className={s.groupTitle}>{saved.length ? `Из свайпа · ${saved.length}` : items.length ? 'Из колоды' : 'Пока пусто'}</div>
+      {shown.length ? (
+        <div className={s.list}>
+          {shown.map((c) => (
+            <button key={c.id} type="button" className={s.row} onClick={() => setOpen(c)}>
+              <ChannelAvatar c={c} size={44} />
+              <span className={s.rowText}>
+                <span className={s.rowTitle}>
+                  <span className={s.ellipsis}>{c.title}</span>
+                  {marks[c.id] === 'star' ? <Star size={14} className={s.rowStar} fill="currentColor" /> : null}
+                </span>
+                <span className={s.rowSub}>{c.kind === 'group' ? fmtMembers(c.subscribers) : fmtSubs(c.subscribers)}</span>
               </span>
-              <span className={s.rowSub}>{fmtSubs(c.subscribers)}</span>
-            </span>
-            <span className={s.rowValue}>{c.topic}</span>
-            <ChevronRight size={18} className={s.rowChevron} />
-          </button>
-        ))}
-      </div>
-      <p className={s.footnote}>Свайпай вправо — канал попадёт сюда. ⭐ — в избранное, автор увидит, что тебе очень понравилось.</p>
-      <ChannelSheet c={open} onClose={() => setOpen(null)} onSub={(c) => mark(c.id, store.marks[c.id] ? null : 'sub')} />
+              <span className={s.rowValue}>{c.kind === 'group' ? 'Чат' : c.topic}</span>
+              <ChevronRight size={18} className={s.rowChevron} />
+            </button>
+          ))}
+        </div>
+      ) : (
+        <p className={s.footnote}>Свайпай вправо — канал или чат попадёт сюда.</p>
+      )}
+      <p className={s.footnote}>⭐ — в избранное. Подписка и вход открывают настоящую ссылку Telegram.</p>
+      <ChannelSheet c={open} onClose={() => setOpen(null)} onSub={(c) => { const was = store.marks[c.id]; mark(c.id, was ? null : 'sub'); if (!was) openChannel(c) }} />
     </div>
   )
 }
@@ -578,166 +714,224 @@ export function HomeTabs({ tab, setTab, nav, more }: { tab: HomeTab; setTab: (t:
 
 // ---------- «Добавить свой канал» ----------
 
-const BOOSTS = [
-  { id: 'd1', days: 1, stars: 50, reach: '~1 500 показов' },
-  { id: 'd3', days: 3, stars: 120, reach: '~5 000 показов' },
-  { id: 'd7', days: 7, stars: 250, reach: '~12 000 показов' },
-]
-
 export function AddChannel({ nav }: { nav: Nav }) {
-  const [botAdmin, setBotAdmin] = useState(false)
+  const [mine, setMine] = useState<MineState | null>(null)
+  const [load, setLoad] = useState<'ok' | 'wait' | 'auth' | 'err'>('wait')
+  const [pick, setPick] = useState<string | null>(null)
   const [filter, setFilter] = useState<'all' | 'photo' | 'text'>('all')
-  const [picked, setPicked] = useState<string[]>([MY_CHANNEL.posts[0].id, MY_CHANNEL.posts[1].id])
-  const [topic, setTopic] = useState('Еда')
-  const [boost, setBoost] = useState('d3')
-  useMainButton({ text: 'Отправить на модерацию', visible: true, onClick: () => demoNotice('Макет: заявка не отправляется') })
+  const [picked, setPicked] = useState<string[]>([])
+  const [topic, setTopic] = useState('Другое')
+  const [about, setAbout] = useState('')
+  const [rules, setRules] = useState('')
+  const [tags, setTags] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [done, setDone] = useState('')
+  const [err, setErr] = useState('')
 
-  const posts = MY_CHANNEL.posts.filter((p) => filter === 'all' || p.kind === filter)
+  const reload = useCallback(async () => {
+    setLoad('wait')
+    try {
+      const r = await swipeApi<MineState>('/api/swipe/mine')
+      setMine(r)
+      setLoad('ok')
+    } catch (e) {
+      setLoad(e instanceof ApiError && e.status === 401 ? 'auth' : 'err')
+    }
+  }, [])
+
+  useEffect(() => {
+    void reload()
+  }, [reload])
+
+  const chat = mine?.chats.find((c) => c.id === pick) ?? null
+  const pool: SwipePost[] = chat
+    ? [...(chat.listingPosts ?? []), ...chat.posts, ...(mine?.forwards ?? [])].filter((p, i, a) => a.findIndex((x) => x.id === p.id) === i)
+    : []
+  const posts = pool.filter((p) => filter === 'all' || p.kind === filter)
+
+  useEffect(() => {
+    if (!chat) return
+    setTopic(chat.topic ?? 'Другое')
+    setAbout(chat.about)
+    setPicked((chat.listingPosts ?? []).map((p) => p.id))
+    setRules('')
+    setTags('')
+    setErr('')
+    setDone('')
+  }, [chat?.id])
+
   const toggle = (id: string) => {
     hapticPress()
     setPicked((x) => (x.includes(id) ? x.filter((i) => i !== id) : x.length >= 2 ? [x[1], id] : [...x, id]))
   }
-  const preview: Channel = {
-    id: 'mine',
-    title: MY_CHANNEL.title,
-    username: MY_CHANNEL.username,
-    avatar: MY_CHANNEL.avatar,
-    colors: MY_CHANNEL.colors,
-    subscribers: MY_CHANNEL.subscribers,
-    topic,
-    about: 'Пробую кофейни города и делюсь рецептами для дома.',
-    postsPerDay: 1,
-    reach: 40,
-    boosted: true,
-    posts: MY_CHANNEL.posts.filter((p) => picked.includes(p.id)),
+
+  const publish = async () => {
+    if (!chat) return
+    setBusy(true)
+    setErr('')
+    try {
+      await swipeApi(`/api/swipe/chat/${chat.id}`, {
+        topic,
+        about,
+        rules: chat.kind === 'group' ? rules : undefined,
+        tags: chat.kind === 'group' ? tags.split(/[,#]/).map((x) => x.trim()).filter(Boolean) : [],
+        posts: picked,
+      })
+      hapticSuccess()
+      setDone('Опубликовано. С другого аккаунта карточка появится в колоде.')
+      await reload()
+    } catch (e) {
+      const status = e instanceof ApiError ? e.status : 0
+      setErr(status === 400 ? 'Нужны 1–2 поста для канала, тема и ссылка для вступления (username или право приглашать у бота).' : status === 403 ? 'Бот больше не админ или ты не админ этого чата.' : 'Не получилось опубликовать. Попробуй ещё раз.')
+    } finally {
+      setBusy(false)
+    }
   }
-  const b = BOOSTS.find((x) => x.id === boost) ?? BOOSTS[1]
+
+  useMainButton({
+    text: chat ? (chat.published ? 'Обновить в свайпе' : 'Опубликовать в свайпе') : 'Обновить список',
+    visible: load === 'ok',
+    enabled: !busy,
+    onClick: () => {
+      if (chat) void publish()
+      else void swipeApi<MineState>('/api/swipe/refresh', {}).then((r) => setMine(r)).catch(() => void reload())
+    },
+  })
+
+  if (load === 'wait' && !mine) {
+    return (
+      <div className={s.listScreen}>
+        <h1 className={s.largeTitle}>Свой канал/чат</h1>
+        <p className={s.lead}>Загружаю чаты, где бот админ…</p>
+      </div>
+    )
+  }
+  if (load === 'auth') {
+    return (
+      <div className={s.listScreen}>
+        <h1 className={s.largeTitle}>Свой канал/чат</h1>
+        <p className={s.lead}>Открой приложение из Telegram — кнопка «Reshaps» в чате с @reshapsbot.</p>
+        <button type="button" className={s.backLink} onClick={nav.back}>Назад к свайпу</button>
+      </div>
+    )
+  }
 
   return (
     <div className={s.listScreen}>
-      <h1 className={s.largeTitle}>Свой канал</h1>
-      <p className={s.lead}>Покажи канал тем, кто свайпает по твоей теме. Подписчики приходят сами — без рекламных постов.</p>
+      <h1 className={s.largeTitle}>Свой канал/чат</h1>
+      <p className={s.lead}>Добавь @reshapsbot админом в канал или группу. Бот не читает чужие переписки: в карточку попадут только посты, которые ты сам выберешь (из новых после добавления или пересланных боту).</p>
 
-      <div className={s.groupTitle}>1 · Канал</div>
+      <div className={s.groupTitle}>Как добавить</div>
       <div className={s.list}>
-        <div className={s.row}>
-          <ChannelAvatar c={MY_CHANNEL} size={44} />
-          <span className={s.rowText}>
-            <span className={s.rowTitle}>{MY_CHANNEL.title}</span>
-            <span className={s.rowSub}>
-              @{MY_CHANNEL.username} · {fmtSubs(MY_CHANNEL.subscribers)}
-            </span>
-          </span>
-          <span className={s.rowValue}>Сменить</span>
-        </div>
-      </div>
-
-      <div className={s.groupTitle}>2 · Сделай @reshapsbot админом</div>
-      <div className={s.list}>
-        <div className={s.step}>
-          <span className={s.stepNum}>1</span>
-          <span>Канал → Управление → Администраторы</span>
-        </div>
-        <div className={s.step}>
-          <span className={s.stepNum}>2</span>
-          <span>«Добавить администратора» → @reshapsbot</span>
-        </div>
-        <div className={s.step}>
-          <span className={s.stepNum}>3</span>
-          <span>Права не нужны — бот только читает посты, которые ты выберешь</span>
-        </div>
+        <div className={s.step}><span className={s.stepNum}>1</span><span>Канал или группа → Управление → Администраторы</span></div>
+        <div className={s.step}><span className={s.stepNum}>2</span><span>«Добавить администратора» → @reshapsbot</span></div>
+        <div className={s.step}><span className={s.stepNum}>3</span><span>Для канала боту достаточно права на чтение постов. Для группы без username — право приглашать по ссылке, чтобы появилась кнопка «Вступить».</span></div>
         <button
           type="button"
-          className={`${s.rowBtn} ${botAdmin ? s.rowBtnOk : ''}`}
+          className={s.rowBtn}
           onClick={() => {
-            hapticSuccess()
-            setBotAdmin(true)
+            hapticPress()
+            void swipeApi<MineState>('/api/swipe/refresh', {}).then((r) => { setMine(r); setLoad('ok') }).catch(() => void reload())
           }}
         >
-          {botAdmin ? (
-            <>
-              <Check size={18} /> Бот — админ канала
-            </>
-          ) : (
-            'Добавить бота в канал'
-          )}
+          <RefreshCw size={18} /> Обновить список
         </button>
       </div>
 
-      <div className={s.groupTitle}>3 · Посты для карточки · {picked.length}/2</div>
-      <div className={s.segment}>
-        {(
-          [
-            ['all', 'Все', null],
-            ['photo', 'С фото', ImageIcon],
-            ['text', 'Только текст', Type],
-          ] as const
-        ).map(([id, label, Icon]) => (
-          <button key={id} type="button" className={`${s.segBtn} ${filter === id ? s.segOn : ''}`} onClick={() => setFilter(id)}>
-            {Icon ? <Icon size={14} /> : null}
-            {label}
-          </button>
-        ))}
-      </div>
-      <div className={s.list}>
-        {posts.map((p) => {
-          const on = picked.includes(p.id)
-          return (
-            <button key={p.id} type="button" className={s.row} onClick={() => toggle(p.id)}>
-              <span className={`${s.check} ${on ? s.checkOn : ''}`}>{on ? <Check size={14} strokeWidth={3} /> : null}</span>
-              {p.kind === 'photo' ? <img className={s.thumb} src={p.photo} alt="" /> : <span className={s.thumbText}>Aa</span>}
+      <div className={s.groupTitle}>Где бот уже админ{mine?.chats.length ? ` · ${mine.chats.length}` : ''}</div>
+      {mine?.chats.length ? (
+        <div className={s.list}>
+          {mine.chats.map((c) => (
+            <button key={c.id} type="button" className={s.row} onClick={() => setPick(c.id)}>
+              <span className={`${s.radio} ${pick === c.id ? s.radioOn : ''}`} />
+              <ChannelAvatar c={{ avatar: c.avatarLetter, avatarUrl: c.avatar, colors: c.colors }} size={44} />
               <span className={s.rowText}>
                 <span className={s.rowTitle}>
-                  <span className={s.ellipsis}>{p.kind === 'text' && p.title ? p.title : p.text.split('\n')[0]}</span>
+                  <span className={s.ellipsis}>{c.title}</span>
                 </span>
                 <span className={s.rowSub}>
-                  {p.kind === 'photo' ? 'Фото + подпись' : 'Текстовый пост'} · <Eye size={12} /> {fmtViews(p.views)}
+                  {c.kind === 'group' ? 'Группа' : 'Канал'}
+                  {c.username ? ' · @' + c.username : ''}
+                  {c.published ? ' · в свайпе' : ''}
                 </span>
               </span>
+              {c.published ? <span className={s.rowValue}>опубликован</span> : null}
             </button>
-          )
-        })}
-      </div>
-      <p className={s.footnote}>Можно выбрать пост с фото или только текст — как удобнее. Карточка покажет до двух постов.</p>
+          ))}
+        </div>
+      ) : (
+        <p className={s.footnote}>Пока пусто. Добавь бота админом и нажми «Обновить список». Если бот напишет тебе в личку — значит, он уже видит чат.</p>
+      )}
 
-      <div className={s.groupTitle}>Так увидят твой канал</div>
-      <div className={s.previewWrap}>
-        <ChannelCard c={preview} />
-      </div>
+      {chat ? (
+        <>
+          <div className={s.groupTitle}>Посты для карточки · {picked.length}/2</div>
+          <div className={s.segment}>
+            {([['all', 'Все', null], ['photo', 'С фото', ImageIcon], ['text', 'Только текст', Type]] as const).map(([id, label, Icon]) => (
+              <button key={id} type="button" className={`${s.segBtn} ${filter === id ? s.segOn : ''}`} onClick={() => setFilter(id)}>
+                {Icon ? <Icon size={14} /> : null}
+                {label}
+              </button>
+            ))}
+          </div>
+          {posts.length ? (
+            <div className={s.list}>
+              {posts.map((p) => {
+                const on = picked.includes(p.id)
+                return (
+                  <button key={p.id} type="button" className={s.row} onClick={() => toggle(p.id)}>
+                    <span className={`${s.check} ${on ? s.checkOn : ''}`}>{on ? <Check size={14} strokeWidth={3} /> : null}</span>
+                    {p.kind === 'photo' && p.photo ? <img className={s.thumb} src={p.photo} alt="" /> : <span className={s.thumbText}>{p.kind === 'photo' ? '🖼' : 'Aa'}</span>}
+                    <span className={s.rowText}>
+                      <span className={s.rowTitle}>
+                        <span className={s.ellipsis}>{p.title || p.text || (p.kind === 'photo' ? 'Фото' : 'Пост')}</span>
+                      </span>
+                      <span className={s.rowSub}>
+                        {p.kind === 'photo' ? 'Фото + подпись' : 'Текстовый пост'} · {p.time}
+                      </span>
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          ) : (
+            <p className={s.footnote}>
+              {chat.kind === 'channel'
+                ? 'Постов пока нет. Опубликуй что-нибудь в канале после добавления бота — или перешли готовый пост боту в личку.'
+                : 'Перешли боту в личку 1–2 сообщения из группы, которые хочешь показать на карточке. Чужие переписки бот не читает и не сохраняет.'}
+            </p>
+          )}
 
-      <div className={s.groupTitle}>4 · Тема</div>
-      <div className={s.topics} style={{ padding: 0 }}>
-        {TOPICS.slice(1).map((t) => (
-          <button key={t} type="button" className={`${s.topic} ${t === topic ? s.topicOn : ''}`} onClick={() => setTopic(t)}>
-            {t}
-          </button>
-        ))}
-      </div>
-
-      <div className={s.groupTitle}>5 · Буст в свайпе</div>
-      <div className={s.list}>
-        {BOOSTS.map((x) => (
-          <button key={x.id} type="button" className={s.row} onClick={() => setBoost(x.id)}>
-            <span className={`${s.radio} ${boost === x.id ? s.radioOn : ''}`} />
-            <span className={s.rowText}>
-              <span className={s.rowTitle}>
-                {x.days} {x.days === 1 ? 'день' : x.days < 5 ? 'дня' : 'дней'} в начале колоды
-              </span>
-              <span className={s.rowSub}>{x.reach} по теме «{topic}»</span>
-            </span>
-            <span className={s.starPrice}>⭐ {x.stars}</span>
-          </button>
-        ))}
-        <button type="button" className={s.starsBtn} onClick={() => demoNotice('Макет: оплата Stars отключена')}>
-          <Zap size={18} fill="currentColor" /> Буст за {b.stars} ⭐
-        </button>
-      </div>
-      <p className={s.footnote}>Без буста канал тоже попадает в колоду — по очереди. Буст оплачивается Telegram Stars.</p>
-      {!isTelegramEnv() ? (
-        <button type="button" className={s.fakeMain} onClick={() => demoNotice('Макет: заявка не отправляется')}>
-          Отправить на модерацию
-        </button>
+          <div className={s.groupTitle}>Описание и тема</div>
+          <div className={s.list} style={{ padding: '8px 14px 14px' }}>
+            <textarea className={s.area} rows={3} maxLength={400} value={about} onChange={(e) => setAbout(e.target.value)} placeholder="Коротко, о чём канал или чат" />
+            {chat.kind === 'group' ? (
+              <>
+                <textarea className={s.area} rows={3} maxLength={400} value={rules} onChange={(e) => setRules(e.target.value)} placeholder="Правила чата (необязательно)" style={{ marginTop: 8 }} />
+                <input className={s.input} value={tags} onChange={(e) => setTags(e.target.value)} placeholder="Теги через запятую, например: настолки, офлайн" />
+              </>
+            ) : null}
+          </div>
+          <div className={s.topics} style={{ padding: 0 }}>
+            {(mine?.topics ?? []).map((t) => (
+              <button key={t} type="button" className={`${s.topic} ${t === topic ? s.topicOn : ''}`} onClick={() => setTopic(t)}>
+                {t}
+              </button>
+            ))}
+          </div>
+          {!chat.username && !chat.botCanInvite ? (
+            <p className={s.footnote}>Нет публичного username, и у бота нет права приглашать. Добавь право «приглашать пользователей» или задай публичную ссылку — иначе кнопку «Вступить» показать нельзя.</p>
+          ) : null}
+          {err ? <p className={s.err}>{err}</p> : null}
+          {done ? <p className={s.ok}>{done}</p> : null}
+          {!isTelegramEnv() ? (
+            <button type="button" className={s.fakeMain} disabled={busy} onClick={() => void publish()}>
+              {chat.published ? 'Обновить в свайпе' : 'Опубликовать в свайпе'}
+            </button>
+          ) : null}
+        </>
       ) : null}
+
       <button type="button" className={s.backLink} onClick={nav.back}>
         Назад к свайпу
       </button>
