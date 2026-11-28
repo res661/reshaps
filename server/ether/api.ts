@@ -4,8 +4,8 @@ import { state } from '../bot/core.ts'
 import { pulse } from '../pulse/store.ts'
 import { ensureUser } from '../pulse/logic.ts'
 import { notifyHooks } from '../pulse/logic.ts'
-import { friendsEnabled } from '../pulse/flag.ts'
-import { BURN_STARS, FREE_REACTIONS, LIFETIME_HOURS, STAR_REACTIONS, STARS_PER_HOUR, TIP_AMOUNTS } from './types.ts'
+import { friendsEnabled, hallEnabled, storiesEnabled } from '../pulse/flag.ts'
+import { BURN_STARS, FREE_REACTIONS, LIFETIME_HOURS, REPORT_REASONS, STAR_REACTIONS, STARS_PER_HOUR, TIP_AMOUNTS } from './types.ts'
 import {
   addComment,
   channelState,
@@ -16,7 +16,6 @@ import {
   startStarReaction,
   startTip,
   storyRow,
-  lastChance,
   hallOfFame,
   toggleLike,
   toggleReaction,
@@ -48,11 +47,13 @@ function people() {
   return out
 }
 
-function parseSort(v: unknown): 'hot' | 'new' {
-  return v === 'hot' ? 'hot' : 'new'
+function parseSort(v: unknown): 'hot' | 'new' | 'final' {
+  if (v === 'hot' || v === 'top') return 'hot'
+  if (v === 'final') return 'final'
+  return 'new'
 }
 
-function pack(owner: Owner, sort: 'hot' | 'new' = 'new') {
+function pack(owner: Owner, sort: 'hot' | 'new' | 'final' = 'new') {
   const me = ensureUser(owner)
   return {
     sort,
@@ -63,10 +64,11 @@ function pack(owner: Owner, sort: 'hot' | 'new' = 'new') {
     addChannel: `https://t.me/${state.botUsername || 'reshapsbot'}?startchannel&admin=post_messages+edit_messages`,
     posts: feed(owner, sort, people()),
     channels: channelState(owner),
-    stories: storyRow(owner),
-    lastChance: lastChance(owner, people()),
-    hall: hallOfFame(owner, people()),
+    stories: storiesEnabled() ? storyRow(owner) : [],
+    lastChance: [],
+    hall: hallEnabled() ? hallOfFame(owner, people()) : null,
     friends: friendsEnabled(),
+    reportReasons: REPORT_REASONS.map((r) => ({ id: r.id, label: r.label })),
     freeReactions: [...FREE_REACTIONS],
     starReactions: STAR_REACTIONS.map((r) => ({ emoji: r.emoji, stars: r.stars })),
     burnStars: BURN_STARS,
@@ -118,7 +120,7 @@ export async function etherApi(req: IncomingMessage, res: ServerResponse, path: 
       return send(res, 200, pack(owner, sort))
     }
     if (req.method === 'POST' && path === '/api/ether/report') {
-      const r = reportPost(owner, String(body.id ?? ''))
+      const r = reportPost(owner, String(body.id ?? ''), String(body.reason ?? ''))
       const sort = parseSort(body.sort)
       return send(res, 200, { ...pack(owner, sort), report: r })
     }

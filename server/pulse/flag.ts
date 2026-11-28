@@ -7,3 +7,13 @@ export function channelsEnabled(): boolean {
 export function friendsEnabled(): boolean {
   return process.env.RESHAPS_FRIENDS === '1'
 }
+
+/** Зал славы в ленте скрыт по умолчанию. Включить только с RESHAPS_HALL=1. */
+export function hallEnabled(): boolean {
+  return process.env.RESHAPS_HALL === '1'
+}
+
+/** Ряд live-сторис в ленте скрыт по умолчанию. Включить только с RESHAPS_STORIES=1. */
+export function storiesEnabled(): boolean {
+  return process.env.RESHAPS_STORIES === '1'
+}

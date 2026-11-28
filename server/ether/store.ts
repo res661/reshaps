@@ -25,6 +25,7 @@ function load(): EtherData {
       follows: raw.follows ?? {},
       credits: raw.credits ?? {},
       picks: raw.picks ?? {},
+      reportLog: raw.reportLog ?? [],
     }
   } catch {
     return structuredClone(EMPTY)
@@ -58,6 +59,7 @@ export function resetEther(data: EtherData = structuredClone(EMPTY)) {
   ether.follows = data.follows ?? {}
   ether.credits = data.credits ?? {}
   ether.picks = data.picks ?? {}
+  ether.reportLog = data.reportLog ?? []
   flushEther()
 }
 
@@ -93,6 +95,7 @@ export function wipeEther(uid: number) {
   delete (ether.follows ?? {})[String(uid)]
   delete (ether.credits ?? {})[String(uid)]
   delete (ether.picks ?? {})[String(uid)]
+  ether.reportLog = (ether.reportLog ?? []).filter((r) => r.reporterId !== uid)
   for (const p of ether.posts) {
     p.burnedBy = (p.burnedBy ?? []).filter((id) => id !== uid)
   }

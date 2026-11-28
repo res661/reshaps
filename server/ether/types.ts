@@ -7,7 +7,26 @@ export type LifetimeHours = (typeof LIFETIME_HOURS)[number]
 export const STARS_PER_HOUR = 5
 export const MAX_TEXT = 500
 export const MAX_POSTS_PER_HOUR = 5
-export const REPORTS_TO_DELETE = 3
+export const REPORTS_TO_DELETE = 5
+
+/** Причины жалобы. Храним короткий id, не свободный текст. */
+export const REPORT_REASONS = [
+  { id: 'spam', label: 'Спам' },
+  { id: 'abuse', label: 'Оскорбления/травля' },
+  { id: 'adult', label: '18+' },
+  { id: 'violence', label: 'Насилие' },
+  { id: 'fraud', label: 'Мошенничество' },
+  { id: 'privacy', label: 'Личные данные' },
+  { id: 'other', label: 'Другое' },
+] as const
+export type ReportReasonId = (typeof REPORT_REASONS)[number]['id']
+
+export type EtherReport = {
+  postId: string
+  reporterId: number
+  reason: ReportReasonId
+  ts: number
+}
 export const MAX_FEED = 80
 export const TIP_AMOUNTS = [5, 15, 50] as const
 export const MAX_COMMENT = 240
@@ -147,6 +166,7 @@ export type EtherData = {
   follows: Record<string, number[]>
   credits: Record<string, number>
   picks: Record<string, EtherPick[]>
+  reportLog: EtherReport[]
 }
 
-export const EMPTY: EtherData = { posts: [], channels: {}, tips: [], hall: null, notices: [], events: [], follows: {}, credits: {}, picks: {} }
+export const EMPTY: EtherData = { posts: [], channels: {}, tips: [], hall: null, notices: [], events: [], follows: {}, credits: {}, picks: {}, reportLog: [] }

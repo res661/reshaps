@@ -1,5 +1,5 @@
 /** Шторка «как работает Рестайм»: карточки с иконками, свайп, без простыни текста. */
-import { Clock, Ghost, Hourglass, Megaphone, Sparkles, Star, Trophy, Flame } from 'lucide-react'
+import { Clock, Ghost, Hourglass, Megaphone, Sparkles, Star, ListFilter, Flame } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { BottomSheet } from '../../../components/BottomSheet.tsx'
 import { hapticPress } from '../../../lib/telegram.ts'
@@ -9,7 +9,7 @@ const CARDS = [
   {
     icon: Sparkles,
     title: 'Рестайм',
-    text: 'Слой поверх Telegram. Короткие посты появляются и исчезают — не отдельная соцсеть.',
+    text: 'Reshaps — больше жизни в Telegram. Короткие посты появляются и исчезают.',
   },
   {
     icon: Hourglass,
@@ -47,9 +47,9 @@ const CARDS = [
     text: 'Личные и анонимные посты получают свободные реакции, в том числе резкие. Карточка тускнеет и в конце растворяется.',
   },
   {
-    icon: Trophy,
-    title: 'Последний шанс и зал славы',
-    text: 'Посты, которым осталось меньше 10 минут, собираются на полке. Самый продлённый пост дня живёт в зале славы сутки и уходит.',
+    icon: ListFilter,
+    title: 'Лента, Топ и Тают',
+    text: 'Лента — по времени. Топ — по лайкам и продлениям. Тают — сначала те посты, которым осталось меньше всего времени.',
   },
 ]
 

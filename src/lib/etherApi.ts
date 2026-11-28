@@ -153,8 +153,10 @@ export type ChannelPick = {
   source: 'preview' | 'forward' | 'channel_post'
 }
 
+export type FeedSort = 'hot' | 'new' | 'final'
+
 export type EtherState = {
-  sort: 'hot' | 'new'
+  sort: FeedSort
   lifetimes: number[]
   tipAmounts: number[]
   starsPerHour: number
@@ -174,6 +176,7 @@ export type EtherState = {
   unreadNotices?: number
   credits?: number
   follows?: number[]
+  reportReasons?: Array<{ id: string; label: string }>
   me: { id: number; name: string; letter: string; colors: [string, string]; photoUrl?: string }
 }
 

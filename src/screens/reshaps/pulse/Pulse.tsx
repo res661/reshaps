@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useToast } from '../../../components/useToast.ts'
 import { BottomSheet } from '../../../components/BottomSheet.tsx'
 import { ApiError } from '../../../lib/api.ts'
-import type { ChannelPick, EtherChannel, EtherEvent, EtherPost, EtherState, EtherStory } from '../../../lib/etherApi.ts'
+import type { ChannelPick, EtherChannel, EtherEvent, EtherPost, EtherState, EtherStory, FeedSort } from '../../../lib/etherApi.ts'
 import { etherApi } from '../../../lib/etherApi.ts'
 import type { PulseFriend, PulseState } from '../../../lib/pulseApi.ts'
 import { pulseApi } from '../../../lib/pulseApi.ts'
@@ -28,6 +28,17 @@ import { Dissolve } from './Dissolve.tsx'
 import { Island, MorphSheet } from './Island.tsx'
 import { compactCount, leftLabel, splitReactions, topReactions } from './format.ts'
 import s from './pulse.module.css'
+
+
+const REPORT_REASONS = [
+  { id: 'spam', label: 'Спам' },
+  { id: 'abuse', label: 'Оскорбления/травля' },
+  { id: 'adult', label: '18+' },
+  { id: 'violence', label: 'Насилие' },
+  { id: 'fraud', label: 'Мошенничество' },
+  { id: 'privacy', label: 'Личные данные' },
+  { id: 'other', label: 'Другое' },
+] as const
 
 const SIGNALS = [
   { kind: 'sticker' as const, emoji: '✨', label: 'Вспышка' },
@@ -118,7 +129,7 @@ export function PulseApp({ nav, friends = false }: { nav: Nav; friends?: boolean
   const [tab, setTab] = useState<'friends' | 'ether'>('ether')
   const [data, setData] = useState<PulseState | null>(null)
   const [feed, setFeed] = useState<EtherState | null>(null)
-  const [sort, setSort] = useState<'hot' | 'new'>('new')
+  const [sort, setSort] = useState<FeedSort>('new')
   const [load, setLoad] = useState<'ok' | 'wait' | 'auth' | 'err'>('wait')
   const [view, setView] = useState<
     | { name: 'home' }
@@ -183,7 +194,7 @@ export function PulseApp({ nav, friends = false }: { nav: Nav; friends?: boolean
     }, 1600)
   }, [])
 
-  const reloadEther = useCallback(async (next?: 'hot' | 'new') => {
+  const reloadEther = useCallback(async (next?: FeedSort) => {
     const q = next ?? sort
     const r = await etherApi<EtherState>(`/api/ether?sort=${q}`)
     applyEvents(r.events)
@@ -628,24 +639,22 @@ function CometsHome({
   feed: EtherState | null
   data: PulseState | null
   mePhoto?: string
-  sort: 'hot' | 'new'
+  sort: FeedSort
   tick: number
   unread: number
   flashes: Record<string, 'extend' | 'burn'>
   onBell: () => void
   onInfo: () => void
   onProfile: () => void
-  onSort: (v: 'hot' | 'new') => void
+  onSort: (v: FeedSort) => void
   onCompose: () => void
   onChange: (s: EtherState) => void
 }) {
   void data
   void tick
-  const lastRef = useRef<HTMLDivElement>(null)
   const allPosts = feed?.posts ?? []
   const hall = feed?.hall ?? null
   const posts = allPosts.filter((p) => p.id !== hall?.id)
-  const lastChance = feed?.lastChance ?? allPosts.filter((p) => p.leftMs > 0 && p.leftMs <= 10 * 60_000)
   const me = feed?.me
   return (
     <div className={s.page}>
@@ -667,7 +676,8 @@ function CometsHome({
       </div>
       <div className={s.sortSeg} role="tablist" aria-label="Сортировка" data-testid="sort-seg">
         <button type="button" role="tab" aria-selected={sort === 'new'} className={`${s.sortBtn} ${sort === 'new' ? s.sortOn : ''}`} data-testid="sort-lenta" onClick={() => onSort('new')}>Лента</button>
-        <button type="button" role="tab" aria-selected={sort === 'hot'} className={`${s.sortBtn} ${sort === 'hot' ? s.sortOn : ''}`} data-testid="sort-hot" onClick={() => onSort('hot')}>Горячее</button>
+        <button type="button" role="tab" aria-selected={sort === 'hot'} className={`${s.sortBtn} ${sort === 'hot' ? s.sortOn : ''}`} data-testid="sort-top" onClick={() => onSort('hot')}>Топ</button>
+        <button type="button" role="tab" aria-selected={sort === 'final'} className={`${s.sortBtn} ${sort === 'final' ? s.sortOn : ''}`} data-testid="sort-tayut" onClick={() => onSort('final')}>Тают</button>
       </div>
       {feed?.stories?.length ? <StoryRow stories={feed.stories} /> : null}
       {hall ? (
@@ -675,24 +685,6 @@ function CometsHome({
           <div className={s.shelfHead}>Зал славы</div>
           <p className={s.shelfLead}>Самый продлённый пост дня — ещё {leftLabel(Math.max(0, (hall.hallUntil ?? 0) - Date.now()))} в зале.</p>
           <PostCard post={hall} starsPerHour={feed?.starsPerHour ?? 5} amounts={feed?.tipAmounts ?? [5, 15, 50]} onChange={onChange} sort={sort} hall flash={flashes[hall.id]} follows={feed?.follows} />
-        </section>
-      ) : null}
-      {lastChance.length ? (
-        <section ref={lastRef} className={s.lastChance} data-testid="last-chance">
-          <div className={s.shelfHead}>Последний шанс</div>
-          <div className={s.shelfRow}>
-            {lastChance.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                className={s.shelfCard}
-                onClick={() => document.getElementById(`post-${p.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
-              >
-                <span className={s.shelfTime}>{leftLabel(Math.max(0, p.expiresAt - Date.now()))}</span>
-                <span className={s.shelfText}>{p.text || 'Фото'}</span>
-              </button>
-            ))}
-          </div>
         </section>
       ) : null}
       {!feed ? (
@@ -746,7 +738,7 @@ function PostCard({
   starsPerHour: number
   amounts: number[]
   onChange: (s: EtherState) => void
-  sort: 'hot' | 'new'
+  sort: FeedSort
   hall?: boolean
   flash?: 'extend' | 'burn'
   follows?: number[]
@@ -756,6 +748,7 @@ function PostCard({
   const [burnOpen, setBurnOpen] = useState(false)
   const [reactOpen, setReactOpen] = useState<'pos' | 'neg' | 'all' | null>(null)
   const [more, setMore] = useState(false)
+  const [reportOpen, setReportOpen] = useState(false)
   const [comments, setComments] = useState(false)
   const [dissolving, setDissolving] = useState(false)
   const [gone, setGone] = useState(false)
@@ -831,13 +824,18 @@ function PostCard({
             {liked.length === 1 ? `${liked[0].name} отметил` : `${liked.length} отметили`}
           </div>
         ) : null}
-        <button type="button" className={s.postHead} onClick={() => { hapticPress(); if (post.author.kind === 'channel') openChannel() }}>
-          <Avatar name={post.author.title} letter={post.author.letter} colors={post.author.colors} photoUrl={post.author.photoUrl} size="sm" />
-          <span className={s.body}>
-            <span className={s.name}>{post.author.title}{post.author.mine ? ' · ты' : ''}</span>
-            <span className={s.meta}>{where} · {timeAgo(post.createdAt)}</span>
-          </span>
-        </button>
+        <div className={s.postHeadRow}>
+          <button type="button" className={s.postHead} onClick={() => { hapticPress(); if (post.author.kind === 'channel') openChannel() }}>
+            <Avatar name={post.author.title} letter={post.author.letter} colors={post.author.colors} photoUrl={post.author.photoUrl} size="sm" />
+            <span className={s.body}>
+              <span className={s.name}>{post.author.title}{post.author.mine ? ' · ты' : ''}</span>
+              <span className={s.meta}>{where} · {timeAgo(post.createdAt)}</span>
+            </span>
+          </button>
+          <button type="button" className={s.cardMore} data-testid="post-more" aria-label="Ещё" onClick={() => { hapticPress(); setMore(true) }}>
+            <MoreHorizontal size={20} strokeWidth={1.7} />
+          </button>
+        </div>
         {post.text ? <p className={s.postText}><RichText text={post.text} /></p> : null}
         {post.photo ? (
           <button type="button" className={s.media} onClick={() => { hapticPress(); if (post.author.kind === 'channel') openChannel() }}>
@@ -907,9 +905,6 @@ function PostCard({
             ) : null}
           </div>
           <span className={`${s.timer} ${!hall && left < 15 * 60_000 ? s.timerLow : ''}`} data-testid="timer">{hall ? leftLabel(Math.max(0, (post.hallUntil ?? 0) - Date.now())) : leftLabel(left)}</span>
-          <button type="button" className={`${s.act} ${s.actIcon} ${s.more}`} aria-label="Ещё" onClick={() => { hapticPress(); setMore(true) }}>
-            <MoreHorizontal size={17} strokeWidth={1.7} />
-          </button>
         </div>
       </article>
         <Dissolve play={dissolving} onDone={() => setGone(true)} />
@@ -1007,33 +1002,58 @@ function PostCard({
       ) : null}
       {more ? (
         <BottomSheet open title="Пост" onClose={() => setMore(false)}>
-
+          <div className={s.reportList} data-testid="post-menu">
           {post.author.kind === 'channel' && post.author.link ? (
             <>
-              <button type="button" className={s.cta} onClick={() => { openChannel(); setMore(false) }}>Открыть канал</button>
-              <button type="button" className={s.ghostBtn} onClick={() => { openChannel(); setMore(false) }}>Подписаться в Telegram</button>
+              <button type="button" className={s.reportRow} onClick={() => { openChannel(); setMore(false) }}>Открыть канал</button>
+              <button type="button" className={s.reportRow} onClick={() => { openChannel(); setMore(false) }}>Подписаться в Telegram</button>
               {post.author.channelId && !(follows ?? []).includes(post.author.channelId) ? (
-                <button type="button" className={s.ghostBtn} onClick={async () => {
+                <button type="button" className={s.reportRow} onClick={async () => {
                   onChange(await etherApi<EtherState>('/api/ether/follow', { channelId: post.author.channelId }))
                   setMore(false)
                 }}>Подписка в Рестайме</button>
               ) : null}
             </>
           ) : null}
-          <button type="button" className={s.ghostBtn} onClick={() => { setMore(false); setTip(true) }}>Продлить звёздами</button>
+          <button type="button" className={s.reportRow} onClick={() => { setMore(false); setTip(true) }}>Продлить звёздами</button>
           {!post.author.mine && !post.reported ? (
             <button
               type="button"
-              className={s.ghostBtn}
-              onClick={async () => {
+              className={s.reportRow}
+              data-testid="report-open"
+              onClick={() => {
                 hapticPress()
-                onChange(await etherApi<EtherState>('/api/ether/report', { id: post.id, sort }))
                 setMore(false)
+                setReportOpen(true)
               }}
             >
               <Flag size={16} strokeWidth={1.5} style={{ marginRight: 6, verticalAlign: 'middle' }} /> Пожаловаться
             </button>
           ) : null}
+          </div>
+        </BottomSheet>
+      ) : null}
+      {reportOpen ? (
+        <BottomSheet open title="Пожаловаться" onClose={() => setReportOpen(false)}>
+          <div className={s.reportList} data-testid="report-sheet">
+            <p className={s.hint}>Пост сразу исчезнет у вас. Если на него пожалуются несколько человек, он исчезнет у всех.</p>
+            {REPORT_REASONS.map((r) => (
+              <button
+                key={r.id}
+                type="button"
+                className={s.reportRow}
+                data-testid={`report-reason-${r.id}`}
+                onClick={async () => {
+                  hapticPress()
+                  onChange(await etherApi<EtherState>('/api/ether/report', { id: post.id, reason: r.id, sort }))
+                  setReportOpen(false)
+                  showToast('Жалоба отправлена', 'success')
+                }}
+              >
+                {r.label}
+              </button>
+            ))}
+          </div>
         </BottomSheet>
       ) : null}
       {comments ? <CommentsSheet post={post} sort={sort} onChange={onChange} onClose={() => setComments(false)} /> : null}
@@ -1041,7 +1061,7 @@ function PostCard({
   )
 }
 
-function CommentsSheet({ post, sort, onChange, onClose }: { post: EtherPost; sort: 'hot' | 'new'; onChange: (s: EtherState) => void; onClose: () => void }) {
+function CommentsSheet({ post, sort, onChange, onClose }: { post: EtherPost; sort: FeedSort; onChange: (s: EtherState) => void; onClose: () => void }) {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   return (

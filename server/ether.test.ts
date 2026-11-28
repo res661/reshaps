@@ -134,15 +134,33 @@ describe('ether', { concurrency: false }, () => {
     assert.equal(again.author.kind, 'channel')
   })
 
-  test('report: 3 unique reports hard-delete the post', () => {
+  test('report: hidden for the reporter, removed globally after 5 unique reports', () => {
     resetEther()
     etherHooks.now = () => at('2026-11-28T12:00:00+01:00')
     const p = publishPost(oa, { text: 'Спорный текст про космос', hours: 24 })
-    assert.equal(reportPost(om, p.id).removed, false)
-    assert.equal(reportPost(ol, p.id).removed, false)
-    const third = reportPost({ id: 404, name: 'Илья' }, p.id)
-    assert.equal(third.removed, true)
+    assert.throws(() => reportPost(om, p.id, 'nope'), (e: { code?: number }) => e.code === 400)
+    assert.throws(() => reportPost(oa, p.id, 'spam'), (e: { code?: number }) => e.code === 400)
+    const first = reportPost(om, p.id, 'spam')
+    assert.equal(first.removed, false)
+    assert.equal(first.hidden, true)
+    assert.equal(feed(om, 'new', {}).some((x) => x.id === p.id), false)
+    assert.equal(feed(oa, 'new', {}).some((x) => x.id === p.id), true)
+    assert.equal(ether.reportLog[0].reason, 'spam')
+    assert.equal(ether.reportLog[0].reporterId, om.id)
+    assert.equal(reportPost(om, p.id, 'abuse').already, true)
+    assert.equal(ether.reportLog.length, 1)
+    assert.equal(reportPost(ol, p.id, 'abuse').removed, false)
+    const others = [
+      { id: 404, name: 'Илья' },
+      { id: 405, name: 'Оля' },
+      { id: 406, name: 'Кир' },
+    ]
+    assert.equal(reportPost(others[0], p.id, 'adult').removed, false)
+    assert.equal(reportPost(others[1], p.id, 'violence').removed, false)
+    const fifth = reportPost(others[2], p.id, 'fraud')
+    assert.equal(fifth.removed, true)
     assert.equal(ether.posts.length, 0)
+    assert.equal(ether.reportLog.length, 5)
   })
 
   test('rate limit and length; bad words rejected', () => {
@@ -168,6 +186,19 @@ describe('ether', { concurrency: false }, () => {
     assert.equal(hot[0].id, fresh.id)
     const neu = feed(oa, 'new', {})
     assert.equal(neu[0].id, later.id)
+  })
+
+  test('final ranks posts with the least time left first', () => {
+    resetEther()
+    const t0 = at('2026-11-28T20:00:00+01:00')
+    etherHooks.now = () => t0
+    const long = publishPost(oa, { text: 'ещё живёт', hours: 6 }, t0 - 10 * 60_000)
+    const mid = publishPost(om, { text: 'середина', hours: 2 }, t0 - 30 * 60_000)
+    const soon = publishPost(ol, { text: 'почти истёк', hours: 1 }, t0 - 55 * 60_000)
+    const fin = feed(oa, 'final', {})
+    assert.equal(fin.map((p) => p.id).slice(0, 3).join(), [soon.id, mid.id, long.id].join())
+    const neu = feed(oa, 'new', {})
+    assert.equal(neu[0].id, long.id)
   })
 
   test('HTTP: 401 without HMAC, post and feed with signed initData', async () => {

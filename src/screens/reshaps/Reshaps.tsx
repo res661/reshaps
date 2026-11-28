@@ -366,7 +366,7 @@ export function Home({ data, nav }: { data: AppState; nav: Nav }) {
       <header className={styles.largeHeader}>
         <div>
           <h1 className={styles.largeTitle}>Reshaps</h1>
-          <p className={styles.subtitle}>Второй слой Telegram</p>
+          <p className={styles.subtitle}>больше жизни в Telegram</p>
         </div>
       </header>
       <label className={styles.search}>

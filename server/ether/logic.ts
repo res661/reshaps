@@ -19,6 +19,7 @@ import {
   MAX_POSTS_PER_HOUR,
   MAX_TEXT,
   REPORTS_TO_DELETE,
+  REPORT_REASONS,
   FREE_REACTIONS,
   STAR_REACTIONS,
   STARS_PER_HOUR,
@@ -32,6 +33,7 @@ import {
   type EtherComment,
   type EtherPost,
   type LifetimeHours,
+  type ReportReasonId,
 } from './types.ts'
 
 export const etherHooks = {
@@ -231,20 +233,29 @@ export function addComment(me: Owner, postId: string, text: string, anon = false
   return comment
 }
 
-export function reportPost(me: Owner, postId: string, at = now()) {
+function isReportReason(v: string): v is ReportReasonId {
+  return REPORT_REASONS.some((r) => r.id === v)
+}
+
+export function reportPost(me: Owner, postId: string, reason: string, at = now()) {
   purgeExpired(at)
   const p = ether.posts.find((x) => x.id === postId)
   if (!p) throw Object.assign(new Error('not_found'), { code: 404 })
+  if (!isReportReason(reason)) throw Object.assign(new Error('bad_reason'), { code: 400 })
   const mine =
     (p.author.kind !== 'channel' && p.author.id === me.id) ||
     (p.author.kind === 'channel' && ether.channels[String(p.author.channelId)]?.ownerId === me.id)
   if (mine) throw Object.assign(new Error('self'), { code: 400 })
-  if (!p.reports.includes(me.id)) p.reports.push(me.id)
-  if (p.reports.length >= REPORTS_TO_DELETE) {
-    ether.posts = ether.posts.filter((x) => x.id !== postId)
+  if (p.reports.includes(me.id)) {
+    return { ok: true, hidden: true, removed: false, already: true }
   }
+  p.reports.push(me.id)
+  ether.reportLog = ether.reportLog ?? []
+  ether.reportLog.push({ postId, reporterId: me.id, reason, ts: at })
+  const removed = p.reports.length >= REPORTS_TO_DELETE
+  if (removed) ether.posts = ether.posts.filter((x) => x.id !== postId)
   save()
-  return { ok: true, removed: p.reports.length >= REPORTS_TO_DELETE }
+  return { ok: true, hidden: true, removed }
 }
 
 export function startTip(me: Owner, postId: string, stars: number, at = now()) {
@@ -423,12 +434,17 @@ function hotScore(p: EtherPost, at: number) {
   return (likes + p.extraHours * 5 + 1) / Math.pow(ageH + 2, 1.2)
 }
 
-export type FeedSort = 'hot' | 'new'
+export type FeedSort = 'hot' | 'new' | 'final'
 
 export function feed(viewer: Owner, sort: FeedSort, people: Record<number, { name: string; username?: string; photoUrl?: string; colors: [string, string] }>, at = now()) {
   purgeExpired(at)
-  const live = ether.posts.filter((p) => expiresOf(p) > at)
-  const ordered = sort === 'new' ? [...live].sort((a, b) => b.createdAt - a.createdAt) : [...live].sort((a, b) => hotScore(b, at) - hotScore(a, at))
+  const live = ether.posts.filter((p) => expiresOf(p) > at && !p.reports.includes(viewer.id))
+  const ordered =
+    sort === 'new'
+      ? [...live].sort((a, b) => b.createdAt - a.createdAt)
+      : sort === 'final'
+        ? [...live].sort((a, b) => expiresOf(a) - expiresOf(b) || b.createdAt - a.createdAt)
+        : [...live].sort((a, b) => hotScore(b, at) - hotScore(a, at))
   return ordered.slice(0, MAX_FEED).map((p) => viewPost(p, viewer.id, people, at))
 }
 
@@ -540,6 +556,7 @@ export function storyRow(
   }> = []
   for (const p of ether.posts) {
     if (p.author.kind !== 'channel') continue
+    if (p.reports.includes(_viewer.id)) continue
     const ch = ether.channels[String(p.author.channelId)]
     if (!ch || seen.has(ch.id)) continue
     seen.add(ch.id)
@@ -623,6 +640,7 @@ export function hallOfFame(
     h.post = structuredClone(live)
     h.extraHours = live.extraHours
   }
+  if (src.reports.includes(viewer.id)) return null
   const view = viewPost(src, viewer.id, people, at)
   return { ...view, inHall: true as const, hallUntil: h.until, hallHours: h.extraHours }
 }
@@ -636,7 +654,7 @@ export function lastChance(
   return ether.posts
     .filter((p) => {
       const left = expiresOf(p) - at
-      return left > 0 && left <= LAST_CHANCE_MS
+      return left > 0 && left <= LAST_CHANCE_MS && !p.reports.includes(viewer.id)
     })
     .sort((a, b) => expiresOf(a) - expiresOf(b))
     .map((p) => viewPost(p, viewer.id, people, at))
