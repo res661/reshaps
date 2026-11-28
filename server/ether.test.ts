@@ -16,7 +16,7 @@ const DATA = process.env.RESHAPS_ETHER_DATA!
 rmSync(DATA, { recursive: true, force: true })
 mkdirSync(DATA, { recursive: true })
 
-const { etherHooks, publishPost, toggleLike, toggleReaction, addComment, reportPost, startTip, startStarReaction, fulfillTip, feed, purgeExpired, hoursLeft, activeChannelPost, onBotAddedToChannel } = await import('./ether/logic.ts')
+const { etherHooks, publishPost, toggleLike, toggleReaction, addComment, reportPost, startTip, startStarReaction, fulfillTip, feed, purgeExpired, hoursLeft, activeChannelPost, onBotAddedToChannel, lastChance, hallOfFame } = await import('./ether/logic.ts')
 const { resetEther, ether, flushEther } = await import('./ether/store.ts')
 const { blockedText } = await import('./ether/filter.ts')
 const { startHttp } = await import('./http.ts')
@@ -261,5 +261,47 @@ describe('ether', { concurrency: false }, () => {
     assert.equal(friendsEnabled(), true)
     if (prev === undefined) delete process.env.RESHAPS_FRIENDS
     else process.env.RESHAPS_FRIENDS = prev
+  })
+
+  test('last-chance shelf only includes posts with under 10 minutes left', () => {
+    resetEther()
+    const t0 = at('2026-11-28T20:00:00+01:00')
+    etherHooks.now = () => t0
+    const soon = publishPost(oa, { text: 'почти истёк', hours: 1 }, t0 - 55 * 60_000)
+    publishPost(om, { text: 'ещё живёт', hours: 6 }, t0 - 10 * 60_000)
+    const list = lastChance(oa, {}, t0)
+    assert.equal(list.length, 1)
+    assert.equal(list[0].id, soon.id)
+    assert.ok(list[0].leftMs <= 10 * 60_000)
+  })
+
+  test('hall of fame keeps the most-extended post of the day for 24 hours after it expires', () => {
+    resetEther()
+    const t0 = at('2026-11-28T12:00:00+01:00')
+    etherHooks.now = () => t0
+    const champ = publishPost(oa, { text: 'чемпион зала', hours: 1 }, t0)
+    const other = publishPost(om, { text: 'чуть меньше', hours: 1 }, t0)
+    const a = startTip(om, champ.id, 15, t0) // +3ч
+    fulfillTip(a.payload, t0)
+    const b = startTip(oa, other.id, 5, t0) // +1ч
+    fulfillTip(b.payload, t0)
+    const people = { 401: { name: 'Анна', colors: ['#000', '#111'] as [string, string] }, 402: { name: 'Макс', colors: ['#000', '#111'] as [string, string] } }
+    let hall = hallOfFame(oa, people, t0)
+    assert.ok(hall)
+    assert.equal(hall!.id, champ.id)
+    assert.equal(hall!.hallHours, 3)
+    assert.equal(hall!.inHall, true)
+    // пост истёк, зал ещё держит снимок сутки
+    const later = t0 + 5 * 3600_000
+    etherHooks.now = () => later
+    purgeExpired(later)
+    assert.equal(ether.posts.find((p) => p.id === champ.id), undefined)
+    hall = hallOfFame(oa, people, later)
+    assert.ok(hall)
+    assert.equal(hall!.id, champ.id)
+    const gone = t0 + 25 * 3600_000
+    etherHooks.now = () => gone
+    hall = hallOfFame(oa, people, gone)
+    assert.equal(hall, null)
   })
 })

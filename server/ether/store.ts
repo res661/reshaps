@@ -19,6 +19,7 @@ function load(): EtherData {
       posts: (raw.posts ?? []).map((p) => ({ ...p, comments: p.comments ?? [], reactions: p.reactions ?? {}, starReactions: p.starReactions ?? {} })),
       channels: raw.channels ?? {},
       tips: raw.tips ?? [],
+      hall: raw.hall ?? null,
     }
   } catch {
     return structuredClone(EMPTY)
@@ -46,6 +47,7 @@ export function resetEther(data: EtherData = structuredClone(EMPTY)) {
   ether.posts = data.posts
   ether.channels = data.channels
   ether.tips = data.tips
+  ether.hall = data.hall ?? null
   flushEther()
 }
 
@@ -65,6 +67,13 @@ export function wipeEther(uid: number) {
       if (!rec) continue
       for (const k of Object.keys(rec)) rec[k] = rec[k].filter((id) => id !== uid)
     }
+  }
+  if (ether.hall) {
+    const hp = ether.hall.post
+    const mine =
+      (hp.author.kind !== 'channel' && 'id' in hp.author && hp.author.id === uid) ||
+      (hp.author.kind === 'channel' && ether.channels[String(hp.author.channelId)]?.ownerId === uid)
+    if (mine) ether.hall = null
   }
   for (const [id, ch] of Object.entries(ether.channels)) {
     if (ch.ownerId === uid) delete ether.channels[id]

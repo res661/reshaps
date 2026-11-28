@@ -19,6 +19,8 @@ import {
   FREE_REACTIONS,
   STAR_REACTIONS,
   STARS_PER_HOUR,
+  LAST_CHANCE_MS,
+  HALL_MS,
   type EtherChannel,
   type EtherComment,
   type EtherPost,
@@ -264,8 +266,13 @@ export function fulfillTip(payload: string, at = now()) {
       p.starReactions[tip.emoji] = list
     } else {
       const extra = Math.floor(tip.stars / STARS_PER_HOUR)
-      if (extra) p.extraHours += extra
-      p.expiresAt = expiresOf(p)
+      if (extra) {
+        p.extraHours += extra
+        p.expiresAt = expiresOf(p)
+        considerHall(p, at)
+      } else {
+        p.expiresAt = expiresOf(p)
+      }
     }
     save()
   } else {
@@ -409,6 +416,7 @@ export function viewPost(
     commentCount: (p.comments ?? []).length,
     reactionMode: p.author.kind === 'channel' ? 'stars' : 'free',
     reactions: reactionView(p, viewerId),
+    lastBoost: lastBoost(p, people),
   }
 }
 
@@ -519,4 +527,82 @@ export function channelState(me: Owner, at = now()) {
         : null,
     }
   })
+}
+
+function hallDay(ts: number) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Warsaw',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date(ts))
+}
+
+/** Самый продлённый пост дня остаётся в зале славы 24 часа. */
+export function considerHall(p: EtherPost, at = now()) {
+  if (p.extraHours <= 0) return ether.hall
+  const day = hallDay(at)
+  const cur = ether.hall
+  if (cur && cur.until > at && cur.day === day && cur.post.id !== p.id && cur.extraHours > p.extraHours) return cur
+  ether.hall = {
+    post: structuredClone(p),
+    extraHours: p.extraHours,
+    crownedAt: at,
+    until: at + HALL_MS,
+    day,
+  }
+  save()
+  return ether.hall
+}
+
+export function hallOfFame(
+  viewer: Owner,
+  people: Record<number, { name: string; username?: string; photoUrl?: string; colors: [string, string] }>,
+  at = now(),
+) {
+  const h = ether.hall
+  if (!h || h.until <= at) {
+    if (h && h.until <= at) {
+      ether.hall = null
+      save()
+    }
+    return null
+  }
+  const live = ether.posts.find((x) => x.id === h.post.id)
+  const src = live && live.extraHours >= h.extraHours ? live : h.post
+  if (live && live.extraHours > h.extraHours) {
+    h.post = structuredClone(live)
+    h.extraHours = live.extraHours
+  }
+  const view = viewPost(src, viewer.id, people, at)
+  return { ...view, inHall: true as const, hallUntil: h.until, hallHours: h.extraHours }
+}
+
+export function lastChance(
+  viewer: Owner,
+  people: Record<number, { name: string; username?: string; photoUrl?: string; colors: [string, string] }>,
+  at = now(),
+) {
+  purgeExpired(at)
+  return ether.posts
+    .filter((p) => {
+      const left = expiresOf(p) - at
+      return left > 0 && left <= LAST_CHANCE_MS
+    })
+    .sort((a, b) => expiresOf(a) - expiresOf(b))
+    .map((p) => viewPost(p, viewer.id, people, at))
+}
+
+export function lastBoost(
+  p: EtherPost,
+  people: Record<number, { name: string; username?: string; photoUrl?: string; colors: [string, string] }>,
+) {
+  const tips = ether.tips
+    .filter((t) => t.postId === p.id && t.status === 'paid' && t.kind !== 'react')
+    .sort((a, b) => b.at - a.at)
+  const tip = tips[0]
+  if (!tip) return undefined
+  const hours = Math.floor(tip.stars / STARS_PER_HOUR)
+  if (!hours) return undefined
+  return { name: people[tip.userId]?.name ?? 'Кто-то', hours, at: tip.at, userId: tip.userId }
 }

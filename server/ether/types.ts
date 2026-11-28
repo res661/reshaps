@@ -14,6 +14,8 @@ export const MAX_COMMENT = 240
 export const MAX_COMMENTS = 80
 export const MAX_COMMENTS_PER_HOUR = 20
 export const MAX_PHOTO = 2_000_000
+export const LAST_CHANCE_MS = 10 * 60_000
+export const HALL_MS = 24 * 3600_000
 
 /** Свободные реакции: личные и анонимные посты. Каналам — нельзя. */
 export const FREE_REACTIONS = ['❤️', '👎', '🤡', '💩'] as const
@@ -80,10 +82,19 @@ export type EtherTip = {
   emoji?: string
 }
 
+export type EtherHall = {
+  post: EtherPost
+  extraHours: number
+  crownedAt: number
+  until: number
+  day: string
+}
+
 export type EtherData = {
   posts: EtherPost[]
   channels: Record<string, EtherChannel>
   tips: EtherTip[]
+  hall: EtherHall | null
 }
 
-export const EMPTY: EtherData = { posts: [], channels: {}, tips: [] }
+export const EMPTY: EtherData = { posts: [], channels: {}, tips: [], hall: null }

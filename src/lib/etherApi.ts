@@ -56,6 +56,10 @@ export type EtherPost = {
   commentCount: number
   reactionMode: 'free' | 'stars'
   reactions: EtherReaction[]
+  lastBoost?: { name: string; hours: number; at: number; userId: number }
+  inHall?: boolean
+  hallUntil?: number
+  hallHours?: number
 }
 
 export type EtherChannel = {
@@ -91,6 +95,8 @@ export type EtherState = {
   posts: EtherPost[]
   channels: EtherChannel[]
   stories: EtherStory[]
+  lastChance: EtherPost[]
+  hall: EtherPost | null
   friends?: boolean
   freeReactions?: string[]
   starReactions?: Array<{ emoji: string; stars: number }>

@@ -16,6 +16,8 @@ import {
   startStarReaction,
   startTip,
   storyRow,
+  lastChance,
+  hallOfFame,
   toggleLike,
   toggleReaction,
 } from './logic.ts'
@@ -46,6 +48,8 @@ function pack(owner: Owner, sort: 'hot' | 'new' = 'hot') {
     posts: feed(owner, sort, people()),
     channels: channelState(owner),
     stories: storyRow(owner),
+    lastChance: lastChance(owner, people()),
+    hall: hallOfFame(owner, people()),
     friends: friendsEnabled(),
     freeReactions: [...FREE_REACTIONS],
     starReactions: STAR_REACTIONS.map((r) => ({ emoji: r.emoji, stars: r.stars })),

@@ -1,0 +1,95 @@
+/** Шторка «как работает Рестайм»: карточки с иконками, свайп, без простыни текста. */
+import { Clock, Ghost, Hourglass, Megaphone, Sparkles, Star, Trophy, Flame } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { BottomSheet } from '../../../components/BottomSheet.tsx'
+import { hapticPress } from '../../../lib/telegram.ts'
+import s from './pulse.module.css'
+
+const CARDS = [
+  {
+    icon: Sparkles,
+    title: 'Рестайм',
+    text: 'Слой поверх Telegram. Короткие посты появляются и исчезают — не отдельная соцсеть.',
+  },
+  {
+    icon: Hourglass,
+    title: 'Время жизни',
+    text: 'Автор выбирает: час, два, шесть или сутки. Когда время выйдет, пост исчезнет навсегда.',
+  },
+  {
+    icon: Ghost,
+    title: 'Анонимно',
+    text: 'Можно написать без имени и юзернейма. Останется только текст и реакции.',
+  },
+  {
+    icon: Megaphone,
+    title: 'Каналы',
+    text: 'Публикуй от своего канала. Пост видят все, по карточке можно подписаться в Telegram.',
+  },
+  {
+    icon: Star,
+    title: 'Звёзды',
+    text: 'У постов каналов нет бесплатных реакций — только реакции за Telegram Stars.',
+  },
+  {
+    icon: Clock,
+    title: 'Продлить жизнь',
+    text: 'Любой может подарить посту время: 5⭐ = +1 час. Полоска жизни вырастет на глазах.',
+  },
+  {
+    icon: Flame,
+    title: 'Реакции и догорание',
+    text: 'Личные и анонимные посты получают свободные реакции, в том числе резкие. Карточка тускнеет и в конце растворяется.',
+  },
+  {
+    icon: Trophy,
+    title: 'Последний шанс и зал славы',
+    text: 'Посты, которым осталось меньше 10 минут, собираются на полке. Самый продлённый пост дня живёт в зале славы сутки и уходит.',
+  },
+]
+
+export function Explainer({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const scroller = useRef<HTMLDivElement>(null)
+  const [page, setPage] = useState(0)
+
+  function onScroll() {
+    const el = scroller.current
+    if (!el) return
+    const w = el.clientWidth
+    if (!w) return
+    setPage(Math.round(el.scrollLeft / w))
+  }
+
+  function go(i: number) {
+    const el = scroller.current
+    if (!el) return
+    hapticPress()
+    el.scrollTo({ left: i * el.clientWidth, behavior: 'smooth' })
+  }
+
+  return (
+    <BottomSheet open={open} title="Как это работает" onClose={onClose}>
+      <div className={s.explain} data-testid="explainer">
+        <div ref={scroller} className={s.explainTrack} onScroll={onScroll}>
+          {CARDS.map((c) => {
+            const Icon = c.icon
+            return (
+              <section key={c.title} className={s.explainCard}>
+                <span className={s.explainIcon}>
+                  <Icon size={28} strokeWidth={1.7} />
+                </span>
+                <h2>{c.title}</h2>
+                <p>{c.text}</p>
+              </section>
+            )
+          })}
+        </div>
+        <div className={s.explainDots}>
+          {CARDS.map((c, i) => (
+            <button key={c.title} type="button" className={page === i ? s.dotOn : s.dot} aria-label={c.title} onClick={() => go(i)} />
+          ))}
+        </div>
+      </div>
+    </BottomSheet>
+  )
+}
