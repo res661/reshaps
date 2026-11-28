@@ -49,6 +49,8 @@ export type AppState = {
   created?: string
   /** Свайп каналов. По умолчанию скрыт; включается RESHAPS_CHANNELS=1 */
   channels?: boolean
+  /** Раздел «Друзья». По умолчанию скрыт; включается RESHAPS_FRIENDS=1 */
+  friends?: boolean
 }
 
 export type Note = { id: string; text: string; tag: string; from?: string; createdAt: number }

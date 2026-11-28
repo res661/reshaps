@@ -8,7 +8,7 @@ import { pulse, save } from './store.ts'
 import { applyShield, ensureStreak, evaluateAll, orbitLevel, pairStreakId } from './streaks.ts'
 import { missionView, noteSignal } from './missions.ts'
 import { dayKey, now } from './time.ts'
-import { PING_META, POLL_QUESTIONS, SHIELD_STARS, STATUS_META, type PingKind, type PulseUser, type StatusKind } from './types.ts'
+import { PING_META, POLL_QUESTIONS, SHIELD_STARS, STATUS_META, type PingKind, type PresenceKind, type PulseUser, type StatusKind } from './types.ts'
 
 export const notifyHooks: {
   send: (userId: number, text: string, webApp?: boolean) => Promise<void>
@@ -74,11 +74,20 @@ export function acceptInvite(me: Owner, code: string, at = now()): { ok: boolean
   return { ok: true, friend: from }
 }
 
-export function inviteLink(uid: number, bot: string, startapp = true): string {
+export function inviteLink(uid: number, bot: string, startapp = false): string {
   const u = pulse.users[String(uid)]
   const code = u?.invite ?? '----'
   return startapp ? `https://t.me/${bot}?startapp=inv_${code}` : `https://t.me/${bot}?start=inv_${code}`
 }
+
+export function inviteShare(uid: number, bot: string): { start: string; startapp: string; share: string; text: string } {
+  const start = inviteLink(uid, bot, false)
+  const startapp = inviteLink(uid, bot, true)
+  const text = 'Открой Reshaps — будем на одной орбите'
+  const share = `https://t.me/share/url?url=${encodeURIComponent(start)}&text=${encodeURIComponent(text)}`
+  return { start, startapp, share, text }
+}
+
 
 export function inviteCodeOf(uid: number): string {
   return pulse.users[String(uid)]?.invite ?? ''
@@ -108,6 +117,14 @@ export function isCrown(uid: number, day = dayKey(), at = now()): boolean {
   if (!opened.length) return false
   const first = opened.reduce((a, b) => ((a.firstOpenAt ?? at) <= (b.firstOpenAt ?? at) ? a : b))
   return first.id === uid
+}
+
+export function setPresence(uid: number, kind: PresenceKind, at = now()) {
+  const u = pulse.users[String(uid)]
+  if (!u) return
+  u.presence = kind
+  u.lastActiveAt = at
+  save()
 }
 
 export function setStatus(uid: number, kind: StatusKind, emoji?: string, at = now()) {
@@ -226,7 +243,8 @@ function viewFriend(me: PulseUser, id: number, day: string, at: number) {
     id: u.id,
     name: u.name,
     username: u.username,
-    photoUrl: u.photoUrl,
+    photoUrl: u.photoUrl || `/avatar/u/${u.id}`,
+    presence: u.presence === 'invisible' ? (id === me.id ? 'invisible' : 'offline') : (u.presence ?? 'online'),
     letter: letterOf(u.name),
     colors: u.colors,
     status: resolvedStatus(u),
@@ -266,12 +284,14 @@ export function snapshot(owner: Owner, bot: string, at = now()) {
       id: me.id,
       name: me.name,
       username: me.username,
-      photoUrl: me.photoUrl,
+      photoUrl: me.photoUrl || `/avatar/u/${me.id}`,
       letter: letterOf(me.name),
       colors: me.colors,
       status: resolvedStatus(me),
+      presence: me.presence ?? 'online',
       crown: isCrown(me.id, day, at),
-      invite: inviteLink(me.id, bot, true),
+      invite: inviteLink(me.id, bot, false),
+      inviteStartapp: inviteLink(me.id, bot, true),
       inviteCode: me.invite,
     },
     friends,

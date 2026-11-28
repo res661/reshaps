@@ -538,16 +538,8 @@ export function openTelegramLink(url: string) {
   else window.open(url, '_blank')
 }
 
-export function inviteFriend(inviteUrl: string, text = 'Открой Reshaps — будем на одной орбите'): 'inline' | 'telegram' | 'shared' | 'copied' {
-  const tg = getTelegram()
-  if (tg?.switchInlineQuery && isTelegramEnv()) {
-    try {
-      tg.switchInlineQuery('', ['users', 'groups', 'channels'])
-      return 'inline'
-    } catch {
-      /* старый клиент */
-    }
-  }
+/** Приглашение — кликабельная ссылка t.me/<bot>?start=inv_… через t.me/share/url. */
+export function inviteFriend(inviteUrl: string, text = 'Открой Reshaps — будем на одной орбите'): 'telegram' | 'shared' | 'copied' {
   void shareLink(inviteUrl, text)
   return 'telegram'
 }

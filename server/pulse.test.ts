@@ -19,7 +19,7 @@ mkdirSync(DATA, { recursive: true })
 const { pulseHooks } = await import('./pulse/time.ts')
 const { resetPulse, pulse, flush } = await import('./pulse/store.ts')
 const { dayKey, graceEnd, hourInTz, shiftDay } = await import('./pulse/time.ts')
-const { acceptInvite, ensureUser, fulfillShield, startShield, touchOpen, snapshot, votePoll, sendPing } = await import('./pulse/logic.ts')
+const { acceptInvite, areFriends, ensureUser, fulfillShield, inviteLink, inviteShare, setPresence, startShield, touchOpen, snapshot, votePoll, sendPing } = await import('./pulse/logic.ts')
 const { evaluateStreak, orbitLevel } = await import('./pulse/streaks.ts')
 const { answerMission, guessMission, missionView, noteSignal } = await import('./pulse/missions.ts')
 const { startHttp } = await import('./http.ts')
@@ -233,5 +233,74 @@ describe('pulse', { concurrency: false }, () => {
     wipeMyData(301)
     assert.equal(pulse.users['301'], undefined)
     assert.equal(pulse.friends.filter((f) => f.a === 301 || f.b === 301).length, 0)
+  })
+
+  test('invite share uses start= not startapp, and /start inv_ records friendship', async () => {
+    resetPulse()
+    ensureUser(oa)
+    const link = inviteLink(301, 'reshapsbot')
+    assert.match(link, /^https:\/\/t\.me\/reshapsbot\?start=inv_[A-Za-z0-9]+$/)
+    assert.equal(link.includes('startapp='), false)
+    const app = inviteLink(301, 'reshapsbot', true)
+    assert.match(app, /^https:\/\/t\.me\/reshapsbot\?startapp=inv_/)
+    const share = inviteShare(301, 'reshapsbot')
+    assert.equal(share.start, link)
+    assert.ok(share.share.startsWith('https://t.me/share/url?'))
+    assert.ok(share.share.includes(encodeURIComponent(link)))
+    const snap = snapshot(oa, 'reshapsbot')
+    assert.equal(snap.me.invite, link)
+    assert.equal(snap.me.inviteStartapp, app)
+    const { handlePulseUpdate } = await import('./pulse/bot.ts')
+    const ok = await handlePulseUpdate({
+      message: {
+        chat: { id: 302, type: 'private' },
+        from: { id: 302, first_name: 'Макс' },
+        text: `/start inv_${pulse.users['301'].invite}`,
+      },
+    })
+    assert.equal(ok, true)
+    assert.equal(areFriends(301, 302), true)
+  })
+
+  test('presence is saved and hidden when invisible', () => {
+    resetPulse()
+    ensureUser(oa)
+    ensureUser(om)
+    acceptInvite(om, `inv_${pulse.users['301'].invite}`)
+    setPresence(301, 'idle')
+    let snap = snapshot(oa, 'bot')
+    assert.equal(snap.me.presence, 'idle')
+    setPresence(301, 'invisible')
+    snap = snapshot(om, 'bot')
+    const anna = snap.friends.find((f) => f.id === 301)
+    assert.equal(anna?.presence, 'offline')
+    snap = snapshot(oa, 'bot')
+    assert.equal(snap.me.presence, 'invisible')
+  })
+
+  test('avatar proxy serves cached photo and 404 without one', async () => {
+    const { avatarHooks, warmAvatar } = await import('./avatars.ts')
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+      'base64',
+    )
+    avatarHooks.fetchUser = async (id) => (id === 301 ? png : null)
+    avatarHooks.fetchChannel = async (id) => (id === -1001 ? png : null)
+    const u = await warmAvatar('u', 301)
+    const c = await warmAvatar('c', -1001)
+    assert.equal(u, '/avatar/u/301')
+    assert.equal(c, '/avatar/c/-1001')
+    const server = startHttp(0)
+    const addr = server.address()
+    const port = typeof addr === 'object' && addr ? addr.port : 0
+    const base = `http://127.0.0.1:${port}`
+    const ok = await fetch(`${base}/avatar/u/301`)
+    assert.equal(ok.status, 200)
+    assert.match(ok.headers.get('content-type') ?? '', /image\//)
+    const miss = await fetch(`${base}/avatar/u/399`)
+    assert.equal(miss.status, 404)
+    const ch = await fetch(`${base}/avatar/c/-1001`)
+    assert.equal(ch.status, 200)
+    server.close()
   })
 })

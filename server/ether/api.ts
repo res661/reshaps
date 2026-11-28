@@ -4,16 +4,22 @@ import { state } from '../bot/core.ts'
 import { pulse } from '../pulse/store.ts'
 import { ensureUser } from '../pulse/logic.ts'
 import { notifyHooks } from '../pulse/logic.ts'
-import { LIFETIME_HOURS, STARS_PER_HOUR, TIP_AMOUNTS } from './types.ts'
+import { friendsEnabled } from '../pulse/flag.ts'
+import { FREE_REACTIONS, LIFETIME_HOURS, STAR_REACTIONS, STARS_PER_HOUR, TIP_AMOUNTS } from './types.ts'
 import {
+  addComment,
   channelState,
   connectChannel,
   feed,
   publishPost,
   reportPost,
+  startStarReaction,
   startTip,
+  storyRow,
   toggleLike,
+  toggleReaction,
 } from './logic.ts'
+import { readRaw, saveEtherPhoto } from './media.ts'
 
 function send(res: ServerResponse, code: number, body: unknown) {
   res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
@@ -23,7 +29,7 @@ function send(res: ServerResponse, code: number, body: unknown) {
 function people() {
   const out: Record<number, { name: string; username?: string; photoUrl?: string; colors: [string, string] }> = {}
   for (const u of Object.values(pulse.users)) {
-    out[u.id] = { name: u.name, username: u.username, photoUrl: u.photoUrl, colors: u.colors }
+    out[u.id] = { name: u.name, username: u.username, photoUrl: u.photoUrl || `/avatar/u/${u.id}`, colors: u.colors }
   }
   return out
 }
@@ -39,7 +45,11 @@ function pack(owner: Owner, sort: 'hot' | 'new' = 'hot') {
     addChannel: `https://t.me/${state.botUsername || 'reshapsbot'}?startchannel&admin=post_messages`,
     posts: feed(owner, sort, people()),
     channels: channelState(owner),
-    me: { id: me.id, name: me.name, letter: me.name.trim()[0]?.toUpperCase() ?? '•', colors: me.colors, photoUrl: me.photoUrl },
+    stories: storyRow(owner),
+    friends: friendsEnabled(),
+    freeReactions: [...FREE_REACTIONS],
+    starReactions: STAR_REACTIONS.map((r) => ({ emoji: r.emoji, stars: r.stars })),
+    me: { id: me.id, name: me.name, letter: me.name.trim()[0]?.toUpperCase() ?? '•', colors: me.colors, photoUrl: me.photoUrl || `/avatar/u/${me.id}` },
   }
 }
 
@@ -51,13 +61,26 @@ export async function etherApi(req: IncomingMessage, res: ServerResponse, path: 
       return send(res, 200, pack(owner, sort))
     }
     if (req.method === 'POST' && path === '/api/ether/post') {
-      publishPost(owner, { text: String(body.text ?? ''), hours: Number(body.hours), anon: Boolean(body.anon), channelId: body.channelId != null ? Number(body.channelId) : undefined })
+      publishPost(owner, { text: String(body.text ?? ''), hours: Number(body.hours), anon: Boolean(body.anon), channelId: body.channelId != null ? Number(body.channelId) : undefined, photo: body.photo != null ? String(body.photo) : undefined })
       const sort = body.sort === 'new' ? 'new' : 'hot'
       return send(res, 200, pack(owner, sort))
     }
     if (req.method === 'POST' && path === '/api/ether/like') {
       const id = String(body.id ?? '')
       toggleLike(owner, id)
+      const sort = body.sort === 'new' ? 'new' : 'hot'
+      return send(res, 200, pack(owner, sort))
+    }
+    if (req.method === 'POST' && path === '/api/ether/react') {
+      const id = String(body.id ?? '')
+      const emoji = String(body.emoji ?? '')
+      const paid = Boolean(body.paid)
+      if (paid) {
+        const r = startStarReaction(owner, id, emoji)
+        const urlInv = await notifyHooks.invoice(owner.id, r.payload, r.title, r.description, r.stars)
+        return send(res, 200, { url: urlInv, ...r })
+      }
+      toggleReaction(owner, id, emoji)
       const sort = body.sort === 'new' ? 'new' : 'hot'
       return send(res, 200, pack(owner, sort))
     }
@@ -70,6 +93,16 @@ export async function etherApi(req: IncomingMessage, res: ServerResponse, path: 
       const r = startTip(owner, String(body.id ?? ''), Number(body.stars))
       const urlInv = await notifyHooks.invoice(owner.id, r.payload, r.title, r.description, r.stars)
       return send(res, 200, { url: urlInv, ...r })
+    }
+    if (req.method === 'POST' && path === '/api/ether/comment') {
+      addComment(owner, String(body.id ?? ''), String(body.text ?? ''), Boolean(body.anon))
+      const sort = body.sort === 'new' ? 'new' : 'hot'
+      return send(res, 200, pack(owner, sort))
+    }
+    if (req.method === 'POST' && path === '/api/ether/photo') {
+      const buf = await readRaw(req)
+      const url = saveEtherPhoto(buf)
+      return send(res, 200, { url })
     }
     if (req.method === 'POST' && path === '/api/ether/channel') {
       const chatId = Number(body.chatId)

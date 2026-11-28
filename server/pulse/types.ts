@@ -10,6 +10,15 @@ export const STATUS_META: Record<StatusKind, { label: string; emoji: string }> =
   free: { label: 'Свободен', emoji: '🌿' },
 }
 
+export const PRESENCE_KINDS = ['online', 'idle', 'dnd', 'invisible'] as const
+export type PresenceKind = (typeof PRESENCE_KINDS)[number]
+export const PRESENCE_META: Record<PresenceKind, { label: string; color: string }> = {
+  online: { label: 'На связи', color: '#34C759' },
+  idle: { label: 'Отошёл', color: '#FFCC00' },
+  dnd: { label: 'Не беспокоить', color: '#FF3B30' },
+  invisible: { label: 'Невидимка', color: '#8E8E93' },
+}
+
 export const PING_KINDS = ['sticker', 'poke', 'pat'] as const
 export type PingKind = (typeof PING_KINDS)[number]
 
@@ -53,6 +62,7 @@ export type PulseUser = {
   invite: string
   colors: [string, string]
   status?: ManualStatus
+  presence?: PresenceKind
   lastActiveAt: number
   firstOpenDay?: string
   firstOpenAt?: number

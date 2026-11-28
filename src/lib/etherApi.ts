@@ -8,7 +8,32 @@ export type EtherAuthor = {
   photoUrl?: string
   letter: string
   colors: [string, string]
+  link?: string
   mine: boolean
+}
+
+export type EtherPerson = {
+  id: number
+  name: string
+  username?: string
+  photoUrl?: string
+  letter: string
+  colors: [string, string]
+}
+
+export type EtherCommentView = {
+  id: string
+  text: string
+  at: number
+  author: EtherPerson
+}
+
+export type EtherReaction = {
+  emoji: string
+  count: number
+  mine: boolean
+  paid: boolean
+  stars: number
 }
 
 export type EtherPost = {
@@ -25,15 +50,35 @@ export type EtherPost = {
   stars: number
   reported: boolean
   author: EtherAuthor
+  photo?: string
+  likedBy: EtherPerson[]
+  comments: EtherCommentView[]
+  commentCount: number
+  reactionMode: 'free' | 'stars'
+  reactions: EtherReaction[]
 }
 
 export type EtherChannel = {
   id: number
   title: string
   username?: string
+  photoUrl?: string
   letter: string
   colors: [string, string]
+  link?: string
   active: { id: string; expiresAt: number; leftMs: number } | null
+}
+
+export type EtherStory = {
+  id: number
+  title: string
+  username?: string
+  photoUrl: string
+  letter: string
+  colors: [string, string]
+  link?: string
+  badge: 'live' | 'post'
+  postedAt: number
 }
 
 export type EtherState = {
@@ -45,6 +90,10 @@ export type EtherState = {
   addChannel: string
   posts: EtherPost[]
   channels: EtherChannel[]
+  stories: EtherStory[]
+  friends?: boolean
+  freeReactions?: string[]
+  starReactions?: Array<{ emoji: string; stars: number }>
   me: { id: number; name: string; letter: string; colors: [string, string]; photoUrl?: string }
 }
 

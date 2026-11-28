@@ -16,7 +16,7 @@ function load(): EtherData {
     const raw = JSON.parse(readFileSync(roots().file, 'utf8')) as Partial<EtherData>
     if (!raw || typeof raw !== 'object') return structuredClone(EMPTY)
     return {
-      posts: raw.posts ?? [],
+      posts: (raw.posts ?? []).map((p) => ({ ...p, comments: p.comments ?? [], reactions: p.reactions ?? {}, starReactions: p.starReactions ?? {} })),
       channels: raw.channels ?? {},
       tips: raw.tips ?? [],
     }
@@ -60,6 +60,11 @@ export function wipeEther(uid: number) {
   for (const p of ether.posts) {
     p.likes = p.likes.filter((id) => id !== uid)
     p.reports = p.reports.filter((id) => id !== uid)
+    p.comments = (p.comments ?? []).filter((c) => c.authorId !== uid)
+    for (const rec of [p.reactions, p.starReactions]) {
+      if (!rec) continue
+      for (const k of Object.keys(rec)) rec[k] = rec[k].filter((id) => id !== uid)
+    }
   }
   for (const [id, ch] of Object.entries(ether.channels)) {
     if (ch.ownerId === uid) delete ether.channels[id]

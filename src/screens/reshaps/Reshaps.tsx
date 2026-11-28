@@ -162,10 +162,10 @@ export function Reshaps() {
   let screen
   switch (route.name) {
     case 'home':
-      screen = <PulseApp nav={nav} />
+      screen = <PulseApp nav={nav} friends={Boolean(data?.friends)} />
       break
     case 'addchannel':
-      screen = data.channels ? <AddChannel nav={nav} /> : <PulseApp nav={nav} />
+      screen = data.channels ? <AddChannel nav={nav} /> : <PulseApp nav={nav} friends={Boolean(data?.friends)} />
       break
     case 'reminders':
       screen = <Reminders {...props} />

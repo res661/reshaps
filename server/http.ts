@@ -15,9 +15,11 @@ import { cardJpeg } from './live/send.ts'
 import { validTz } from './live/streak.ts'
 import { thumbPng } from './cards/thumbs.ts'
 import { swipeApi } from './swipe/api.ts'
+import { serveAvatar, type AvatarKind } from './avatars.ts'
+import { serveEtherMedia } from './ether/media.ts'
 import { serveSwipeMedia } from './swipe/media.ts'
 import { pulseApi } from './pulse/api.ts'
-import { channelsEnabled } from './pulse/flag.ts'
+import { channelsEnabled, friendsEnabled } from './pulse/flag.ts'
 import { setInitPhoto } from './initPhoto.ts'
 import { etherApi } from './ether/api.ts'
 
@@ -105,6 +107,7 @@ function snapshot(owner: Owner) {
     linkMode: linkMode(),
     settings: { streakRemind: owner.streakRemind !== false, tz: owner.tz ?? 'Europe/Warsaw' },
     channels: channelsEnabled(),
+    friends: friendsEnabled(),
   }
 }
 
@@ -123,8 +126,8 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string) {
     return pulseApi(req, res, path, owner, body)
   }
   if (path.startsWith('/api/ether')) {
-    const body = req.method === 'GET' ? {} : await readBody(req)
     const url = new URL(req.url ?? '/', 'http://localhost')
+    const body = req.method === 'GET' || path === '/api/ether/photo' ? {} : await readBody(req)
     return etherApi(req, res, path, owner, body, url)
   }
   if (req.method === 'GET' && path === '/api/state') return send(res, 200, snapshot(owner))
@@ -331,6 +334,9 @@ export function startHttp(port: number) {
       return
     }
     if (url.pathname.startsWith('/swipe-media/')) return serveSwipeMedia(res, url.pathname)
+    if (url.pathname.startsWith('/ether-media/')) return serveEtherMedia(res, url.pathname)
+    const av = url.pathname.match(/^\/avatar\/(u|c)\/(-?\d+)$/)
+    if (av) return serveAvatar(res, av[1] as AvatarKind, Number(av[2]))
     // макет: чужие API выключены, свайп живой
     if (
       process.env.RESHAPS_FULL !== '1' &&

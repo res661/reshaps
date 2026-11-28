@@ -26,6 +26,7 @@ export type PulseFriend = {
   letter: string
   colors: [string, string]
   status: PulseStatus
+  presence?: 'online' | 'idle' | 'dnd' | 'invisible' | 'offline'
   crown: boolean
   orbitDays: number
   orbitLevel: OrbitLevel
@@ -53,8 +54,10 @@ export type PulseState = {
     letter: string
     colors: [string, string]
     status: PulseStatus
+    presence?: 'online' | 'idle' | 'dnd' | 'invisible'
     crown: boolean
     invite: string
+    inviteStartapp?: string
     inviteCode: string
   }
   friends: PulseFriend[]

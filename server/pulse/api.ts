@@ -1,8 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Owner } from '../db.ts'
 import { state } from '../bot/core.ts'
-import { PING_KINDS, STATUS_KINDS, type PingKind, type StatusKind } from './types.ts'
-import { acceptInvite, areFriends, sendPing, setStatus, snapshot, startShield, touchOpen, votePoll } from './logic.ts'
+import { PING_KINDS, PRESENCE_KINDS, STATUS_KINDS, type PingKind, type PresenceKind, type StatusKind } from './types.ts'
+import { acceptInvite, areFriends, sendPing, setPresence, setStatus, snapshot, startShield, touchOpen, votePoll } from './logic.ts'
 import { answerMission, guessMission } from './missions.ts'
 
 function send(res: ServerResponse, code: number, body: unknown) {
@@ -28,6 +28,12 @@ export async function pulseApi(req: IncomingMessage, res: ServerResponse, path: 
       const kind = String(body.kind ?? '') as StatusKind
       if (!STATUS_KINDS.includes(kind)) return send(res, 400, { error: 'bad_status' })
       setStatus(owner.id, kind, body.emoji != null ? String(body.emoji).slice(0, 8) : undefined)
+      return send(res, 200, snapshot(owner, bot()))
+    }
+    if (req.method === 'POST' && path === '/api/pulse/presence') {
+      const kind = String(body.kind ?? '') as PresenceKind
+      if (!PRESENCE_KINDS.includes(kind)) return send(res, 400, { error: 'bad_presence' })
+      setPresence(owner.id, kind)
       return send(res, 200, snapshot(owner, bot()))
     }
     if (req.method === 'POST' && path === '/api/pulse/ping') {

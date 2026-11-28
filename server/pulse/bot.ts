@@ -8,6 +8,10 @@ import { pulse } from './store.ts'
 
 const TEST = () => process.env.RESHAPS_PULSE_TEST === '1' || process.env.RESHAPS_ETHER_TEST === '1'
 
+function esc(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
+
 export function installPulseNotify() {
   notifyHooks.send = async (userId, text, webApp) => {
     if (TEST()) return
@@ -45,7 +49,7 @@ export async function handlePulseUpdate(u: Record<string, unknown>): Promise<boo
     if (owner) {
       ensureUser(owner)
       const bot = state.botUsername || 'reshapsbot'
-      const link = inviteLink(owner.id, bot, true)
+      const link = inviteLink(owner.id, bot, false)
       const name = owner.name || 'Друг'
       if (!TEST()) {
         await tgSafe('answerInlineQuery', {
@@ -57,9 +61,9 @@ export async function handlePulseUpdate(u: Record<string, unknown>): Promise<boo
               type: 'article',
               id: 'invite',
               title: 'Пригласить в орбиту',
-              description: `${name} зовёт в Reshaps — друзья и Эфир`,
+              description: `${name} зовёт в Reshaps — Рестайм`,
               input_message_content: {
-                message_text: `✦ ${name} зовёт тебя в орбиту Reshaps.\nДрузья, миссии дня и Эфир.\n\n${link}`,
+                message_text: `✦ ${name} зовёт тебя в Reshaps.\nКороткие посты в Рестайме — они появляются и исчезают.\n\n${link}`,
               },
               reply_markup: { inline_keyboard: [[{ text: 'Открыть приглашение', url: link }]] },
             },
@@ -118,12 +122,14 @@ export async function handlePulseUpdate(u: Record<string, unknown>): Promise<boo
       const r = acceptInvite(owner, payload)
       if (!TEST()) {
         const url = state.webappUrl
+        const who = r.friend?.name ?? 'другом'
         const okText = r.ok
-          ? `✦ Теперь вы с ${r.friend?.name ?? 'другом'} на одной орбите.`
-          : 'Не получилось принять приглашение. Попроси новую ссылку.'
+          ? `✦ Теперь вы с <b>${esc(who)}</b> друзья в Reshaps.\n\nОткрой приложение, чтобы запустить миссии дня и открыть Рестайм — короткие посты, которые появляются и исчезают.`
+          : 'Не получилось принять приглашение. Попроси друга прислать новую ссылку.'
         await tgSafe('sendMessage', {
           chat_id: msg.chat.id,
           text: okText,
+          parse_mode: 'HTML',
           reply_markup: url ? { inline_keyboard: [[{ text: 'Открыть Reshaps', web_app: { url } }]] } : undefined,
         })
       }

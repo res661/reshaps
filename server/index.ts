@@ -35,7 +35,7 @@ async function designUpdate(u: any) {
   const url = state.webappUrl
   await tg('sendMessage', {
     chat_id: msg.chat.id,
-    text: '👋 <b>Reshaps</b> — друзья на орбите и Эфир.\n\nПригласи друга ссылкой из приложения, выполняйте короткие миссии дня и держите орбиту. В Эфире любой может написать пост — на час или на сутки, потом он исчезает навсегда. Каналы тоже можно подключить.',
+    text: '👋 <b>Reshaps</b> — Рестайм в Telegram.\n\nКороткие посты, которые появляются и исчезают: на час или на сутки, потом их нет. Можно написать от себя, анонимно или от канала.',
     parse_mode: 'HTML',
     reply_markup: url ? { inline_keyboard: [[{ text: 'Открыть', web_app: { url } }]] } : undefined,
   })

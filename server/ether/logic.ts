@@ -1,18 +1,26 @@
-/** Правила Эфира: жизнь поста, лайки, звёзды, каналы, модерация. После expiresAt — удаляем навсегда. */
+/** Правила Рестайма: жизнь поста, реакции, звёзды, каналы, модерация. После expiresAt — удаляем навсегда. */
 
 import { randomBytes } from 'node:crypto'
 import type { Owner } from '../db.ts'
 import { colorsFor } from '../swipe/logic.ts'
 import { ether, save } from './store.ts'
 import { blockedText } from './filter.ts'
+import { friendsOf } from '../pulse/logic.ts'
+import { validPhotoUrl } from './media.ts'
 import {
   LIFETIME_HOURS,
+  MAX_COMMENT,
+  MAX_COMMENTS,
+  MAX_COMMENTS_PER_HOUR,
   MAX_FEED,
   MAX_POSTS_PER_HOUR,
   MAX_TEXT,
   REPORTS_TO_DELETE,
+  FREE_REACTIONS,
+  STAR_REACTIONS,
   STARS_PER_HOUR,
   type EtherChannel,
+  type EtherComment,
   type EtherPost,
   type LifetimeHours,
 } from './types.ts'
@@ -59,13 +67,14 @@ export function activeChannelPost(channelId: number, at = now()): EtherPost | un
 
 export function publishPost(
   me: Owner,
-  body: { text: string; hours: number; anon?: boolean; channelId?: number },
+  body: { text: string; hours: number; anon?: boolean; channelId?: number; photo?: string },
   at = now(),
 ): EtherPost {
   purgeExpired(at)
   const text = String(body.text ?? '').trim().replace(/\s+/g, ' ').slice(0, MAX_TEXT)
-  if (text.length < 1) throw Object.assign(new Error('empty'), { code: 400 })
-  if (blockedText(text)) throw Object.assign(new Error('blocked'), { code: 400 })
+  const photo = body.photo && validPhotoUrl(body.photo) ? body.photo : undefined
+  if (text.length < 1 && !photo) throw Object.assign(new Error('empty'), { code: 400 })
+  if (text && blockedText(text)) throw Object.assign(new Error('blocked'), { code: 400 })
   const hours = Number(body.hours) as LifetimeHours
   if (!(LIFETIME_HOURS as readonly number[]).includes(hours)) throw Object.assign(new Error('bad_lifetime'), { code: 400 })
 
@@ -84,6 +93,10 @@ export function publishPost(
       likes: [],
       stars: 0,
       reports: [],
+      comments: [],
+      photo,
+      reactions: {},
+      starReactions: {},
     }
     ether.posts.unshift(post)
     save()
@@ -107,6 +120,10 @@ export function publishPost(
     likes: [],
     stars: 0,
     reports: [],
+    comments: [],
+    photo,
+    reactions: {},
+    starReactions: {},
   }
   ether.posts.unshift(post)
   save()
@@ -117,11 +134,81 @@ export function toggleLike(me: Owner, postId: string, at = now()) {
   purgeExpired(at)
   const p = ether.posts.find((x) => x.id === postId)
   if (!p) throw Object.assign(new Error('not_found'), { code: 404 })
+  if (p.author.kind === 'channel') throw Object.assign(new Error('no_free_react'), { code: 403 })
   const i = p.likes.indexOf(me.id)
   if (i >= 0) p.likes.splice(i, 1)
   else p.likes.push(me.id)
+  syncHeart(p)
   save()
   return p
+}
+
+function syncHeart(p: EtherPost) {
+  p.reactions = p.reactions ?? {}
+  p.reactions['❤️'] = [...p.likes]
+}
+
+export function isChannelPost(p: EtherPost) {
+  return p.author.kind === 'channel'
+}
+
+export function toggleReaction(me: Owner, postId: string, emoji: string, at = now()) {
+  purgeExpired(at)
+  const p = ether.posts.find((x) => x.id === postId)
+  if (!p) throw Object.assign(new Error('not_found'), { code: 404 })
+  if (p.author.kind === 'channel') throw Object.assign(new Error('no_free_react'), { code: 403 })
+  if (!(FREE_REACTIONS as readonly string[]).includes(emoji)) throw Object.assign(new Error('bad_reaction'), { code: 400 })
+  p.reactions = p.reactions ?? {}
+  const mine = Object.entries(p.reactions).find(([, ids]) => ids.includes(me.id))?.[0]
+  for (const key of Object.keys(p.reactions)) {
+    p.reactions[key] = p.reactions[key].filter((id) => id !== me.id)
+    if (!p.reactions[key].length) delete p.reactions[key]
+  }
+  if (mine !== emoji) {
+    p.reactions[emoji] = [...(p.reactions[emoji] ?? []), me.id]
+  }
+  if (emoji === '❤️' || mine === '❤️') {
+    p.likes = [...(p.reactions['❤️'] ?? [])]
+  }
+  save()
+  return p
+}
+
+export function startStarReaction(me: Owner, postId: string, emoji: string, at = now()) {
+  purgeExpired(at)
+  const p = ether.posts.find((x) => x.id === postId)
+  if (!p) throw Object.assign(new Error('not_found'), { code: 404 })
+  if (p.author.kind !== 'channel') throw Object.assign(new Error('stars_channel_only'), { code: 400 })
+  const spec = STAR_REACTIONS.find((r) => r.emoji === emoji)
+  if (!spec) throw Object.assign(new Error('bad_reaction'), { code: 400 })
+  const payload = `ether_react:${postId}:${me.id}:${spec.stars}:${emoji}:${at.toString(36)}`.slice(0, 128)
+  ether.tips.push({ payload, userId: me.id, postId, stars: spec.stars, status: 'created', at, kind: 'react', emoji: spec.emoji })
+  save()
+  return {
+    payload,
+    stars: spec.stars,
+    emoji: spec.emoji,
+    title: `Реакция ${spec.emoji}`,
+    description: `${spec.stars}⭐ за реакцию на пост канала. Звёзды идут в Reshaps, вывода нет.`,
+  }
+}
+
+export function addComment(me: Owner, postId: string, text: string, anon = false, at = now()): EtherComment {
+  purgeExpired(at)
+  const p = ether.posts.find((x) => x.id === postId)
+  if (!p) throw Object.assign(new Error('not_found'), { code: 404 })
+  const body = String(text ?? '').trim().replace(/\s+/g, ' ').slice(0, MAX_COMMENT)
+  if (body.length < 1) throw Object.assign(new Error('empty'), { code: 400 })
+  if (blockedText(body)) throw Object.assign(new Error('blocked'), { code: 400 })
+  p.comments = p.comments ?? []
+  if (p.comments.length >= MAX_COMMENTS) throw Object.assign(new Error('full'), { code: 429 })
+  const hourAgo = at - 3600_000
+  const recent = ether.posts.reduce((n, x) => n + (x.comments ?? []).filter((c) => c.authorId === me.id && c.at >= hourAgo).length, 0)
+  if (recent >= MAX_COMMENTS_PER_HOUR) throw Object.assign(new Error('rate_limit'), { code: 429 })
+  const comment: EtherComment = { id: newId(at).replace(/^e:/, 'c:'), authorId: me.id, text: body, at, anon: anon || undefined }
+  p.comments.push(comment)
+  save()
+  return comment
 }
 
 export function reportPost(me: Owner, postId: string, at = now()) {
@@ -147,17 +234,17 @@ export function startTip(me: Owner, postId: string, stars: number, at = now()) {
   const n = Number(stars)
   if (!Number.isInteger(n) || n < 1 || n > 1000) throw Object.assign(new Error('bad_stars'), { code: 400 })
   const payload = `ether_tip:${postId}:${me.id}:${n}:${at.toString(36)}`.slice(0, 128)
-  ether.tips.push({ payload, userId: me.id, postId, stars: n, status: 'created', at })
+  ether.tips.push({ payload, userId: me.id, postId, stars: n, status: 'created', at, kind: 'boost' })
   save()
   const extra = Math.floor(n / STARS_PER_HOUR)
   return {
     payload,
     stars: n,
     extraHours: extra,
-    title: extra ? `Поддержать · +${extra} ч` : 'Поддержать Эфир',
+    title: extra ? `Поддержать · +${extra} ч` : 'Продлить пост',
     description: extra
       ? `Пост проживёт ещё около ${extra} ч. Звёзды идут в Reshaps, вывода нет.`
-      : `Звёзды поддерживают Эфир и идут в Reshaps. Вывода нет. ${STARS_PER_HOUR}⭐ = +1 ч жизни.`,
+      : `Звёзды поддерживают Рестайм и идут в Reshaps. Вывода нет. ${STARS_PER_HOUR}⭐ = +1 ч жизни.`,
   }
 }
 
@@ -170,9 +257,16 @@ export function fulfillTip(payload: string, at = now()) {
   tip.status = 'paid'
   if (p) {
     p.stars += tip.stars
-    const extra = Math.floor(tip.stars / STARS_PER_HOUR)
-    if (extra) p.extraHours += extra
-    p.expiresAt = expiresOf(p)
+    if (tip.kind === 'react' && tip.emoji) {
+      p.starReactions = p.starReactions ?? {}
+      const list = p.starReactions[tip.emoji] ?? []
+      if (!list.includes(tip.userId)) list.push(tip.userId)
+      p.starReactions[tip.emoji] = list
+    } else {
+      const extra = Math.floor(tip.stars / STARS_PER_HOUR)
+      if (extra) p.extraHours += extra
+      p.expiresAt = expiresOf(p)
+    }
     save()
   } else {
     save()
@@ -249,8 +343,10 @@ function authorView(p: EtherPost, viewerId: number, people: Record<number, { nam
       kind: 'channel' as const,
       title,
       username: ch?.username,
+      photoUrl: `/avatar/c/${p.author.channelId}`,
       letter: letterOf(title),
       colors: colorsFor(p.author.channelId),
+      link: ch?.username ? `https://t.me/${ch.username}` : undefined,
       mine,
     }
   }
@@ -263,7 +359,7 @@ function authorView(p: EtherPost, viewerId: number, people: Record<number, { nam
     kind: 'user' as const,
     title: name,
     username: u?.username,
-    photoUrl: u?.photoUrl,
+    photoUrl: u?.photoUrl || `/avatar/u/${p.author.id}`,
     letter: letterOf(name),
     colors: u?.colors ?? colorsFor(p.author.id),
     mine,
@@ -306,8 +402,104 @@ export function viewPost(
     liked: p.likes.includes(viewerId),
     stars: p.stars,
     reported: p.reports.includes(viewerId),
+    photo: p.photo,
     author: authorView(p, viewerId, people),
+    likedBy: likedByFriends(p, viewerId, people),
+    comments: commentViews(p, people),
+    commentCount: (p.comments ?? []).length,
+    reactionMode: p.author.kind === 'channel' ? 'stars' : 'free',
+    reactions: reactionView(p, viewerId),
   }
+}
+
+function personView(id: number, people: Record<number, { name: string; username?: string; photoUrl?: string; colors: [string, string] }>, anon = false) {
+  if (anon) return { id, name: 'Аноним', letter: '✦', colors: ['#5e5ce6', '#0a84ff'] as [string, string] }
+  const u = people[id]
+  const name = u?.name ?? 'Человек'
+  return {
+    id,
+    name,
+    username: u?.username,
+    photoUrl: u?.photoUrl || `/avatar/u/${id}`,
+    letter: letterOf(name),
+    colors: u?.colors ?? colorsFor(id),
+  }
+}
+
+function reactionView(p: EtherPost, viewerId: number) {
+  if (p.author.kind === 'channel') {
+    return STAR_REACTIONS.map((r) => {
+      const ids = p.starReactions?.[r.emoji] ?? []
+      return { emoji: r.emoji, count: ids.length, mine: ids.includes(viewerId), paid: true, stars: r.stars }
+    })
+  }
+  const rec = p.reactions ?? {}
+  const heart = rec['❤️'] ?? p.likes
+  return FREE_REACTIONS.map((emoji) => {
+    const ids = emoji === '❤️' ? heart : (rec[emoji] ?? [])
+    return { emoji, count: ids.length, mine: ids.includes(viewerId), paid: false, stars: 0 }
+  })
+}
+
+function likedByFriends(
+
+  p: EtherPost,
+  viewerId: number,
+  people: Record<number, { name: string; username?: string; photoUrl?: string; colors: [string, string] }>,
+) {
+  const set = new Set(friendsOf(viewerId))
+  return p.likes.filter((id) => set.has(id)).slice(0, 5).map((id) => personView(id, people))
+}
+
+function commentViews(
+  p: EtherPost,
+  people: Record<number, { name: string; username?: string; photoUrl?: string; colors: [string, string] }>,
+) {
+  return (p.comments ?? []).slice(-30).map((c) => ({
+    id: c.id,
+    text: c.text,
+    at: c.at,
+    author: personView(c.authorId, people, Boolean(c.anon)),
+  }))
+}
+
+/** Горизонтальный ряд каналов с живыми постами. */
+export function storyRow(
+  _viewer: Owner,
+  at = now(),
+) {
+  purgeExpired(at)
+  const seen = new Set<number>()
+  const out: Array<{
+    id: number
+    title: string
+    username?: string
+    photoUrl: string
+    letter: string
+    colors: [string, string]
+    link?: string
+    badge: 'live' | 'post'
+    postedAt: number
+  }> = []
+  for (const p of ether.posts) {
+    if (p.author.kind !== 'channel') continue
+    const ch = ether.channels[String(p.author.channelId)]
+    if (!ch || seen.has(ch.id)) continue
+    seen.add(ch.id)
+    const fresh = at - p.createdAt < 15 * 60_000
+    out.push({
+      id: ch.id,
+      title: ch.title,
+      username: ch.username,
+      photoUrl: `/avatar/c/${ch.id}`,
+      letter: letterOf(ch.title),
+      colors: colorsFor(ch.id),
+      link: ch.username ? `https://t.me/${ch.username}` : undefined,
+      badge: fresh ? 'live' : 'post',
+      postedAt: p.createdAt,
+    })
+  }
+  return out.slice(0, 16)
 }
 
 export function channelState(me: Owner, at = now()) {
@@ -318,8 +510,10 @@ export function channelState(me: Owner, at = now()) {
       id: ch.id,
       title: ch.title,
       username: ch.username,
+      photoUrl: `/avatar/c/${ch.id}`,
       letter: letterOf(ch.title),
       colors: colorsFor(ch.id),
+      link: ch.username ? `https://t.me/${ch.username}` : undefined,
       active: active
         ? { id: active.id, expiresAt: expiresOf(active), leftMs: Math.max(0, expiresOf(active) - at) }
         : null,
