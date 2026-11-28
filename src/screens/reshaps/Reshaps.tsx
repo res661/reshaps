@@ -11,8 +11,7 @@ import { DEMO } from '../../lib/demo.ts'
 import type { CardKind } from '../../lib/api.ts'
 import { AppGrid, MiniAppScreen } from './apps.tsx'
 import { SpaceScreen, SpacesScreen } from './spaces.tsx'
-import { AddChannel } from './swipe.tsx'
-import { V11Shell } from './v11/V11.tsx'
+import { AddChannel, HomeTabs, type HomeTab } from './swipe.tsx'
 import type { DraftInit } from './cards.tsx'
 import { getTelegram, hapticError, hapticPress, hapticSuccess, isTelegramEnv, showPopup, useBackButton, useMainButton } from '../../lib/telegram.ts'
 import { CardRow, CardScreen, CardSetup, GamesHub, MyCards } from './cards.tsx'
@@ -74,6 +73,10 @@ export function Reshaps() {
   const [error, setError] = useState<string | null>(null)
   const [stack, setStack] = useState<Route[]>(initialStack)
   const [dir, setDir] = useState<'push' | 'pop'>('push')
+  const [tab, setTab] = useState<HomeTab>(() => {
+    const t = new URLSearchParams(window.location.search).get('tab')
+    return t === 'mine' || t === 'more' ? t : 'swipe'
+  })
 
   const load = useCallback(async () => {
     try {
@@ -162,7 +165,7 @@ export function Reshaps() {
   let screen
   switch (route.name) {
     case 'home':
-      screen = <V11Shell nav={nav} more={<Home data={data} nav={nav} />} />
+      screen = <HomeTabs tab={tab} setTab={setTab} nav={nav} more={<Home data={data} nav={nav} />} />
       break
     case 'addchannel':
       screen = <AddChannel nav={nav} />
@@ -348,7 +351,7 @@ function SoonSheet({ f, onClose }: { f: Feature | null; onClose: () => void }) {
 function Home({ data, nav }: { data: AppState; nav: Nav }) {
   const [query, setQuery] = useState('')
   const [soon, setSoon] = useState<Feature | null>(null)
-  useMainButton({ text: '✨ Новая карточка в чат', visible: false, onClick: () => nav.push({ name: 'mycards' }) })
+  useMainButton({ text: '✨ Новая карточка в чат', visible: !soon, onClick: () => nav.push({ name: 'mycards' }) })
   const open = (f: Feature) => {
     track(`row.${f.id}`)
     if (WORKING.has(f.id) && f.card) nav.push({ name: 'newcard', kind: f.card })
