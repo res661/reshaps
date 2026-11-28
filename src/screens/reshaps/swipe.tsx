@@ -486,7 +486,7 @@ export function ChannelSheet({ c, onClose, onSub }: { c: Channel | null; onClose
 
 // ---------- вкладка «Свайп» ----------
 
-function SwipeTab({ nav }: { nav: Nav }) {
+export function SwipeTab({ nav }: { nav: Nav }) {
   const [topic, setTopic] = useState('Все')
   const [items, setItems] = useState<Channel[]>([])
   const [demo, setDemo] = useState(false)
@@ -607,7 +607,7 @@ function SwipeTab({ nav }: { nav: Nav }) {
 
 // ---------- вкладка «Мои каналы» ----------
 
-function MineTab({ nav }: { nav: Nav }) {
+export function MineTab({ nav }: { nav: Nav }) {
   const marks = useMarks()
   const [open, setOpen] = useState<Channel | null>(null)
   const [items, setItems] = useState<Channel[]>([])
@@ -728,24 +728,63 @@ export function AddChannel({ nav }: { nav: Nav }) {
   const [done, setDone] = useState('')
   const [err, setErr] = useState('')
 
-  const reload = useCallback(async () => {
-    setLoad('wait')
-    try {
-      const r = await swipeApi<MineState>('/api/swipe/mine')
-      setMine(r)
-      setLoad('ok')
-    } catch (e) {
-      setLoad(e instanceof ApiError && e.status === 401 ? 'auth' : 'err')
+  const seenIds = useRef<Set<string> | null>(null)
+
+  const applyMine = useCallback((r: MineState) => {
+    const prevIds = seenIds.current
+    const first = prevIds === null
+    const nextIds = new Set(r.chats.map((c) => c.id))
+    seenIds.current = nextIds
+    setMine(r)
+    setLoad('ok')
+    if (!first) {
+      const fresh = r.chats.filter((c) => !prevIds.has(c.id))
+      if (fresh.length) setPick((cur) => cur ?? fresh[0].id)
     }
   }, [])
+
+  const reload = useCallback(async (silent = false) => {
+    if (!silent) setLoad('wait')
+    try {
+      const r = await swipeApi<MineState>('/api/swipe/mine')
+      applyMine(r)
+    } catch (e) {
+      if (!silent) setLoad(e instanceof ApiError && e.status === 401 ? 'auth' : 'err')
+    }
+  }, [applyMine])
 
   useEffect(() => {
     void reload()
   }, [reload])
 
+  useEffect(() => {
+    const tick = () => {
+      if (document.visibilityState === 'visible') void reload(true)
+    }
+    const id = window.setInterval(tick, 2500)
+    document.addEventListener('visibilitychange', tick)
+    window.addEventListener('focus', tick)
+    return () => {
+      window.clearInterval(id)
+      document.removeEventListener('visibilitychange', tick)
+      window.removeEventListener('focus', tick)
+    }
+  }, [reload])
+
+  const openTg = (url: string) => {
+    hapticPress()
+    const tg = getTelegram()
+    if (tg?.openTelegramLink && isTelegramEnv()) tg.openTelegramLink(url)
+    else window.open(url, '_blank')
+  }
+
+  const bot = mine?.bot || 'reshapsbot'
+  const addChannelUrl = mine?.addChannel || `https://t.me/${bot}?startchannel&admin=post_messages+invite_users`
+  const addGroupUrl = mine?.addGroup || `https://t.me/${bot}?startgroup&admin=invite_users`
+
   const chat = mine?.chats.find((c) => c.id === pick) ?? null
   const pool: SwipePost[] = chat
-    ? [...(chat.listingPosts ?? []), ...chat.posts, ...(mine?.forwards ?? [])].filter((p, i, a) => a.findIndex((x) => x.id === p.id) === i)
+    ? [...(chat.listingPosts ?? []), ...(chat.preview ?? []), ...chat.posts, ...(mine?.forwards ?? [])].filter((p, i, a) => a.findIndex((x) => x.id === p.id) === i)
     : []
   const posts = pool.filter((p) => filter === 'all' || p.kind === filter)
 
@@ -788,15 +827,13 @@ export function AddChannel({ nav }: { nav: Nav }) {
     }
   }
 
-  useMainButton({
-    text: chat ? (chat.published ? 'Обновить в свайпе' : 'Опубликовать в свайпе') : 'Обновить список',
-    visible: load === 'ok',
-    enabled: !busy,
-    onClick: () => {
-      if (chat) void publish()
-      else void swipeApi<MineState>('/api/swipe/refresh', {}).then((r) => setMine(r)).catch(() => void reload())
-    },
-  })
+  const stickyText = chat ? (chat.published ? 'Обновить в свайпе' : 'Опубликовать в свайпе') : 'Обновить список'
+  const onSticky = () => {
+    if (chat) void publish()
+    else void swipeApi<MineState>('/api/swipe/refresh', {}).then((r) => applyMine(r)).catch(() => void reload())
+  }
+  // нативная MainButton на iOS даёт серую подложку над кнопкой — рисуем свою полосу
+  useMainButton({ text: stickyText, visible: false, enabled: false, onClick: onSticky })
 
   if (load === 'wait' && !mine) {
     return (
@@ -817,26 +854,31 @@ export function AddChannel({ nav }: { nav: Nav }) {
   }
 
   return (
-    <div className={s.listScreen}>
+    <div className={`${s.listScreen} ${s.listScreenSticky}`}>
+      <div className={s.listScroll}>
       <h1 className={s.largeTitle}>Свой канал/чат</h1>
-      <p className={s.lead}>Добавь @reshapsbot админом в канал или группу. Бот не читает чужие переписки: в карточку попадут только посты, которые ты сам выберешь (из новых после добавления или пересланных боту).</p>
+      <p className={s.lead}>Нажми «Добавить канал» или «Добавить группу» — Telegram откроет выбор чата и выдаст боту нужные права. Список обновится сам. В карточку попадут только посты, которые ты выберешь: последние из открытого канала или любые, пересланные боту.</p>
 
-      <div className={s.groupTitle}>Как добавить</div>
-      <div className={s.list}>
-        <div className={s.step}><span className={s.stepNum}>1</span><span>Канал или группа → Управление → Администраторы</span></div>
-        <div className={s.step}><span className={s.stepNum}>2</span><span>«Добавить администратора» → @reshapsbot</span></div>
-        <div className={s.step}><span className={s.stepNum}>3</span><span>Для канала боту достаточно права на чтение постов. Для группы без username — право приглашать по ссылке, чтобы появилась кнопка «Вступить».</span></div>
+      <div className={s.groupTitle}>Добавить бота</div>
+      <div className={`${s.list} ${s.addActions}`}>
+        <button type="button" className={s.addBtn} onClick={() => openTg(addChannelUrl)}>
+          <Megaphone size={18} /> Добавить канал
+        </button>
+        <button type="button" className={s.addBtn} onClick={() => openTg(addGroupUrl)}>
+          <Users size={18} /> Добавить группу
+        </button>
         <button
           type="button"
           className={s.rowBtn}
           onClick={() => {
             hapticPress()
-            void swipeApi<MineState>('/api/swipe/refresh', {}).then((r) => { setMine(r); setLoad('ok') }).catch(() => void reload())
+            void swipeApi<MineState>('/api/swipe/refresh', {}).then((r) => applyMine(r)).catch(() => void reload())
           }}
         >
           <RefreshCw size={18} /> Обновить список
         </button>
       </div>
+      <p className={s.footnote}>Можно и вручную: чат → Управление → Администраторы → @{bot}. Для канала достаточно права публиковать посты и приглашать, для группы — приглашать по ссылке.</p>
 
       <div className={s.groupTitle}>Где бот уже админ{mine?.chats.length ? ` · ${mine.chats.length}` : ''}</div>
       {mine?.chats.length ? (
@@ -860,7 +902,7 @@ export function AddChannel({ nav }: { nav: Nav }) {
           ))}
         </div>
       ) : (
-        <p className={s.footnote}>Пока пусто. Добавь бота админом и нажми «Обновить список». Если бот напишет тебе в личку — значит, он уже видит чат.</p>
+        <p className={s.footnote}>Пока пусто. Нажми «Добавить канал» или «Добавить группу», выбери чат — он появится здесь сам. Если бот напишет тебе в личку, значит он уже видит чат.</p>
       )}
 
       {chat ? (
@@ -897,8 +939,10 @@ export function AddChannel({ nav }: { nav: Nav }) {
           ) : (
             <p className={s.footnote}>
               {chat.kind === 'channel'
-                ? 'Постов пока нет. Опубликуй что-нибудь в канале после добавления бота — или перешли готовый пост боту в личку.'
-                : 'Перешли боту в личку 1–2 сообщения из группы, которые хочешь показать на карточке. Чужие переписки бот не читает и не сохраняет.'}
+                ? (chat.username
+                  ? 'Не подтянулись посты открытого канала. Перешли любой старый пост боту в личку — и выбери его здесь.'
+                  : 'У закрытого канала нет публичной ленты. Перешли любой старый пост боту в личку и выбери его здесь.')
+                : 'Перешли боту в личку любое старое сообщение из группы, которое хочешь показать на карточке. Чужие переписки бот не читает и не сохраняет.'}
             </p>
           )}
 
@@ -924,17 +968,21 @@ export function AddChannel({ nav }: { nav: Nav }) {
           ) : null}
           {err ? <p className={s.err}>{err}</p> : null}
           {done ? <p className={s.ok}>{done}</p> : null}
-          {!isTelegramEnv() ? (
-            <button type="button" className={s.fakeMain} disabled={busy} onClick={() => void publish()}>
-              {chat.published ? 'Обновить в свайпе' : 'Опубликовать в свайпе'}
-            </button>
-          ) : null}
         </>
       ) : null}
 
       <button type="button" className={s.backLink} onClick={nav.back}>
         Назад к свайпу
       </button>
+      </div>
+
+      {load === 'ok' ? (
+        <div className={s.stickyBar}>
+          <button type="button" className={s.stickyBtn} disabled={busy} onClick={onSticky}>
+            {stickyText}
+          </button>
+        </div>
+      ) : null}
     </div>
   )
 }

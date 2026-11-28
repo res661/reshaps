@@ -17,7 +17,7 @@ export type FeaturedPost = {
   comments?: number
 }
 
-/** Временный буфер постов канала (после добавления бота) — для выбора, не публикуется сам по себе */
+/** Временный буфер постов, которые бот уже видел (channel_post или пересылка) — для выбора, не публикуется сам по себе */
 export type RecentPost = {
   messageId: number
   kind: 'photo' | 'text'

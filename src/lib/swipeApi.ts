@@ -12,6 +12,7 @@ export type SwipePost = {
   date?: number
   reactions: Array<{ e: string; n: number }>
   comments?: number
+  link?: string
 }
 
 export type DeckItem = {
@@ -51,6 +52,7 @@ export type MineChat = {
   joinUrl?: string
   posts: SwipePost[]
   listingPosts?: SwipePost[]
+  preview?: SwipePost[]
 }
 
 export type MineState = {
@@ -58,6 +60,8 @@ export type MineState = {
   topics: string[]
   chats: MineChat[]
   forwards: SwipePost[]
+  addChannel?: string
+  addGroup?: string
 }
 
 export async function swipeApi<T>(path: string, body?: unknown, method?: 'GET' | 'POST'): Promise<T> {

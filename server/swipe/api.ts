@@ -1,6 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Owner } from '../db.ts'
+import { state } from '../bot/core.ts'
 import { deck, fmtTime, publishListing, refreshChat, unpublish, userIsAdmin } from './logic.ts'
+import { materializePreview, previewById, previewPosts, type PreviewPost } from './preview.ts'
 import { forwardsOf, getChat, swipe } from './store.ts'
 import { TOPICS, type FeaturedPost, type ForwardedPost, type RecentPost } from './types.ts'
 
@@ -23,18 +25,20 @@ function asFeatured(p: RecentPost | ForwardedPost): FeaturedPost {
   }
 }
 
-function postView(p: RecentPost | ForwardedPost | FeaturedPost) {
-  const id = 'id' in p && !('messageId' in p) ? p.id : 'messageId' in p ? `t:${p.messageId}` : (p as FeaturedPost).id
+function postView(p: RecentPost | ForwardedPost | FeaturedPost | PreviewPost) {
+  const id = 'id' in p ? p.id : `t:${(p as RecentPost).messageId}`
+  const photo = 'photo' in p && p.photo ? p.photo : 'photoUrl' in p ? p.photoUrl : undefined
   return {
     id,
     kind: p.kind,
     title: p.title,
     text: p.text,
-    photo: p.photo,
+    photo,
     views: p.views,
     time: fmtTime(p.date),
     date: p.date,
     reactions: 'reactions' in p ? p.reactions : [],
+    link: 'link' in p ? p.link : undefined,
   }
 }
 
@@ -60,22 +64,40 @@ async function mine(owner: Owner) {
       joinUrl: c.listing?.joinUrl,
       posts: (c.recent ?? []).map(postView),
       listingPosts: (c.listing?.posts ?? []).map(postView),
+      preview: [] as ReturnType<typeof postView>[],
     })
+    if (c.kind === 'channel' && c.username) {
+      const prev = await previewPosts(c.username)
+      chats[chats.length - 1].preview = prev.map(postView)
+    }
   }
+  const bot = state.botUsername || 'reshapsbot'
   return {
-    bot: 'reshapsbot',
+    bot,
     topics: TOPICS,
     chats,
     forwards: forwardsOf(owner.id).map(postView),
+    addChannel: `https://t.me/${bot}?startchannel&admin=post_messages+invite_users`,
+    addGroup: `https://t.me/${bot}?startgroup&admin=invite_users`,
   }
 }
 
-function findPost(owner: Owner, chatId: number, id: string): FeaturedPost | undefined {
+async function findPost(owner: Owner, chatId: number, id: string): Promise<FeaturedPost | undefined> {
   const c = getChat(chatId)
   if (id.startsWith('t:') && c) {
     const mid = Number(id.slice(2))
     const p = c.recent.find((x) => x.messageId === mid)
     return p ? asFeatured(p) : c.listing?.posts.find((x) => x.id === id)
+  }
+  if (id.startsWith('s:')) {
+    const m = id.match(/^s:([A-Za-z0-9_]{4,32}):(\d+)$/)
+    if (!m || !c?.username || m[1].toLowerCase() !== c.username.toLowerCase()) return undefined
+    let p = previewById(id)
+    if (!p) {
+      await previewPosts(m[1])
+      p = previewById(id)
+    }
+    return p ? materializePreview(p) : undefined
   }
   const f = forwardsOf(owner.id).find((x) => x.id === id)
   if (f) return asFeatured(f)
@@ -127,6 +149,7 @@ export async function swipeApi(req: IncomingMessage, res: ServerResponse, path: 
         },
         posts: c.recent.map(postView),
         forwards: forwardsOf(owner.id).map(postView),
+        preview: c.kind === 'channel' && c.username ? (await previewPosts(c.username)).map(postView) : [],
         listing: c.listing ? { ...c.listing, posts: c.listing.posts.map(postView) } : null,
         topics: TOPICS,
       })
@@ -138,7 +161,7 @@ export async function swipeApi(req: IncomingMessage, res: ServerResponse, path: 
         return send(res, 200, await mine(owner))
       }
       const ids = Array.isArray(body.posts) ? body.posts.map(String) : []
-      const posts = ids.map((pid) => findPost(owner, id, pid)).filter((p): p is FeaturedPost => Boolean(p))
+      const posts = (await Promise.all(ids.map((pid) => findPost(owner, id, pid)))).filter((p): p is FeaturedPost => Boolean(p))
       try {
         await publishListing(id, owner.id, {
           topic: String(body.topic ?? ''),

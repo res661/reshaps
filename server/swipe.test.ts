@@ -14,6 +14,9 @@ const { flush, putChat, addForward, swipe } = await import('./swipe/store.ts')
 const { colorsFor, deck, publishListing, unpublish, rememberPost } = await import('./swipe/logic.ts')
 const { startHttp } = await import('./http.ts')
 const { validateInitData } = await import('./validateInitData.ts')
+const { clearPreviewCache, previewHooks } = await import('./swipe/preview.ts')
+const { readFileSync } = await import('node:fs')
+const fixtureHtml = readFileSync(new URL('./swipe/fixtures/tme-s-demo.html', import.meta.url), 'utf8')
 
 const DATA = process.env.RESHAPS_SWIPE_DATA!
 rmSync(DATA, { recursive: true, force: true })
@@ -178,6 +181,73 @@ test('HTTP API: 401 without initData, deck and publish with signed initData', as
 
   const health = await fetch(`${base}/health`)
   assert.equal(health.status, 200)
+})
+
+
+test('rememberPost keeps posts older than addedAt', () => {
+  rememberPost(channelId, {
+    messageId: 3,
+    kind: 'text',
+    text: 'Старый пост до добавления бота.',
+    views: 10,
+    date: Math.floor((Date.now() - 86400_000 * 30) / 1000),
+  })
+  assert.ok(swipe.chats[String(channelId)]?.recent.some((p) => p.messageId === 3))
+})
+
+test('HTTP: public preview posts can be published without a new channel_post', async (t) => {
+  clearPreviewCache()
+  previewHooks.fetchHtml = async (username) => fixtureHtml.replaceAll('demo_channel', username)
+  t.after(() => {
+    delete previewHooks.fetchHtml
+    clearPreviewCache()
+  })
+  const server = startHttp(0)
+  await new Promise<void>((resolve) => server.once('listening', resolve))
+  const addr = server.address()
+  assert.ok(addr && typeof addr !== 'string')
+  const base = `http://127.0.0.1:${addr.port}`
+  t.after(() => server.close())
+  const headers = { authorization: `tma ${initAdmin}`, 'content-type': 'application/json' }
+
+  const mine = await fetch(`${base}/api/swipe/mine`, { headers })
+  assert.equal(mine.status, 200)
+  const mineBody = (await mine.json()) as {
+    bot: string
+    addChannel: string
+    addGroup: string
+    chats: Array<{ id: string; username?: string; preview: Array<{ id: string; kind: string; photo?: string; views: number }> }>
+  }
+  assert.match(mineBody.addChannel, /t\.me\/\w+\?startchannel&admin=post_messages\+invite_users/)
+  assert.match(mineBody.addGroup, /t\.me\/\w+\?startgroup&admin=invite_users/)
+  const ch = mineBody.chats.find((c) => c.id === String(channelId))
+  assert.ok(ch)
+  assert.equal(ch.preview.length, 10)
+  assert.equal(ch.preview[0].id, 's:morning_espresso_demo:210')
+  assert.equal(ch.preview[0].kind, 'photo')
+  assert.ok(ch.preview[0].photo?.includes('fresh_photo.jpg'))
+  assert.equal(ch.preview[0].views, 3_100_000)
+
+  const pub = await fetch(`${base}/api/swipe/chat/${channelId}`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      topic: 'Еда',
+      about: 'Кофейни и рецепты.',
+      posts: ['s:morning_espresso_demo:210', 's:morning_espresso_demo:201'],
+    }),
+  })
+  assert.equal(pub.status, 200)
+  const after = (await pub.json()) as { chats: Array<{ id: string; listingPosts: Array<{ id: string; photo?: string }> }> }
+  const listed = after.chats.find((c) => c.id === String(channelId))?.listingPosts ?? []
+  assert.deepEqual(listed.map((p) => p.id), ['s:morning_espresso_demo:210', 's:morning_espresso_demo:201'])
+  // в persist только выбранные, не вся лента t.me/s
+  const stored = swipe.chats[String(channelId)]?.listing?.posts ?? []
+  assert.deepEqual(stored.map((p) => p.id), ['s:morning_espresso_demo:210', 's:morning_espresso_demo:201'])
+  assert.equal(stored.length, 2)
+  const d = deck()
+  const card = d.items.find((x) => x.id === String(channelId))
+  assert.ok(card && card.posts.some((p) => p.id === 's:morning_espresso_demo:210'))
 })
 
 test('wipeMyData removes this user’s listings', async () => {

@@ -142,8 +142,6 @@ export function markBotRemoved(chatId: number) {
 export function rememberPost(chatId: number, post: RecentPost) {
   const c = getChat(chatId)
   if (!c || !c.botAdmin) return
-  // только посты после добавления бота
-  if (post.date * 1000 < c.addedAt - 5000) return
   c.recent = [post, ...c.recent.filter((p) => p.messageId !== post.messageId)].slice(0, 30)
   putChat(c)
 }

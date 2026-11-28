@@ -1205,3 +1205,72 @@
 
 .err { color: var(--danger, #ff3b30); }
 .ok { color: #34c759; }
+
+.addActions {
+  display: flex;
+  flex-direction: column;
+}
+
+.addBtn {
+  width: 100%;
+  min-height: 48px;
+  border: 0;
+  background: transparent;
+  color: var(--link);
+  font-size: 16px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 0 14px;
+  cursor: pointer;
+}
+
+.addBtn + .addBtn {
+  border-top: 0.5px solid var(--line);
+}
+
+/* Нижняя кнопка: в потоке экрана (не fixed) — иначе transform при переходе ломает привязку к вьюпорту */
+.listScreenSticky {
+  height: var(--tg-viewport-stable-height, 100dvh);
+  min-height: var(--tg-viewport-stable-height, 100dvh);
+  padding-bottom: 0;
+  overflow: hidden;
+}
+
+.listScroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 8px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.listScroll > * {
+  flex-shrink: 0;
+}
+
+.stickyBar {
+  flex: none;
+  background: var(--bg);
+  padding: 8px 0 calc(8px + var(--safe-bottom));
+}
+
+.stickyBtn {
+  width: 100%;
+  height: 50px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.stickyBtn:disabled {
+  opacity: 0.55;
+}
