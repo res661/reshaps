@@ -22,6 +22,7 @@ export function loadBoxEnv() {
   const keepWebapp = process.env.WEBAPP_URL
   delete process.env.BOT_TOKEN
   loadEnv('/home/box/.reshaps/.env')
+  loadEnv() // на ПК — локальный .env, на боксе не перезапишет уже заданный токен
   if (!process.env.BOT_TOKEN && process.env.RESHAPS_BOT_TOKEN) {
     process.env.BOT_TOKEN = process.env.RESHAPS_BOT_TOKEN
   }
