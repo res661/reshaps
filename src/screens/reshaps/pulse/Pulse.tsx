@@ -21,6 +21,7 @@ import {
 } from '../../../lib/telegram.ts'
 import type { Nav } from '../Reshaps.tsx'
 import { Dock } from './Dock.tsx'
+import { leftLabel } from './format.ts'
 import s from './pulse.module.css'
 
 const SIGNALS = [
@@ -40,17 +41,6 @@ function rainFor(kind: string) {
   if (kind === 'pat') return ['🪐', '✨', '💛', '🪐']
   if (kind === 'poke') return ['📡', '✨', '⚡', '💫']
   return ['✨', '✦', '🌟', '✨']
-}
-
-function leftLabel(ms: number) {
-  if (ms <= 0) return 'исчезает'
-  const sec = Math.max(0, Math.floor(ms / 1000))
-  if (sec < 60) return `${sec} сек`
-  const min = Math.floor(sec / 60)
-  if (min < 60) return `${min} мин`
-  const h = Math.floor(min / 60)
-  const rm = min % 60
-  return rm ? `${h} ч ${rm} мин` : `${h} ч`
 }
 
 function timeAgo(ts: number) {
@@ -710,12 +700,11 @@ function StoryRow({ stories }: { stories: EtherStory[] }) {
           className={s.story}
           onClick={() => { hapticPress(); if (st.link) openTelegramLink(st.link) }}
         >
-          <span className={s.bubble}>
-            {st.badge === 'live' ? <b>live</b> : null}
-            {st.badge === 'live' ? 'только что' : 'написал пост'}
-          </span>
-          <span className={s.storyAv}>
-            <Avatar name={st.title} letter={st.letter} colors={st.colors} photoUrl={st.photoUrl} />
+          <span className={`${s.storyRing} ${st.badge === 'live' ? s.storyLive : s.storyPost}`}>
+            <span className={s.storyAv}>
+              <Avatar name={st.title} letter={st.letter} colors={st.colors} photoUrl={st.photoUrl} />
+            </span>
+            <span className={s.bubble}>{st.badge === 'live' ? 'live' : 'пост'}</span>
           </span>
           <span className={s.storyName}>{st.title}</span>
         </button>
@@ -802,7 +791,7 @@ function PostCard({
               }}
             >
               <span className={s.reactEmo}>{r.emoji}</span>
-              {r.count || (r.paid ? r.stars + '⭐' : '')}
+              {r.count ? r.count : ''}
             </button>
           ))}
           <button type="button" className={s.act} onClick={() => { hapticPress(); setComments(true) }}>
