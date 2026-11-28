@@ -1,5 +1,5 @@
 /** Рестайм — лента коротких постов. Раздел «Друзья» скрыт флагом. */
-import { Bell, ChevronLeft, Flag, Flame, ImagePlus, Info, MessageCircle, MoreHorizontal, Plus, Share, Star } from 'lucide-react'
+import { ChevronLeft, Flag, Flame, ImagePlus, Info, MessageCircle, MoreHorizontal, Plus, Share, Star } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useToast } from '../../../components/useToast.ts'
 import { BottomSheet } from '../../../components/BottomSheet.tsx'
@@ -285,17 +285,10 @@ export function PulseApp({ nav, friends = false }: { nav: Nav; friends?: boolean
         <CometsHome
           feed={feed}
           data={data}
-          mePhoto={mePhoto}
           sort={sort}
           tick={tick}
-          unread={unread}
           flashes={flashes}
-          onBell={() => {
-            setActivity(true)
-            void etherApi<EtherState>('/api/ether/notices/read', {}).then(setFeed).catch(() => {})
-          }}
           onInfo={() => setExplainer(true)}
-          onProfile={() => setView({ name: 'profile' })}
           onSort={(v) => { setSort(v); void reloadEther(v) }}
           onCompose={() => setCompose(true)}
           onChange={setFeed}
@@ -325,7 +318,14 @@ export function PulseApp({ nav, friends = false }: { nav: Nav; friends?: boolean
 
       {showIsland ? (
         <Island
-          quiet={compose}
+          quiet={compose || activity || explainer}
+          unread={unread}
+          face={<Avatar name={feed?.me?.name ?? 'Я'} letter={feed?.me?.letter ?? '•'} colors={feed?.me?.colors ?? ['#5e5ce6', '#0a84ff']} photoUrl={feed?.me?.photoUrl || mePhoto} size="sm" />}
+          onBell={() => {
+            setActivity(true)
+            void etherApi<EtherState>('/api/ether/notices/read', {}).then(setFeed).catch(() => {})
+          }}
+          onProfile={() => setView({ name: 'profile' })}
           onCompose={(origin) => {
             setComposeOrigin(origin)
             setCompose(true)
@@ -624,28 +624,20 @@ function ActivitySheet({ friends, data, onClose, onOpen, onPrivacy }: { friends?
 function CometsHome({
   feed,
   data,
-  mePhoto,
   sort,
   tick,
-  unread,
   flashes,
-  onBell,
   onInfo,
-  onProfile,
   onSort,
   onCompose,
   onChange,
 }: {
   feed: EtherState | null
   data: PulseState | null
-  mePhoto?: string
   sort: FeedSort
   tick: number
-  unread: number
   flashes: Record<string, 'extend' | 'burn'>
-  onBell: () => void
   onInfo: () => void
-  onProfile: () => void
   onSort: (v: FeedSort) => void
   onCompose: () => void
   onChange: (s: EtherState) => void
@@ -655,29 +647,18 @@ function CometsHome({
   const allPosts = feed?.posts ?? []
   const hall = feed?.hall ?? null
   const posts = allPosts.filter((p) => p.id !== hall?.id)
-  const me = feed?.me
   return (
     <div className={s.page}>
       <div className={s.head}>
-        <div className={s.headLeft}>
-          <button type="button" className={s.bellPill} onClick={() => { hapticPress(); onBell() }} aria-label="Уведомления">
-            <Bell size={18} strokeWidth={1.7} />
-            {unread ? <i>{unread}</i> : null}
-          </button>
-          <button type="button" className={s.infoBtn} aria-label="Как это работает" onClick={() => { hapticPress(); onInfo() }}>
-            <Info size={16} strokeWidth={1.7} />
-          </button>
+        <span className={s.headSide} aria-hidden />
+        <div className={s.sortSeg} role="tablist" aria-label="Сортировка" data-testid="sort-seg">
+          <button type="button" role="tab" aria-selected={sort === 'new'} className={`${s.sortBtn} ${sort === 'new' ? s.sortOn : ''}`} data-testid="sort-lenta" onClick={() => onSort('new')}>Лента</button>
+          <button type="button" role="tab" aria-selected={sort === 'hot'} className={`${s.sortBtn} ${sort === 'hot' ? s.sortOn : ''}`} data-testid="sort-top" onClick={() => onSort('hot')}>Топ</button>
+          <button type="button" role="tab" aria-selected={sort === 'final'} className={`${s.sortBtn} ${sort === 'final' ? s.sortOn : ''}`} data-testid="sort-tayut" onClick={() => onSort('final')}>Тают</button>
         </div>
-        <div className={s.headRight}>
-          <button type="button" className={s.meBtn} aria-label="Профиль" onClick={() => { hapticPress(); onProfile() }}>
-            <Avatar name={me?.name ?? 'Я'} letter={me?.letter ?? '•'} colors={me?.colors ?? ['#5e5ce6', '#0a84ff']} photoUrl={me?.photoUrl || mePhoto} size="sm" />
-          </button>
-        </div>
-      </div>
-      <div className={s.sortSeg} role="tablist" aria-label="Сортировка" data-testid="sort-seg">
-        <button type="button" role="tab" aria-selected={sort === 'new'} className={`${s.sortBtn} ${sort === 'new' ? s.sortOn : ''}`} data-testid="sort-lenta" onClick={() => onSort('new')}>Лента</button>
-        <button type="button" role="tab" aria-selected={sort === 'hot'} className={`${s.sortBtn} ${sort === 'hot' ? s.sortOn : ''}`} data-testid="sort-top" onClick={() => onSort('hot')}>Топ</button>
-        <button type="button" role="tab" aria-selected={sort === 'final'} className={`${s.sortBtn} ${sort === 'final' ? s.sortOn : ''}`} data-testid="sort-tayut" onClick={() => onSort('final')}>Тают</button>
+        <button type="button" className={s.headInfo} data-testid="info-btn" aria-label="Как это работает" onClick={() => { hapticPress(); onInfo() }}>
+          <Info size={16} strokeWidth={1.7} />
+        </button>
       </div>
       {feed?.stories?.length ? <StoryRow stories={feed.stories} /> : null}
       {hall ? (

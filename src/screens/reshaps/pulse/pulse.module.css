@@ -14,11 +14,11 @@
   --p-dock-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
   --p-card-shadow: 0 0.5px 0 rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.05);
   --p-spring: cubic-bezier(0.22, 1.2, 0.36, 1);
-  --p-dock-h: 64px;
-  --p-dock-gap: 16px;
+  --p-dock-h: 60px;
+  --p-dock-gap: 18px;
   --p-field: #efeff4;
   --p-page-x: 16px;
-  --p-feed-pad-bottom: calc(var(--p-dock-h) + var(--p-dock-gap) + var(--safe-bottom, 0px) + 16px);
+  --p-feed-pad-bottom: calc(var(--p-dock-h) + var(--p-dock-gap) + var(--safe-bottom, 0px) + 20px);
 }
 :global(:root[data-theme='dark']) {
   --p-bg: #000;
@@ -56,9 +56,9 @@
 .head {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
-  gap: 16px;
-  margin-bottom: 8px;
+  justify-content: center;
+  gap: 8px;
+  margin: 2px 0 16px;
 }
 .headLeft {
   display: flex;
@@ -830,25 +830,65 @@
   justify-content: center;
   pointer-events: none;
 }
-.islandQuiet { opacity: 0; pointer-events: none; }
+.islandQuiet { opacity: 0; pointer-events: none; transition: opacity 0.28s ease; }
 .island {
   pointer-events: auto;
-  width: var(--p-dock-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   height: var(--p-dock-h);
+  width: 216px;
+  padding: 4px;
   border: 0;
-  border-radius: 50%;
+  border-radius: 999px;
   background: var(--p-card);
   color: var(--p-text);
-  box-shadow: var(--p-dock-shadow);
+  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.10), 0 0.5px 0 rgba(0, 0, 0, 0.06);
+}
+.islandSlot {
+  width: 52px;
+  height: 52px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: 0;
+  position: relative;
+  flex: none;
   transform: scale(1);
-  transition: transform 0.38s var(--p-spring);
-  will-change: transform;
+  transition: transform 0.38s var(--p-spring), background 0.16s ease;
+  -webkit-tap-highlight-color: transparent;
 }
-.islandPressed { transform: scale(0.84); }
+.islandSlot:active,
+.islandSlotPressed {
+  transform: scale(0.86);
+  background: color-mix(in srgb, var(--p-text) 8%, transparent);
+}
+.islandPlus { color: var(--p-text); }
+.islandBadge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: #ff3b30;
+  color: #fff;
+  font: 700 10px/16px var(--font);
+  letter-spacing: -0.2px;
+  box-shadow: 0 0 0 2px var(--p-card);
+  text-align: center;
+}
+.islandSlot :global(img),
+.islandSlot :global(span.avatar),
+.islandSlot .avatar {
+  width: 32px !important;
+  height: 32px !important;
+}
 
 .morphRoot { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
 .morphBack {
@@ -1047,10 +1087,32 @@
 .dissolving { overflow: visible; }
 
 
-/* v17 */
+/* v21: сверху только сегмент, «i» зеркалит пустой слот слева */
 .head {
-  justify-content: space-between;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 2px 0 16px;
 }
+.headSide,
+.headInfo {
+  width: 28px;
+  height: 28px;
+  flex: none;
+}
+.headInfo {
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--p-sec);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.headInfo:active { opacity: 0.55; }
+.head .sortSeg { margin: 0; }
 .headRight {
   margin-left: auto;
   display: flex;

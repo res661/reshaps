@@ -1,35 +1,81 @@
-/** Плавающий островок: только плюс, пружинный press и морф в шторку поста. */
-import { Plus } from 'lucide-react'
+/** Плавающий островок: колокольчик, плюс (морф в композер) и аватар в одной iOS-капсуле. */
+import { Bell, Plus } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { hapticPress } from '../../../lib/telegram.ts'
 import s from './pulse.module.css'
 
-export function Island({ hidden, quiet, onCompose }: { hidden?: boolean; quiet?: boolean; onCompose: (origin: DOMRect) => void }) {
-  const ref = useRef<HTMLButtonElement>(null)
-  const [pressed, setPressed] = useState(false)
+export function Island({
+  hidden,
+  quiet,
+  unread = 0,
+  face,
+  onCompose,
+  onBell,
+  onProfile,
+}: {
+  hidden?: boolean
+  quiet?: boolean
+  unread?: number
+  face: ReactNode
+  onCompose: (origin: DOMRect) => void
+  onBell: () => void
+  onProfile: () => void
+}) {
+  const plusRef = useRef<HTMLButtonElement>(null)
+  const [pressed, setPressed] = useState<'bell' | 'plus' | 'me' | null>(null)
   if (hidden) return null
+
+  function press(slot: 'bell' | 'plus' | 'me') {
+    setPressed(slot)
+    hapticPress()
+  }
+
   return (
     <div className={`${s.islandWrap} ${quiet ? s.islandQuiet : ''}`}>
-      <button
-        ref={ref}
-        type="button"
-        className={`${s.island} ${pressed ? s.islandPressed : ''}`}
-        data-testid="island"
-        aria-label="Написать"
-        onPointerDown={() => {
-          setPressed(true)
-          hapticPress()
-        }}
-        onPointerUp={() => setPressed(false)}
-        onPointerCancel={() => setPressed(false)}
-        onClick={() => {
-          const r = ref.current?.getBoundingClientRect()
-          onCompose(r ?? new DOMRect(window.innerWidth / 2 - 32, window.innerHeight - 96, 64, 64))
-        }}
-      >
-        <Plus size={28} strokeWidth={2.4} />
-      </button>
+      <div className={s.island} data-testid="island">
+        <button
+          type="button"
+          className={`${s.islandSlot} ${pressed === 'bell' ? s.islandSlotPressed : ''}`}
+          data-testid="island-bell"
+          aria-label="Уведомления"
+          onPointerDown={() => press('bell')}
+          onPointerUp={() => setPressed(null)}
+          onPointerCancel={() => setPressed(null)}
+          onClick={onBell}
+        >
+          <Bell size={22} strokeWidth={1.7} />
+          {unread ? <i className={s.islandBadge}>{unread > 99 ? '99+' : unread}</i> : null}
+        </button>
+        <button
+          ref={plusRef}
+          type="button"
+          className={`${s.islandSlot} ${s.islandPlus} ${pressed === 'plus' ? s.islandSlotPressed : ''}`}
+          data-testid="island-plus"
+          aria-label="Написать"
+          onPointerDown={() => press('plus')}
+          onPointerUp={() => setPressed(null)}
+          onPointerCancel={() => setPressed(null)}
+          onClick={() => {
+            const r = plusRef.current?.getBoundingClientRect()
+            onCompose(r ?? new DOMRect(window.innerWidth / 2 - 28, window.innerHeight - 96, 56, 56))
+          }}
+        >
+          <Plus size={26} strokeWidth={2.2} />
+        </button>
+        <button
+          type="button"
+          className={`${s.islandSlot} ${pressed === 'me' ? s.islandSlotPressed : ''}`}
+          data-testid="island-me"
+          aria-label="Профиль"
+          onPointerDown={() => press('me')}
+          onPointerUp={() => setPressed(null)}
+          onPointerCancel={() => setPressed(null)}
+          onClick={onProfile}
+        >
+          {face}
+        </button>
+      </div>
     </div>
   )
 }
