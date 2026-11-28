@@ -9,3 +9,19 @@ export function leftLabel(ms: number) {
   const rm = min % 60
   return rm ? `${h}ч ${rm}м` : `${h}ч`
 }
+
+/** Компактный счётчик для ряда действий, чтобы ряд не разъезжался: 1.2K, 15K, 1.2M. */
+export function compactCount(n: number) {
+  const v = Math.floor(Math.abs(Number(n) || 0))
+  if (v < 1000) return String(v)
+  if (v < 10_000) {
+    const s = (v / 1000).toFixed(1).replace(/\.0$/, '')
+    return `${s}K`
+  }
+  if (v < 1_000_000) return `${Math.round(v / 1000)}K`
+  if (v < 10_000_000) {
+    const s = (v / 1_000_000).toFixed(1).replace(/\.0$/, '')
+    return `${s}M`
+  }
+  return `${Math.round(v / 1_000_000)}M`
+}

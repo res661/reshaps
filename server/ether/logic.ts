@@ -6,7 +6,10 @@ import { colorsFor } from '../swipe/logic.ts'
 import { ether, save } from './store.ts'
 import { blockedText } from './filter.ts'
 import { friendsOf } from '../pulse/logic.ts'
-import { validPhotoUrl } from './media.ts'
+import { validPhotoUrl, savePreviewUrlToEther } from './media.ts'
+import { previewPosts } from '../swipe/preview.ts'
+import type { EtherPick } from './types.ts'
+import { pushNotice } from './notices.ts'
 import {
   LIFETIME_HOURS,
   MAX_COMMENT,
@@ -21,6 +24,10 @@ import {
   STARS_PER_HOUR,
   LAST_CHANCE_MS,
   HALL_MS,
+  BURN_STARS,
+  BURN_MS,
+  BURN_GUARD_MS,
+  REACTION_GOALS,
   type EtherChannel,
   type EtherComment,
   type EtherPost,
@@ -31,16 +38,18 @@ export const etherHooks = {
   now: () => Date.now(),
   getChat: async (_id: number): Promise<{ id: number; title: string; username?: string } | null> => null,
   getChatMember: async (_chatId: number, _userId: number): Promise<{ status: string } | null> => null,
+  previewPosts: undefined as undefined | ((username: string) => Promise<import('../swipe/preview.ts').PreviewPost[]>),
 }
 
 const now = () => etherHooks.now()
 
-export function expiresOf(p: Pick<EtherPost, 'createdAt' | 'lifetimeHours' | 'extraHours'>) {
-  return p.createdAt + (p.lifetimeHours + p.extraHours) * 3600_000
+export function expiresOf(p: Pick<EtherPost, 'createdAt' | 'lifetimeHours' | 'extraHours'> & { burnMs?: number }) {
+  return p.createdAt + (p.lifetimeHours + p.extraHours) * 3600_000 - (p.burnMs ?? 0)
 }
 
 /** Жёстко удаляет истёкшие посты. Вызывать на каждое чтение/запись. */
 export function purgeExpired(at = now()) {
+  tickExpireNotices(at)
   const before = ether.posts.length
   ether.posts = ether.posts.filter((p) => expiresOf(p) > at)
   if (ether.posts.length !== before) save()
@@ -99,6 +108,8 @@ export function publishPost(
       photo,
       reactions: {},
       starReactions: {},
+      burnMs: 0,
+      burnedBy: [],
     }
     ether.posts.unshift(post)
     save()
@@ -126,6 +137,8 @@ export function publishPost(
     photo,
     reactions: {},
     starReactions: {},
+    burnMs: 0,
+    burnedBy: [],
   }
   ether.posts.unshift(post)
   save()
@@ -172,6 +185,7 @@ export function toggleReaction(me: Owner, postId: string, emoji: string, at = no
   if (emoji === '❤️' || mine === '❤️') {
     p.likes = [...(p.reactions['❤️'] ?? [])]
   }
+  maybeReactionNotice(p, at)
   save()
   return p
 }
@@ -209,6 +223,10 @@ export function addComment(me: Owner, postId: string, text: string, anon = false
   if (recent >= MAX_COMMENTS_PER_HOUR) throw Object.assign(new Error('rate_limit'), { code: 429 })
   const comment: EtherComment = { id: newId(at).replace(/^e:/, 'c:'), authorId: me.id, text: body, at, anon: anon || undefined }
   p.comments.push(comment)
+  const ownerId = authorUserId(p)
+  if (ownerId && ownerId !== me.id) {
+    pushNotice(ownerId, 'comment', 'Новый комментарий к вашему посту.', p.id, at)
+  }
   save()
   return comment
 }
@@ -257,6 +275,13 @@ export function fulfillTip(payload: string, at = now()) {
   purgeExpired(at)
   const p = ether.posts.find((x) => x.id === tip.postId)
   tip.status = 'paid'
+  if (tip.kind === 'credit') {
+    const hours = Math.floor(tip.stars / STARS_PER_HOUR)
+    ether.credits = ether.credits ?? {}
+    ether.credits[String(tip.userId)] = (ether.credits[String(tip.userId)] ?? 0) + hours
+    save()
+    return p
+  }
   if (p) {
     p.stars += tip.stars
     if (tip.kind === 'react' && tip.emoji) {
@@ -264,12 +289,30 @@ export function fulfillTip(payload: string, at = now()) {
       const list = p.starReactions[tip.emoji] ?? []
       if (!list.includes(tip.userId)) list.push(tip.userId)
       p.starReactions[tip.emoji] = list
+      maybeReactionNotice(p, at)
+    } else if (tip.kind === 'burn') {
+      const gate = burnGate(p, tip.userId, at)
+      if (gate === 'ok') {
+        p.burnMs = (p.burnMs ?? 0) + BURN_MS
+        p.burnedBy = [...(p.burnedBy ?? []), tip.userId]
+        p.expiresAt = expiresOf(p)
+        pushEvent('burn', p.id, at, { minutes: 30, by: tip.userId })
+        const ownerId = authorUserId(p)
+        if (ownerId && ownerId !== tip.userId) {
+          pushNotice(ownerId, 'burn', 'Сожгли 30 мин вашего анонимного поста.', p.id, at)
+        }
+      }
     } else {
       const extra = Math.floor(tip.stars / STARS_PER_HOUR)
       if (extra) {
         p.extraHours += extra
         p.expiresAt = expiresOf(p)
         considerHall(p, at)
+        pushEvent('extend', p.id, at, { hours: extra, by: tip.userId })
+        const ownerId = authorUserId(p)
+        if (ownerId && ownerId !== tip.userId) {
+          pushNotice(ownerId, 'extend', `Продлили ваш пост на ${extra}ч.`, p.id, at)
+        }
       } else {
         p.expiresAt = expiresOf(p)
       }
@@ -354,6 +397,7 @@ function authorView(p: EtherPost, viewerId: number, people: Record<number, { nam
       letter: letterOf(title),
       colors: colorsFor(p.author.channelId),
       link: ch?.username ? `https://t.me/${ch.username}` : undefined,
+      channelId: p.author.channelId,
       mine,
     }
   }
@@ -417,6 +461,10 @@ export function viewPost(
     reactionMode: p.author.kind === 'channel' ? 'stars' : 'free',
     reactions: reactionView(p, viewerId),
     lastBoost: lastBoost(p, people),
+    burnMs: p.burnMs ?? 0,
+    canBurn: burnGate(p, viewerId, at) === 'ok',
+    burned: (p.burnedBy ?? []).includes(viewerId),
+    burnReason: burnGate(p, viewerId, at),
   }
 }
 
@@ -606,3 +654,280 @@ export function lastBoost(
   if (!hours) return undefined
   return { name: people[tip.userId]?.name ?? 'Кто-то', hours, at: tip.at, userId: tip.userId }
 }
+
+export function authorUserId(p: EtherPost): number | null {
+  if (p.author.kind === 'channel') return ether.channels[String(p.author.channelId)]?.ownerId ?? null
+  return p.author.id
+}
+
+export function burnGate(p: EtherPost, userId: number, at = now()): 'ok' | 'not_anon' | 'already' | 'too_soon' | 'too_late' {
+  if (p.author.kind !== 'anon') return 'not_anon'
+  if ((p.burnedBy ?? []).includes(userId)) return 'already'
+  if (at - p.createdAt < BURN_GUARD_MS) return 'too_soon'
+  const left = expiresOf(p) - at
+  if (left < BURN_GUARD_MS) return 'too_late'
+  return 'ok'
+}
+
+export function startBurn(me: Owner, postId: string, at = now()) {
+  purgeExpired(at)
+  const p = ether.posts.find((x) => x.id === postId)
+  if (!p) throw Object.assign(new Error('not_found'), { code: 404 })
+  const gate = burnGate(p, me.id, at)
+  if (gate !== 'ok') {
+    const code = gate === 'already' ? 409 : 403
+    throw Object.assign(new Error(gate), { code })
+  }
+  const payload = `ether_burn:${postId}:${me.id}:${BURN_STARS}:${at.toString(36)}`.slice(0, 128)
+  ether.tips.push({ payload, userId: me.id, postId, stars: BURN_STARS, status: 'created', at, kind: 'burn' })
+  save()
+  return {
+    payload,
+    stars: BURN_STARS,
+    minutes: 30,
+    title: 'Сжечь 30 мин',
+    description: '10⭐ снимают 30 минут жизни анонимного поста. Один раз с человека. Звёзды идут в Reshaps, вывода нет.',
+  }
+}
+
+export function startCredit(me: Owner, stars: number, at = now()) {
+  const n = Number(stars)
+  if (!Number.isInteger(n) || n < 1 || n > 1000) throw Object.assign(new Error('bad_stars'), { code: 400 })
+  const hours = Math.floor(n / STARS_PER_HOUR)
+  if (!hours) throw Object.assign(new Error('bad_stars'), { code: 400 })
+  const payload = `ether_credit:${me.id}:${n}:${at.toString(36)}`.slice(0, 128)
+  ether.tips.push({ payload, userId: me.id, postId: '', stars: n, status: 'created', at, kind: 'credit' })
+  save()
+  return {
+    payload,
+    stars: n,
+    hours,
+    title: `Буст · +${hours} ч`,
+    description: `Зачислим ${hours} ч продления на твой профиль. Потом можно применить к любому своему живому посту. Звёзды идут в Reshaps, вывода нет.`,
+  }
+}
+
+export function creditOf(userId: number) {
+  return ether.credits?.[String(userId)] ?? 0
+}
+
+export function applyCredit(me: Owner, postId: string, hours: number, at = now()) {
+  purgeExpired(at)
+  const n = Number(hours)
+  if (!Number.isInteger(n) || n < 1) throw Object.assign(new Error('bad_hours'), { code: 400 })
+  const have = creditOf(me.id)
+  if (have < n) throw Object.assign(new Error('no_credit'), { code: 400 })
+  const p = ether.posts.find((x) => x.id === postId)
+  if (!p) throw Object.assign(new Error('not_found'), { code: 404 })
+  const ownerId = authorUserId(p)
+  if (ownerId !== me.id) throw Object.assign(new Error('not_yours'), { code: 403 })
+  ether.credits[String(me.id)] = have - n
+  p.extraHours += n
+  p.expiresAt = expiresOf(p)
+  considerHall(p, at)
+  pushEvent('extend', p.id, at, { hours: n, by: me.id })
+  save()
+  return { hours: n, credits: creditOf(me.id), expiresAt: p.expiresAt }
+}
+
+export function pushEvent(kind: 'extend' | 'burn', postId: string, at = now(), extra: { hours?: number; minutes?: number; by?: number } = {}) {
+  ether.events = [...(ether.events ?? []), { id: `ev:${at.toString(36)}:${postId.slice(-4)}`, postId, kind, at, ...extra }].filter((e) => at - e.at < 120_000)
+}
+
+export function recentEvents(at = now()) {
+  ether.events = (ether.events ?? []).filter((e) => at - e.at < 120_000)
+  return ether.events
+}
+
+export function followChannel(me: Owner, channelId: number, at = now()) {
+  const ch = ether.channels[String(channelId)]
+  if (!ch) throw Object.assign(new Error('not_found'), { code: 404 })
+  ether.follows = ether.follows ?? {}
+  const key = String(me.id)
+  const list = new Set(ether.follows[key] ?? [])
+  list.add(channelId)
+  ether.follows[key] = [...list]
+  void at
+  save()
+  return channelState(me, at).find((c) => c.id === channelId) ?? { id: ch.id, title: ch.title, username: ch.username }
+}
+
+export function unfollowChannel(me: Owner, channelId: number) {
+  ether.follows = ether.follows ?? {}
+  const key = String(me.id)
+  ether.follows[key] = (ether.follows[key] ?? []).filter((id) => id !== channelId)
+  save()
+}
+
+export function followedChannels(me: Owner, at = now()) {
+  void at
+  const ids = ether.follows?.[String(me.id)] ?? []
+  return ids.map((id) => {
+    const ch = ether.channels[String(id)]
+    if (!ch) return null
+    return {
+      id: ch.id,
+      title: ch.title,
+      username: ch.username,
+      photoUrl: `/avatar/c/${ch.id}`,
+      letter: letterOf(ch.title),
+      colors: colorsFor(ch.id),
+      link: ch.username ? `https://t.me/${ch.username}` : undefined,
+    }
+  }).filter(Boolean)
+}
+
+export function tickExpireNotices(at = now()) {
+  for (const p of ether.posts) {
+    const left = expiresOf(p) - at
+    if (left <= 0 || left > LAST_CHANCE_MS || p.expireNotified) continue
+    const ownerId = authorUserId(p)
+    if (!ownerId) continue
+    p.expireNotified = true
+    pushNotice(ownerId, 'expire', 'Ваш пост скоро исчезнет — осталось меньше 10 минут.', p.id, at)
+  }
+}
+
+function maybeReactionNotice(p: EtherPost, at = now()) {
+  const ownerId = authorUserId(p)
+  if (!ownerId) return
+  const free = Object.values(p.reactions ?? {}).reduce((n, ids) => n + ids.length, 0)
+  const paid = Object.values(p.starReactions ?? {}).reduce((n, ids) => n + ids.length, 0)
+  const total = free + paid
+  let crossed: number | undefined
+  for (const g of REACTION_GOALS) {
+    if (total >= g && (p.reactionGoal ?? 0) < g) crossed = g
+  }
+  if (!crossed) return
+  p.reactionGoal = crossed
+  pushNotice(ownerId, 'reactions', `Ваш пост набрал ${crossed} реакций.`, p.id, at)
+}
+
+export function purchasesOf(userId: number) {
+  return (ether.tips ?? [])
+    .filter((t) => t.userId === userId && t.status === 'paid')
+    .sort((a, b) => b.at - a.at)
+    .slice(0, 50)
+    .map((t) => ({
+      id: t.payload,
+      kind: t.kind ?? 'boost',
+      stars: t.stars,
+      postId: t.postId || undefined,
+      at: t.at,
+      hours: t.kind === 'burn' ? undefined : Math.floor(t.stars / STARS_PER_HOUR) || undefined,
+      minutes: t.kind === 'burn' ? 30 : undefined,
+    }))
+}
+
+export function myLivePosts(
+  me: Owner,
+  people: Record<number, { name: string; username?: string; photoUrl?: string; colors: [string, string] }>,
+  at = now(),
+) {
+  purgeExpired(at)
+  return ether.posts
+    .filter((p) => authorUserId(p) === me.id && expiresOf(p) > at)
+    .sort((a, b) => b.createdAt - a.createdAt)
+    .map((p) => viewPost(p, me.id, people, at))
+}
+
+export function profileView(
+  me: Owner,
+  people: Record<number, { name: string; username?: string; photoUrl?: string; colors: [string, string] }>,
+  at = now(),
+) {
+  const posts = myLivePosts(me, people, at)
+  const mineTips = (ether.tips ?? []).filter((t) => t.userId === me.id && t.status === 'paid')
+  return {
+    me: { id: me.id, name: me.name, letter: (me.name || '•').trim()[0]?.toUpperCase() ?? '•', colors: people[me.id]?.colors ?? ['#5e5ce6', '#0a84ff'] as [string, string], photoUrl: people[me.id]?.photoUrl || `/avatar/u/${me.id}` },
+    posts,
+    liveCount: posts.length,
+    credits: creditOf(me.id),
+    channels: channelState(me, at),
+    follows: followedChannels(me, at),
+    purchases: purchasesOf(me.id),
+    spentStars: mineTips.reduce((n, t) => n + t.stars, 0),
+  }
+}
+
+export type ChannelPickView = {
+  id: string
+  text: string
+  photo?: string
+  photoUrl?: string
+  date: number
+  link?: string
+  source: 'preview' | 'forward' | 'channel_post'
+}
+
+export function rememberPick(pick: EtherPick) {
+  ether.picks = ether.picks ?? {}
+  const key = String(pick.userId)
+  const list = (ether.picks[key] ?? []).filter((p) => p.id !== pick.id)
+  list.unshift(pick)
+  ether.picks[key] = list.slice(0, 40)
+  save()
+  return pick
+}
+
+export async function listChannelPicks(me: Owner, channelId: number): Promise<ChannelPickView[]> {
+  const ch = ether.channels[String(channelId)]
+  if (!ch || ch.ownerId !== me.id) throw Object.assign(new Error('no_channel'), { code: 403 })
+  const out: ChannelPickView[] = []
+  const seen = new Set<string>()
+  if (ch.username) {
+    const prev = await (etherHooks.previewPosts ?? previewPosts)(ch.username)
+    for (const p of prev) {
+      seen.add(`m:${p.messageId}`)
+      out.push({
+        id: p.id,
+        text: p.text,
+        photoUrl: p.photoUrl,
+        date: p.date * 1000,
+        link: p.link,
+        source: 'preview',
+      })
+    }
+  }
+  for (const p of ether.picks?.[String(me.id)] ?? []) {
+    if (p.channelId !== channelId) continue
+    const key = p.messageId ? `m:${p.messageId}` : p.id
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push({
+      id: p.id,
+      text: p.text,
+      photo: p.photo,
+      date: p.date,
+      link: p.link,
+      source: p.source,
+    })
+  }
+  return out
+}
+
+export async function resolvePick(me: Owner, channelId: number, sourceId: string): Promise<{ text: string; photo?: string }> {
+  const ch = ether.channels[String(channelId)]
+  if (!ch || ch.ownerId !== me.id) throw Object.assign(new Error('no_channel'), { code: 403 })
+  const inbox = (ether.picks?.[String(me.id)] ?? []).find((p) => p.id === sourceId && p.channelId === channelId)
+  if (inbox) {
+    const photo = inbox.photo && validPhotoUrl(inbox.photo) ? inbox.photo : undefined
+    if (!inbox.text && !photo) throw Object.assign(new Error('empty'), { code: 400 })
+    return { text: inbox.text, photo }
+  }
+  const found = (await listChannelPicks(me, channelId)).find((p) => p.id === sourceId)
+  if (!found) throw Object.assign(new Error('not_found'), { code: 404 })
+  const photo = found.photo && validPhotoUrl(found.photo) ? found.photo : found.photoUrl ? await savePreviewUrlToEther(found.photoUrl) : undefined
+  if (!found.text && !photo) throw Object.assign(new Error('empty'), { code: 400 })
+  return { text: found.text, photo }
+}
+
+export async function publishFromSource(
+  me: Owner,
+  body: { hours: number; channelId: number; sourceId: string },
+  at = now(),
+) {
+  const picked = await resolvePick(me, body.channelId, body.sourceId)
+  return publishPost(me, { text: picked.text, photo: picked.photo, hours: body.hours, channelId: body.channelId }, at)
+}
+

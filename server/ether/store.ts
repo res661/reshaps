@@ -16,10 +16,15 @@ function load(): EtherData {
     const raw = JSON.parse(readFileSync(roots().file, 'utf8')) as Partial<EtherData>
     if (!raw || typeof raw !== 'object') return structuredClone(EMPTY)
     return {
-      posts: (raw.posts ?? []).map((p) => ({ ...p, comments: p.comments ?? [], reactions: p.reactions ?? {}, starReactions: p.starReactions ?? {} })),
+      posts: (raw.posts ?? []).map((p) => ({ ...p, comments: p.comments ?? [], reactions: p.reactions ?? {}, starReactions: p.starReactions ?? {}, burnMs: p.burnMs ?? 0, burnedBy: p.burnedBy ?? [] })),
       channels: raw.channels ?? {},
       tips: raw.tips ?? [],
       hall: raw.hall ?? null,
+      notices: raw.notices ?? [],
+      events: raw.events ?? [],
+      follows: raw.follows ?? {},
+      credits: raw.credits ?? {},
+      picks: raw.picks ?? {},
     }
   } catch {
     return structuredClone(EMPTY)
@@ -48,6 +53,11 @@ export function resetEther(data: EtherData = structuredClone(EMPTY)) {
   ether.channels = data.channels
   ether.tips = data.tips
   ether.hall = data.hall ?? null
+  ether.notices = data.notices ?? []
+  ether.events = data.events ?? []
+  ether.follows = data.follows ?? {}
+  ether.credits = data.credits ?? {}
+  ether.picks = data.picks ?? {}
   flushEther()
 }
 
@@ -79,6 +89,13 @@ export function wipeEther(uid: number) {
     if (ch.ownerId === uid) delete ether.channels[id]
   }
   ether.tips = ether.tips.filter((t) => t.userId !== uid)
+  ether.notices = (ether.notices ?? []).filter((n) => n.userId !== uid)
+  delete (ether.follows ?? {})[String(uid)]
+  delete (ether.credits ?? {})[String(uid)]
+  delete (ether.picks ?? {})[String(uid)]
+  for (const p of ether.posts) {
+    p.burnedBy = (p.burnedBy ?? []).filter((id) => id !== uid)
+  }
   save()
 }
 

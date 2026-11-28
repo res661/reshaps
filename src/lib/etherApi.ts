@@ -9,6 +9,7 @@ export type EtherAuthor = {
   letter: string
   colors: [string, string]
   link?: string
+  channelId?: number
   mine: boolean
 }
 
@@ -60,6 +61,10 @@ export type EtherPost = {
   inHall?: boolean
   hallUntil?: number
   hallHours?: number
+  canBurn?: boolean
+  burned?: boolean
+  burnReason?: 'ok' | 'not_anon' | 'already' | 'too_soon' | 'too_late'
+  burnMs?: number
 }
 
 export type EtherChannel = {
@@ -85,6 +90,69 @@ export type EtherStory = {
   postedAt: number
 }
 
+export type EtherEvent = {
+  id: string
+  postId: string
+  kind: 'extend' | 'burn'
+  at: number
+  hours?: number
+  minutes?: number
+  by?: number
+}
+
+export type EtherNotice = {
+  id: string
+  userId: number
+  kind: 'expire' | 'extend' | 'burn' | 'reactions' | 'comment'
+  text: string
+  postId?: string
+  at: number
+  read?: boolean
+}
+
+export type EtherPurchase = {
+  id: string
+  kind: string
+  stars: number
+  postId?: string
+  at: number
+  hours?: number
+  minutes?: number
+}
+
+export type EtherFollow = {
+  id: number
+  title: string
+  username?: string
+  photoUrl?: string
+  letter: string
+  colors: [string, string]
+  link?: string
+}
+
+export type EtherProfile = {
+  me: { id: number; name: string; letter: string; colors: [string, string]; photoUrl?: string }
+  posts: EtherPost[]
+  liveCount: number
+  credits: number
+  channels?: EtherChannel[]
+  follows: EtherFollow[]
+  purchases: EtherPurchase[]
+  spentStars: number
+  addChannel?: string
+  bot?: string
+}
+
+export type ChannelPick = {
+  id: string
+  text: string
+  photo?: string
+  photoUrl?: string
+  date: number
+  link?: string
+  source: 'preview' | 'forward' | 'channel_post'
+}
+
 export type EtherState = {
   sort: 'hot' | 'new'
   lifetimes: number[]
@@ -100,6 +168,12 @@ export type EtherState = {
   friends?: boolean
   freeReactions?: string[]
   starReactions?: Array<{ emoji: string; stars: number }>
+  burnStars?: number
+  events?: EtherEvent[]
+  notices?: EtherNotice[]
+  unreadNotices?: number
+  credits?: number
+  follows?: number[]
   me: { id: number; name: string; letter: string; colors: [string, string]; photoUrl?: string }
 }
 

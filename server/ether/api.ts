@@ -5,7 +5,7 @@ import { pulse } from '../pulse/store.ts'
 import { ensureUser } from '../pulse/logic.ts'
 import { notifyHooks } from '../pulse/logic.ts'
 import { friendsEnabled } from '../pulse/flag.ts'
-import { FREE_REACTIONS, LIFETIME_HOURS, STAR_REACTIONS, STARS_PER_HOUR, TIP_AMOUNTS } from './types.ts'
+import { BURN_STARS, FREE_REACTIONS, LIFETIME_HOURS, STAR_REACTIONS, STARS_PER_HOUR, TIP_AMOUNTS } from './types.ts'
 import {
   addComment,
   channelState,
@@ -20,8 +20,20 @@ import {
   hallOfFame,
   toggleLike,
   toggleReaction,
+  startBurn,
+  startCredit,
+  applyCredit,
+  recentEvents,
+  followChannel,
+  unfollowChannel,
+  profileView,
+  creditOf,
+  publishFromSource,
+  listChannelPicks,
 } from './logic.ts'
+import { noticesFor, unreadCount, markNoticesRead } from './notices.ts'
 import { readRaw, saveEtherPhoto } from './media.ts'
+import { ether } from './store.ts'
 
 function send(res: ServerResponse, code: number, body: unknown) {
   res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
@@ -44,7 +56,7 @@ function pack(owner: Owner, sort: 'hot' | 'new' = 'hot') {
     tipAmounts: [...TIP_AMOUNTS],
     starsPerHour: STARS_PER_HOUR,
     bot: state.botUsername || 'reshapsbot',
-    addChannel: `https://t.me/${state.botUsername || 'reshapsbot'}?startchannel&admin=post_messages`,
+    addChannel: `https://t.me/${state.botUsername || 'reshapsbot'}?startchannel&admin=post_messages+edit_messages`,
     posts: feed(owner, sort, people()),
     channels: channelState(owner),
     stories: storyRow(owner),
@@ -53,6 +65,12 @@ function pack(owner: Owner, sort: 'hot' | 'new' = 'hot') {
     friends: friendsEnabled(),
     freeReactions: [...FREE_REACTIONS],
     starReactions: STAR_REACTIONS.map((r) => ({ emoji: r.emoji, stars: r.stars })),
+    burnStars: BURN_STARS,
+    events: recentEvents(),
+    notices: noticesFor(owner.id),
+    unreadNotices: unreadCount(owner.id),
+    credits: creditOf(me.id),
+    follows: ether.follows?.[String(me.id)] ?? [],
     me: { id: me.id, name: me.name, letter: me.name.trim()[0]?.toUpperCase() ?? '•', colors: me.colors, photoUrl: me.photoUrl || `/avatar/u/${me.id}` },
   }
 }
@@ -65,7 +83,14 @@ export async function etherApi(req: IncomingMessage, res: ServerResponse, path: 
       return send(res, 200, pack(owner, sort))
     }
     if (req.method === 'POST' && path === '/api/ether/post') {
-      publishPost(owner, { text: String(body.text ?? ''), hours: Number(body.hours), anon: Boolean(body.anon), channelId: body.channelId != null ? Number(body.channelId) : undefined, photo: body.photo != null ? String(body.photo) : undefined })
+      const channelId = body.channelId != null ? Number(body.channelId) : undefined
+      if (channelId && body.sourceId) {
+        await publishFromSource(owner, { hours: Number(body.hours), channelId, sourceId: String(body.sourceId) })
+      } else if (channelId) {
+        return send(res, 400, { error: 'need_source' })
+      } else {
+        publishPost(owner, { text: String(body.text ?? ''), hours: Number(body.hours), anon: true, photo: body.photo != null ? String(body.photo) : undefined })
+      }
       const sort = body.sort === 'new' ? 'new' : 'hot'
       return send(res, 200, pack(owner, sort))
     }
@@ -112,6 +137,42 @@ export async function etherApi(req: IncomingMessage, res: ServerResponse, path: 
       const chatId = Number(body.chatId)
       if (!Number.isFinite(chatId)) return send(res, 400, { error: 'bad_chat' })
       await connectChannel(owner, chatId)
+      return send(res, 200, pack(owner))
+    }
+    if (req.method === 'POST' && path === '/api/ether/burn') {
+      const r = startBurn(owner, String(body.id ?? ''))
+      const urlInv = await notifyHooks.invoice(owner.id, r.payload, r.title, r.description, r.stars)
+      return send(res, 200, { url: urlInv, ...r })
+    }
+    if (req.method === 'POST' && path === '/api/ether/credit') {
+      const r = startCredit(owner, Number(body.stars))
+      const urlInv = await notifyHooks.invoice(owner.id, r.payload, r.title, r.description, r.stars)
+      return send(res, 200, { url: urlInv, ...r })
+    }
+    if (req.method === 'POST' && path === '/api/ether/credit/apply') {
+      applyCredit(owner, String(body.id ?? ''), Number(body.hours))
+      const sort = body.sort === 'new' ? 'new' : 'hot'
+      return send(res, 200, { ...pack(owner, sort), profile: profileView(owner, people()) })
+    }
+    if (req.method === 'GET' && path === '/api/ether/profile') {
+      return send(res, 200, { ...profileView(owner, people()), addChannel: pack(owner).addChannel, bot: pack(owner).bot })
+    }
+    if (req.method === 'GET' && path === '/api/ether/channel-posts') {
+      const channelId = Number(url.searchParams.get('channelId'))
+      if (!Number.isFinite(channelId)) return send(res, 400, { error: 'bad_channel' })
+      const posts = await listChannelPicks(owner, channelId)
+      return send(res, 200, { posts })
+    }
+    if (req.method === 'POST' && path === '/api/ether/notices/read') {
+      markNoticesRead(owner.id)
+      return send(res, 200, pack(owner))
+    }
+    if (req.method === 'POST' && path === '/api/ether/follow') {
+      followChannel(owner, Number(body.channelId))
+      return send(res, 200, pack(owner))
+    }
+    if (req.method === 'POST' && path === '/api/ether/unfollow') {
+      unfollowChannel(owner, Number(body.channelId))
       return send(res, 200, pack(owner))
     }
     return send(res, 404, { error: 'not_found' })

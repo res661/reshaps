@@ -16,11 +16,12 @@ const DATA = process.env.RESHAPS_ETHER_DATA!
 rmSync(DATA, { recursive: true, force: true })
 mkdirSync(DATA, { recursive: true })
 
-const { etherHooks, publishPost, toggleLike, toggleReaction, addComment, reportPost, startTip, startStarReaction, fulfillTip, feed, purgeExpired, hoursLeft, activeChannelPost, onBotAddedToChannel, lastChance, hallOfFame } = await import('./ether/logic.ts')
+const { etherHooks, publishPost, toggleLike, toggleReaction, addComment, reportPost, startTip, startStarReaction, fulfillTip, feed, purgeExpired, hoursLeft, activeChannelPost, onBotAddedToChannel, lastChance, hallOfFame, startBurn, startCredit, applyCredit, creditOf, burnGate, profileView, tickExpireNotices, rememberPick, listChannelPicks, publishFromSource } = await import('./ether/logic.ts')
 const { resetEther, ether, flushEther } = await import('./ether/store.ts')
+const { noticesFor, unreadCount, markNoticesRead, resetNoticeQueue } = await import('./ether/notices.ts')
 const { blockedText } = await import('./ether/filter.ts')
 const { startHttp } = await import('./http.ts')
-const { STARS_PER_HOUR } = await import('./ether/types.ts')
+const { STARS_PER_HOUR, BURN_STARS, BURN_MS } = await import('./ether/types.ts')
 
 const oa = { id: 401, name: 'Анна' }
 const om = { id: 402, name: 'Макс' }
@@ -303,5 +304,109 @@ describe('ether', { concurrency: false }, () => {
     etherHooks.now = () => gone
     hall = hallOfFame(oa, people, gone)
     assert.equal(hall, null)
+  })
+
+  test('burn takes 30 minutes off an anonymous post, once per user, not in first or last 10 minutes', () => {
+    resetEther()
+    resetNoticeQueue()
+    const t0 = at('2026-11-28T20:00:00+01:00')
+    etherHooks.now = () => t0
+    const named = publishPost(oa, { text: 'не аноним', hours: 6 }, t0 - 20 * 60_000)
+    assert.throws(() => startBurn(om, named.id, t0), (e: { code?: number; message?: string }) => e.code === 403 && e.message === 'not_anon')
+    const fresh = publishPost(oa, { text: 'только что', hours: 2, anon: true }, t0 - 5 * 60_000)
+    assert.equal(burnGate(fresh, om.id, t0), 'too_soon')
+    assert.throws(() => startBurn(om, fresh.id, t0), (e: { code?: number }) => e.code === 403)
+    const late = publishPost(oa, { text: 'уже на исходе', hours: 1, anon: true }, t0 - 55 * 60_000)
+    assert.equal(burnGate(late, om.id, t0), 'too_late')
+    const anon = publishPost(oa, { text: 'можно сжечь', hours: 2, anon: true }, t0 - 20 * 60_000)
+    const before = hoursLeft(anon, t0)
+    const pay = startBurn(om, anon.id, t0)
+    assert.equal(pay.stars, BURN_STARS)
+    assert.equal(pay.minutes, 30)
+    fulfillTip(pay.payload, t0)
+    const after = ether.posts.find((p) => p.id === anon.id)!
+    assert.ok(Math.abs((before - 0.5) - hoursLeft(after, t0)) < 0.02)
+    assert.equal(after.burnMs, BURN_MS)
+    assert.deepEqual(after.burnedBy, [om.id])
+    const list = feed(om, 'new', {}, t0)
+    const card = list.find((p) => p.id === anon.id)!
+    assert.equal(card.burned, true)
+    assert.equal(card.canBurn, false)
+    assert.throws(() => startBurn(om, anon.id, t0), (e: { code?: number }) => e.code === 409)
+    const pay2 = startBurn(ol, anon.id, t0)
+    fulfillTip(pay2.payload, t0)
+    const notices = noticesFor(oa.id)
+    assert.ok(notices.some((n) => n.kind === 'burn' && n.text.includes('30')))
+  })
+
+  test('extend and comment create notices; expire notice fires once under 10 minutes', () => {
+    resetEther()
+    resetNoticeQueue()
+    const t0 = at('2026-11-28T18:00:00+01:00')
+    etherHooks.now = () => t0
+    const p = publishPost(oa, { text: 'живой', hours: 1 }, t0 - 20 * 60_000)
+    const tip = startTip(om, p.id, 5, t0)
+    fulfillTip(tip.payload, t0)
+    addComment(om, p.id, 'держу', false, t0)
+    const n = noticesFor(oa.id)
+    assert.ok(n.some((x) => x.kind === 'extend' && x.text.includes('1ч')))
+    assert.ok(n.some((x) => x.kind === 'comment'))
+    const dying = publishPost(oa, { text: 'догорает', hours: 1 }, t0 - 55 * 60_000)
+    tickExpireNotices(t0)
+    const exp = noticesFor(oa.id).filter((x) => x.kind === 'expire' && x.postId === dying.id)
+    assert.equal(exp.length, 1)
+    tickExpireNotices(t0 + 1000)
+    assert.equal(noticesFor(oa.id).filter((x) => x.kind === 'expire' && x.postId === dying.id).length, 1)
+    markNoticesRead(oa.id)
+    assert.equal(unreadCount(oa.id), 0)
+  })
+
+  test('profile credits can be bought and applied to your own live post', () => {
+    resetEther()
+    const t0 = at('2026-11-28T16:00:00+01:00')
+    etherHooks.now = () => t0
+    const mine = publishPost(oa, { text: 'мой пост', hours: 1 }, t0)
+    const buy = startCredit(oa, 15, t0)
+    assert.equal(buy.hours, 3)
+    fulfillTip(buy.payload, t0)
+    assert.equal(creditOf(oa.id), 3)
+    const before = hoursLeft(mine, t0)
+    applyCredit(oa, mine.id, 1, t0)
+    assert.equal(creditOf(oa.id), 2)
+    assert.ok(hoursLeft(mine, t0) > before + 0.9)
+    const other = publishPost(om, { text: 'чужой', hours: 1 }, t0)
+    assert.throws(() => applyCredit(oa, other.id, 1, t0), (e: { code?: number }) => e.code === 403)
+    const prof = profileView(oa, { 401: { name: 'Анна', colors: ['#000', '#111'] as [string, string] } }, t0)
+    assert.equal(prof.liveCount, 1)
+    assert.equal(prof.credits, 2)
+    assert.equal(prof.purchases[0]?.kind, 'credit')
+  })
+
+  test('channel post is published from a t.me/s preview or a forwarded pick', async () => {
+    resetEther()
+    const t0 = at('2026-11-28T19:00:00+01:00')
+    etherHooks.now = () => t0
+    etherHooks.getChat = async (id) => {
+      if (id === -1003) return { id, title: 'Демо', username: 'demo_channel' }
+      if (id === -1004) return { id, title: 'Закрытый' }
+      return null
+    }
+    etherHooks.previewPosts = async (username) => {
+      assert.equal(username, 'demo_channel')
+      return [{ id: 's:demo_channel:210', messageId: 210, username: 'demo_channel', kind: 'text', text: 'Самый новый пост с фото', date: Math.floor(t0 / 1000), link: 'https://t.me/demo_channel/210', views: 0 }]
+    }
+    await onBotAddedToChannel({ id: -1003, title: 'Демо', username: 'demo_channel', type: 'channel' }, oa.id, t0)
+    const list = await listChannelPicks(oa, -1003)
+    assert.equal(list[0].id, 's:demo_channel:210')
+    const post = await publishFromSource(oa, { hours: 2, channelId: -1003, sourceId: list[0].id }, t0)
+    assert.equal(post.author.kind, 'channel')
+    assert.equal(post.text, 'Самый новый пост с фото')
+    await onBotAddedToChannel({ id: -1004, title: 'Закрытый', type: 'channel' }, oa.id, t0)
+    rememberPick({ id: 'fwd:test', channelId: -1004, userId: oa.id, kind: 'text', text: 'секретный пост', date: t0, source: 'forward' })
+    const inbox = await listChannelPicks(oa, -1004)
+    assert.equal(inbox[0].text, 'секретный пост')
+    const hidden = await publishFromSource(oa, { hours: 1, channelId: -1004, sourceId: 'fwd:test' }, t0)
+    assert.equal(hidden.text, 'секретный пост')
+    etherHooks.previewPosts = undefined
   })
 })

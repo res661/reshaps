@@ -17,6 +17,12 @@ export const MAX_PHOTO = 2_000_000
 export const LAST_CHANCE_MS = 10 * 60_000
 export const HALL_MS = 24 * 3600_000
 
+/** Сжигание анонимного поста: 10⭐ = −30 минут, один раз с человека. Не в первые и не в последние 10 минут. */
+export const BURN_STARS = 10
+export const BURN_MS = 30 * 60_000
+export const BURN_GUARD_MS = 10 * 60_000
+export const REACTION_GOALS = [3, 10, 25] as const
+
 /** Свободные реакции: личные и анонимные посты. Каналам — нельзя. */
 export const FREE_REACTIONS = ['❤️', '👎', '🤡', '💩'] as const
 export type FreeReaction = (typeof FREE_REACTIONS)[number]
@@ -60,6 +66,13 @@ export type EtherPost = {
   reactions?: Record<string, number[]>
   /** платные реакции за Stars: emoji → user ids */
   starReactions?: Record<string, number[]>
+  /** сожжённые миллисекунды жизни */
+  burnMs?: number
+  /** кто уже сжигал этот пост (один раз с человека) */
+  burnedBy?: number[]
+  /** последний порог реакций, о котором уже уведомили */
+  reactionGoal?: number
+  expireNotified?: boolean
 }
 
 export type EtherChannel = {
@@ -78,7 +91,7 @@ export type EtherTip = {
   stars: number
   status: 'created' | 'paid'
   at: number
-  kind?: 'boost' | 'react'
+  kind?: 'boost' | 'react' | 'burn' | 'credit'
   emoji?: string
 }
 
@@ -90,11 +103,50 @@ export type EtherHall = {
   day: string
 }
 
+export type EtherNotice = {
+  id: string
+  userId: number
+  kind: 'expire' | 'extend' | 'burn' | 'reactions' | 'comment'
+  text: string
+  postId?: string
+  at: number
+  read?: boolean
+  dm?: boolean
+}
+
+export type EtherEvent = {
+  id: string
+  postId: string
+  kind: 'extend' | 'burn'
+  at: number
+  hours?: number
+  minutes?: number
+  by?: number
+}
+
+export type EtherPick = {
+  id: string
+  channelId: number
+  userId: number
+  messageId?: number
+  kind: 'photo' | 'text'
+  text: string
+  photo?: string
+  date: number
+  source: 'forward' | 'channel_post'
+  link?: string
+}
+
 export type EtherData = {
   posts: EtherPost[]
   channels: Record<string, EtherChannel>
   tips: EtherTip[]
   hall: EtherHall | null
+  notices: EtherNotice[]
+  events: EtherEvent[]
+  follows: Record<string, number[]>
+  credits: Record<string, number>
+  picks: Record<string, EtherPick[]>
 }
 
-export const EMPTY: EtherData = { posts: [], channels: {}, tips: [], hall: null }
+export const EMPTY: EtherData = { posts: [], channels: {}, tips: [], hall: null, notices: [], events: [], follows: {}, credits: {}, picks: {} }

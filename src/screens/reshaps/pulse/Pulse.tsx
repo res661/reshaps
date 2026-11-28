@@ -1,10 +1,10 @@
 /** Рестайм — лента коротких постов. Раздел «Друзья» скрыт флагом. */
-import { Bell, ChevronLeft, Flag, ImagePlus, Info, MessageCircle, MoreHorizontal, Plus, Share, Star } from 'lucide-react'
+import { Bell, ChevronLeft, Flag, Flame, ImagePlus, Info, MessageCircle, MoreHorizontal, Plus, Share, Star } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useToast } from '../../../components/useToast.ts'
 import { BottomSheet } from '../../../components/BottomSheet.tsx'
 import { ApiError } from '../../../lib/api.ts'
-import type { EtherChannel, EtherPost, EtherState, EtherStory } from '../../../lib/etherApi.ts'
+import type { ChannelPick, EtherChannel, EtherEvent, EtherPost, EtherState, EtherStory } from '../../../lib/etherApi.ts'
 import { etherApi } from '../../../lib/etherApi.ts'
 import type { PulseFriend, PulseState } from '../../../lib/pulseApi.ts'
 import { pulseApi } from '../../../lib/pulseApi.ts'
@@ -22,9 +22,11 @@ import {
 } from '../../../lib/telegram.ts'
 import type { Nav } from '../Reshaps.tsx'
 import { Explainer } from './Explainer.tsx'
+import { NoticesSheet } from './Notices.tsx'
+import { Profile } from './Profile.tsx'
 import { Dissolve } from './Dissolve.tsx'
 import { Island, MorphSheet } from './Island.tsx'
-import { leftLabel } from './format.ts'
+import { compactCount, leftLabel } from './format.ts'
 import s from './pulse.module.css'
 
 const SIGNALS = [
@@ -123,7 +125,11 @@ export function PulseApp({ nav, friends = false }: { nav: Nav; friends?: boolean
     | { name: 'friend'; id: number }
     | { name: 'channels' }
     | { name: 'add' }
+    | { name: 'profile' }
   >({ name: 'home' })
+  const [flashes, setFlashes] = useState<Record<string, 'extend' | 'burn'>>({})
+  const seenEvents = useRef(new Set<string>())
+  const primedEvents = useRef(false)
   const [compose, setCompose] = useState(false)
   const [composeOrigin, setComposeOrigin] = useState<DOMRect | null>(null)
   const [activity, setActivity] = useState(false)
@@ -153,12 +159,37 @@ export function PulseApp({ nav, friends = false }: { nav: Nav; friends?: boolean
     return r
   }, [])
 
+  const applyEvents = useCallback((events?: EtherEvent[]) => {
+    if (!events?.length) return
+    if (!primedEvents.current) {
+      for (const e of events) seenEvents.current.add(e.id)
+      primedEvents.current = true
+      return
+    }
+    const next: Record<string, 'extend' | 'burn'> = {}
+    for (const e of events) {
+      if (seenEvents.current.has(e.id)) continue
+      seenEvents.current.add(e.id)
+      next[e.postId] = e.kind
+    }
+    if (!Object.keys(next).length) return
+    setFlashes((prev) => ({ ...prev, ...next }))
+    window.setTimeout(() => {
+      setFlashes((prev) => {
+        const copy = { ...prev }
+        for (const id of Object.keys(next)) delete copy[id]
+        return copy
+      })
+    }, 1600)
+  }, [])
+
   const reloadEther = useCallback(async (next?: 'hot' | 'new') => {
     const q = next ?? sort
     const r = await etherApi<EtherState>(`/api/ether?sort=${q}`)
+    applyEvents(r.events)
     setFeed(r)
     return r
-  }, [sort])
+  }, [sort, applyEvents])
 
   useEffect(() => {
     void (async () => {
@@ -176,8 +207,23 @@ export function PulseApp({ nav, friends = false }: { nav: Nav; friends?: boolean
   }, [reloadPulse])
 
   useEffect(() => {
-    if (tab !== 'ether' && view.name !== 'channels') return
+    if (tab !== 'ether' && view.name !== 'channels' && view.name !== 'profile') return
     void reloadEther().catch(() => {})
+  }, [tab, view.name, reloadEther])
+
+  useEffect(() => {
+    const tickPoll = () => {
+      if (document.hidden) return
+      if (tab !== 'ether') return
+      if (view.name !== 'home' && view.name !== 'channels' && view.name !== 'profile') return
+      void reloadEther().catch(() => {})
+    }
+    const id = window.setInterval(tickPoll, 3500)
+    document.addEventListener('visibilitychange', tickPoll)
+    return () => {
+      window.clearInterval(id)
+      document.removeEventListener('visibilitychange', tickPoll)
+    }
   }, [tab, view.name, reloadEther])
 
   useEffect(() => {
@@ -205,7 +251,7 @@ export function PulseApp({ nav, friends = false }: { nav: Nav; friends?: boolean
   }
 
   const friend = view.name === 'friend' ? data?.friends.find((f) => f.id === view.id) : undefined
-  const unread = data?.pendingPings.length ?? 0
+  const unread = (data?.pendingPings.length ?? 0) + (feed?.unreadNotices ?? 0)
   const mePhoto = data?.me.photoUrl || getTelegram()?.initDataUnsafe?.user?.photo_url
   const showIsland = view.name === 'home' || view.name === 'add'
 
@@ -213,6 +259,8 @@ export function PulseApp({ nav, friends = false }: { nav: Nav; friends?: boolean
     <div className={s.shell}>
       {friends && view.name === 'friend' && friend && data ? (
         <FriendDetail me={data.me} friend={friend} tick={tick} onBack={() => setView({ name: 'home' })} onReload={reloadPulse} />
+      ) : view.name === 'profile' ? (
+        <Profile mePhoto={mePhoto} onBack={() => setView({ name: 'home' })} onFeed={setFeed} />
       ) : view.name === 'channels' ? (
         <ChannelScreen feed={feed} onBack={() => { setView({ name: 'home' }); setTab('ether') }} onReload={() => reloadEther()} />
       ) : friends && tab === 'friends' ? (
@@ -230,11 +278,15 @@ export function PulseApp({ nav, friends = false }: { nav: Nav; friends?: boolean
           sort={sort}
           tick={tick}
           unread={unread}
-          onBell={() => setActivity(true)}
+          flashes={flashes}
+          onBell={() => {
+            setActivity(true)
+            void etherApi<EtherState>('/api/ether/notices/read', {}).then(setFeed).catch(() => {})
+          }}
           onInfo={() => setExplainer(true)}
+          onProfile={() => setView({ name: 'profile' })}
           onSort={(v) => { setSort(v); void reloadEther(v) }}
           onCompose={() => setCompose(true)}
-          onChannels={() => setView({ name: 'channels' })}
           onChange={setFeed}
         />
       )}
@@ -245,8 +297,10 @@ export function PulseApp({ nav, friends = false }: { nav: Nav; friends?: boolean
       {compose && feed ? (
         <ComposeSheet feed={feed} tick={tick} origin={composeOrigin} onClose={() => setCompose(false)} onPosted={(r) => { setFeed(r); setCompose(false) }} />
       ) : null}
-      {activity && data ? (
-        <ActivitySheet friends={friends} data={data} onClose={() => setActivity(false)} onOpen={(id) => { if (!friends) return; setActivity(false); setTab('friends'); setView({ name: 'friend', id }) }} onPrivacy={() => { setActivity(false); nav.push({ name: 'privacy' }) }} />
+      {activity && friends && data ? (
+        <ActivitySheet friends={friends} data={data} onClose={() => setActivity(false)} onOpen={(id) => { setActivity(false); setTab('friends'); setView({ name: 'friend', id }) }} onPrivacy={() => { setActivity(false); nav.push({ name: 'privacy' }) }} />
+      ) : activity ? (
+        <NoticesSheet open notices={feed?.notices ?? []} onClose={() => setActivity(false)} />
       ) : null}
       {explainer ? <Explainer open onClose={() => setExplainer(false)} /> : null}
 
@@ -563,11 +617,12 @@ function CometsHome({
   sort,
   tick,
   unread,
+  flashes,
   onBell,
   onInfo,
+  onProfile,
   onSort,
   onCompose,
-  onChannels,
   onChange,
 }: {
   feed: EtherState | null
@@ -576,21 +631,22 @@ function CometsHome({
   sort: 'hot' | 'new'
   tick: number
   unread: number
+  flashes: Record<string, 'extend' | 'burn'>
   onBell: () => void
   onInfo: () => void
+  onProfile: () => void
   onSort: (v: 'hot' | 'new') => void
   onCompose: () => void
-  onChannels: () => void
   onChange: (s: EtherState) => void
 }) {
   void data
-  void mePhoto
   void tick
   const lastRef = useRef<HTMLDivElement>(null)
   const allPosts = feed?.posts ?? []
   const hall = feed?.hall ?? null
   const posts = allPosts.filter((p) => p.id !== hall?.id)
   const lastChance = feed?.lastChance ?? allPosts.filter((p) => p.leftMs > 0 && p.leftMs <= 10 * 60_000)
+  const me = feed?.me
   return (
     <div className={s.page}>
       <div className={s.head}>
@@ -603,22 +659,22 @@ function CometsHome({
             <Info size={16} strokeWidth={1.7} />
           </button>
         </div>
+        <div className={s.headRight}>
+          <button type="button" className={s.meBtn} aria-label="Профиль" onClick={() => { hapticPress(); onProfile() }}>
+            <Avatar name={me?.name ?? 'Я'} letter={me?.letter ?? '•'} colors={me?.colors ?? ['#5e5ce6', '#0a84ff']} photoUrl={me?.photoUrl || mePhoto} size="sm" />
+          </button>
+        </div>
       </div>
-      <h1 className={s.title} style={{ margin: '8px 0 16px' }}>Рестайм</h1>
-      <div className={s.chips}>
-        <button type="button" className={`${s.chip} ${sort === 'hot' ? s.chipOn : ''}`} onClick={() => onSort('hot')}>Горячее</button>
-        <button type="button" className={`${s.chip} ${sort === 'new' ? s.chipOn : ''}`} onClick={() => onSort('new')}>Новое</button>
-        <button type="button" className={s.chip} onClick={onChannels}>Каналы</button>
-        {lastChance.length ? (
-          <button type="button" className={s.chip} onClick={() => lastRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>Последний шанс</button>
-        ) : null}
+      <div className={s.sortSeg} role="tablist" aria-label="Сортировка">
+        <button type="button" role="tab" aria-selected={sort === 'hot'} className={`${s.sortBtn} ${sort === 'hot' ? s.sortOn : ''}`} onClick={() => onSort('hot')}>Горячее</button>
+        <button type="button" role="tab" aria-selected={sort === 'new'} className={`${s.sortBtn} ${sort === 'new' ? s.sortOn : ''}`} onClick={() => onSort('new')}>Новое</button>
       </div>
       {feed?.stories?.length ? <StoryRow stories={feed.stories} /> : null}
       {hall ? (
         <section className={s.hall} data-testid="hall">
           <div className={s.shelfHead}>Зал славы</div>
           <p className={s.shelfLead}>Самый продлённый пост дня — ещё {leftLabel(Math.max(0, (hall.hallUntil ?? 0) - Date.now()))} в зале.</p>
-          <PostCard post={hall} starsPerHour={feed?.starsPerHour ?? 5} amounts={feed?.tipAmounts ?? [5, 15, 50]} onChange={onChange} sort={sort} hall />
+          <PostCard post={hall} starsPerHour={feed?.starsPerHour ?? 5} amounts={feed?.tipAmounts ?? [5, 15, 50]} onChange={onChange} sort={sort} hall flash={flashes[hall.id]} follows={feed?.follows} />
         </section>
       ) : null}
       {lastChance.length ? (
@@ -642,7 +698,7 @@ function CometsHome({
       {!feed ? (
         <><div className={s.skel} /><div className={s.skel} /><div className={s.skel} /></>
       ) : posts.length ? (
-        posts.map((p) => <PostCard key={p.id} post={p} starsPerHour={feed.starsPerHour} amounts={feed.tipAmounts} onChange={onChange} sort={sort} />)
+        posts.map((p) => <PostCard key={p.id} post={p} starsPerHour={feed.starsPerHour} amounts={feed.tipAmounts} onChange={onChange} sort={sort} flash={flashes[p.id]} follows={feed.follows} />)
       ) : (
         <div className={`${s.card} ${s.empty}`}>
           <p>Пока тихо. Напиши первый пост — на час или на сутки.</p>
@@ -683,6 +739,8 @@ function PostCard({
   onChange,
   sort,
   hall = false,
+  flash,
+  follows,
 }: {
   post: EtherPost
   starsPerHour: number
@@ -690,14 +748,18 @@ function PostCard({
   onChange: (s: EtherState) => void
   sort: 'hot' | 'new'
   hall?: boolean
+  flash?: 'extend' | 'burn'
+  follows?: number[]
 }) {
   const { showToast } = useToast()
   const [tip, setTip] = useState(false)
+  const [burnOpen, setBurnOpen] = useState(false)
   const [more, setMore] = useState(false)
   const [comments, setComments] = useState(false)
   const [dissolving, setDissolving] = useState(false)
   const [gone, setGone] = useState(false)
   const [grow, setGrow] = useState(false)
+  const [burnFlash, setBurnFlash] = useState(false)
   const box = useRef<HTMLElement>(null)
   const left = Math.max(0, post.expiresAt - Date.now())
   const life = hall ? 1 : Math.max(0, Math.min(1, post.leftMs > 0 ? left / Math.max(1, post.expiresAt - post.createdAt) : 0))
@@ -726,6 +788,18 @@ function PostCard({
     if (hall || gone || dissolving) return
     if (left <= 0) setDissolving(true)
   }, [left, hall, gone, dissolving])
+
+  useEffect(() => {
+    if (!flash) return
+    if (flash === 'extend') {
+      setGrow(true)
+      const t = window.setTimeout(() => setGrow(false), 1400)
+      return () => window.clearTimeout(t)
+    }
+    setBurnFlash(true)
+    const t = window.setTimeout(() => setBurnFlash(false), 1600)
+    return () => window.clearTimeout(t)
+  }, [flash])
 
   if (gone) return null
   return (
@@ -763,7 +837,7 @@ function PostCard({
             <img src={post.photo} alt="" />
           </button>
         ) : null}
-        <div className={`${s.life} ${grow ? s.lifeGrow : ''}`}><i style={{ width: `${Math.round(Math.max(2, life * 100))}%` }} /></div>
+        <div className={`${s.life} ${grow ? s.lifeGrow : ''} ${burnFlash ? s.lifeBurnFlash : ''}`} data-testid="life-bar" data-flash={grow ? 'extend' : burnFlash ? 'burn' : undefined}><i style={{ width: `${Math.round(Math.max(2, life * 100))}%` }} />{burnFlash ? <span className={s.fireBurst} aria-hidden>🔥🔥🔥</span> : null}</div>
         <div className={s.postFoot}>
           {(post.reactions ?? []).map((r) => (
             <button
@@ -786,15 +860,20 @@ function PostCard({
               }}
             >
               <span className={s.reactEmo}>{r.emoji}</span>
-              {r.count ? r.count : ''}
+              {r.count ? compactCount(r.count) : ''}
             </button>
           ))}
           <button type="button" className={s.act} onClick={() => { hapticPress(); setComments(true) }}>
-            <MessageCircle size={18} strokeWidth={1.5} /> {post.commentCount || ''}
+            <MessageCircle size={18} strokeWidth={1.5} /> {post.commentCount ? compactCount(post.commentCount) : ''}
           </button>
-          <button type="button" className={s.act} onClick={() => { hapticPress(); setTip(true) }}>
-            <Star size={18} strokeWidth={1.5} /> {post.stars ? `${post.stars}` : 'Продлить'}
+          <button type="button" className={s.act} aria-label="Продлить" onClick={() => { hapticPress(); setTip(true) }}>
+            <Star size={18} strokeWidth={1.5} /> {post.stars ? compactCount(post.stars) : ''}
           </button>
+          {post.author.kind === 'anon' && !hall ? (
+            <button type="button" className={s.act} aria-label="Сжечь" data-testid="burn-btn" onClick={() => { hapticPress(); setBurnOpen(true) }}>
+              <Flame size={18} strokeWidth={1.5} />
+            </button>
+          ) : null}
           <span className={`${s.timer} ${!hall && left < 15 * 60_000 ? s.timerLow : ''}`}>{hall ? leftLabel(Math.max(0, (post.hallUntil ?? 0) - Date.now())) : leftLabel(left)}</span>
           <button type="button" className={`${s.act} ${s.more}`} aria-label="Ещё" onClick={() => { hapticPress(); setMore(true) }}>
             <MoreHorizontal size={18} strokeWidth={1.5} />
@@ -832,12 +911,49 @@ function PostCard({
           </div>
         </BottomSheet>
       ) : null}
+      {burnOpen ? (
+        <BottomSheet open title="Сжечь 30 мин" onClose={() => setBurnOpen(false)}>
+          <div data-testid="burn-sheet">
+            <p className={s.hint}>10⭐ снимают 30 минут жизни анонимного поста. Один раз с человека. Нельзя в первые и последние 10 минут — тогда только продлить. Звёзды идут в Reshaps, вывода нет.</p>
+            {post.burnReason === 'too_soon' ? <p className={s.hint}>Ещё рано: подожди 10 минут после публикации.</p> : null}
+            {post.burnReason === 'too_late' ? <p className={s.hint}>Осталось меньше 10 минут — сжечь нельзя, только продлить.</p> : null}
+            {post.burnReason === 'already' || post.burned ? <p className={s.hint}>Ты уже сжигал этот пост.</p> : null}
+            {post.canBurn ? (
+              <button
+                type="button"
+                className={s.burnCta}
+                onClick={async () => {
+                  const inv = await etherApi<{ url: string }>('/api/ether/burn', { id: post.id })
+                  const status = await openStarsInvoice(inv.url)
+                  if (status === 'paid') {
+                    hapticSuccess()
+                    setBurnFlash(true)
+                    window.setTimeout(() => setBurnFlash(false), 1600)
+                    onChange(await etherApi<EtherState>(`/api/ether?sort=${sort}`))
+                    showToast('Сожгли 30 мин', 'success')
+                  }
+                  setBurnOpen(false)
+                }}
+              >
+                Сжечь за 10⭐
+              </button>
+            ) : null}
+          </div>
+        </BottomSheet>
+      ) : null}
       {more ? (
         <BottomSheet open title="Пост" onClose={() => setMore(false)}>
+
           {post.author.kind === 'channel' && post.author.link ? (
             <>
               <button type="button" className={s.cta} onClick={() => { openChannel(); setMore(false) }}>Открыть канал</button>
               <button type="button" className={s.ghostBtn} onClick={() => { openChannel(); setMore(false) }}>Подписаться в Telegram</button>
+              {post.author.channelId && !(follows ?? []).includes(post.author.channelId) ? (
+                <button type="button" className={s.ghostBtn} onClick={async () => {
+                  onChange(await etherApi<EtherState>('/api/ether/follow', { channelId: post.author.channelId }))
+                  setMore(false)
+                }}>Подписка в Рестайме</button>
+              ) : null}
             </>
           ) : null}
           <button type="button" className={s.ghostBtn} onClick={() => { setMore(false); setTip(true) }}>Продлить звёздами</button>
@@ -916,8 +1032,11 @@ function ComposeSheet({
 }) {
   const [text, setText] = useState('')
   const [hours, setHours] = useState(6)
-  const [as, setAs] = useState<'me' | 'anon' | 'channel'>('me')
-  const [channel, setChannel] = useState<number | null>(null)
+  const [as, setAs] = useState<'anon' | 'channel'>('anon')
+  const [channel, setChannel] = useState<number | null>(feed.channels[0]?.id ?? null)
+  const [sourceId, setSourceId] = useState<string | null>(null)
+  const [picks, setPicks] = useState<ChannelPick[]>([])
+  const [picksLoad, setPicksLoad] = useState(false)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [photo, setPhoto] = useState<string | undefined>()
@@ -926,6 +1045,21 @@ function ComposeSheet({
   const ch = feed.channels.find((c) => c.id === channel)
   const blocked = Boolean(ch?.active)
   const left = ch?.active ? Math.max(0, ch.active.expiresAt - Date.now()) : 0
+  const bot = feed.bot || 'reshapsbot'
+
+  useEffect(() => {
+    if (as !== 'channel' || !channel) {
+      setPicks([])
+      return
+    }
+    let gone = false
+    setPicksLoad(true)
+    void etherApi<{ posts: ChannelPick[] }>(`/api/ether/channel-posts?channelId=${channel}`)
+      .then((r) => { if (!gone) setPicks(r.posts ?? []) })
+      .catch(() => { if (!gone) setPicks([]) })
+      .finally(() => { if (!gone) setPicksLoad(false) })
+    return () => { gone = true }
+  }, [as, channel])
 
   async function pickPhoto(file: File) {
     const buf = await file.arrayBuffer()
@@ -942,45 +1076,72 @@ function ComposeSheet({
 
   return (
     <MorphSheet open title="Новый пост" origin={origin} onClose={onClose}>
-      <textarea className={s.area} maxLength={500} placeholder="Что сейчас?" value={text} onChange={(e) => setText(e.target.value)} />
-      <div className={s.meta} style={{ margin: '8px 0 4px', textAlign: 'right' }}>{text.length}/500</div>
-      <div className={s.photoPick}>
-        <label className={s.photoBtn}>
-          <ImagePlus size={16} strokeWidth={1.7} /> Фото
-          <input
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            onChange={(e) => {
-              const f = e.target.files?.[0]
-              if (f) void pickPhoto(f).catch(() => setErr('Не получилось загрузить фото.'))
-            }}
-          />
-        </label>
-        {preview ? <img className={s.photoPrev} src={preview} alt="" /> : null}
-      </div>
       <div className={s.mTitle} style={{ marginBottom: 8 }}>От кого</div>
       <div className={s.seg} data-testid="author-seg">
-        <button type="button" className={as === 'me' ? s.segOn : s.segBtn} onClick={() => { setAs('me'); setChannel(null) }}>От себя</button>
-        <button type="button" className={as === 'anon' ? s.segOn : s.segBtn} onClick={() => { setAs('anon'); setChannel(null) }}>Анонимно</button>
+        <button type="button" className={as === 'anon' ? s.segOn : s.segBtn} onClick={() => { setAs('anon'); setSourceId(null) }}>Анонимно</button>
         <button type="button" className={as === 'channel' ? s.segOn : s.segBtn} onClick={() => { setAs('channel'); setChannel(feed.channels[0]?.id ?? null) }}>От канала</button>
       </div>
-      {as === 'anon' ? <p className={s.hint} style={{ marginTop: 8 }}>Без имени и юзернейма — только текст.</p> : null}
-      {as === 'channel' ? (
-        <div style={{ marginTop: 12 }}>
-          {feed.channels.length ? (
-            <div className={s.pills}>
-              {feed.channels.map((c) => (
-                <button key={c.id} type="button" className={`${s.pill} ${channel === c.id ? s.pillOn : ''}`} onClick={() => setChannel(c.id)}>
-                  {c.title}
-                </button>
-              ))}
+      {as === 'anon' ? (
+        <>
+          <p className={s.hint} style={{ marginTop: 8 }}>Без имени и юзернейма — только текст и реакции.</p>
+          <textarea className={s.area} maxLength={500} placeholder="Что сейчас?" value={text} onChange={(e) => setText(e.target.value)} />
+          <div className={s.meta} style={{ margin: '8px 0 4px', textAlign: 'right' }}>{text.length}/500</div>
+          <div className={s.photoPick}>
+            <label className={s.photoBtn}>
+              <ImagePlus size={16} strokeWidth={1.7} /> Фото
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(e) => {
+                  const f = e.target.files?.[0]
+                  if (f) void pickPhoto(f).catch(() => setErr('Не получилось загрузить фото.'))
+                }}
+              />
+            </label>
+            {preview ? <img className={s.photoPrev} src={preview} alt="" /> : null}
+          </div>
+        </>
+      ) : (
+        <div style={{ marginTop: 12 }} data-testid="channel-compose">
+          {!feed.channels.length ? (
+            <div className={s.guide}>
+              <p className={s.hint} style={{ margin: 0 }}>Сначала подключи канал, в котором ты админ. После этого можно выбрать любой существующий пост и выпустить его в Рестайм.</p>
+              <div className={s.guideStep}><span className={s.guideNum}>1</span><span>Открой свой канал в Telegram → администраторы → добавить администратора.</span></div>
+              <div className={s.guideStep}><span className={s.guideNum}>2</span><span>Добавь @{bot} с правом публиковать сообщения.</span></div>
+              <div className={s.guideStep}><span className={s.guideNum}>3</span><span>Нажми кнопку ниже — Telegram сам предложит права. Когда бот станет админом, канал появится здесь.</span></div>
+              <button type="button" className={s.cta} onClick={() => { hapticPress(); if (feed.addChannel) openTelegramLink(feed.addChannel) }}>Добавить @{bot} в канал</button>
             </div>
           ) : (
-            <p className={s.hint}>Пока нет подключённого канала. Его можно добавить в разделе «Каналы».</p>
+            <>
+              <div className={s.pills}>
+                {feed.channels.map((c) => (
+                  <button key={c.id} type="button" className={`${s.pill} ${channel === c.id ? s.pillOn : ''}`} onClick={() => { setChannel(c.id); setSourceId(null) }}>
+                    {c.title}
+                  </button>
+                ))}
+              </div>
+              {blocked ? <p className={s.hint} style={{ marginTop: 8 }}>У канала уже есть живой пост. Следующий — через {leftLabel(left)}.</p> : null}
+              <div className={s.mTitle} style={{ margin: '14px 0 8px' }}>Какой пост выпустить</div>
+              {picksLoad ? <p className={s.hint}>Загружаю посты канала…</p> : null}
+              {!picksLoad && !picks.length ? (
+                <p className={s.hint}>
+                  {ch?.username
+                    ? 'Не удалось прочитать публичные посты. Для закрытого канала перешли любой пост боту @' + bot + ' в личку — он появится в этом списке.'
+                    : 'Это закрытый канал. Перешли любой пост боту @' + bot + ' в личку, затем вернись сюда и выбери его.'}
+                </p>
+              ) : null}
+              <div className={s.pickList}>
+                {picks.map((p) => (
+                  <button key={p.id} type="button" className={`${s.pickCard} ${sourceId === p.id ? s.pickOn : ''}`} onClick={() => setSourceId(p.id)}>
+                    {p.photo || p.photoUrl ? <img src={p.photo || p.photoUrl} alt="" /> : null}
+                    <span className={s.pickText}>{p.text || 'Фото'}</span>
+                  </button>
+                ))}
+              </div>
+            </>
           )}
-          {blocked ? <p className={s.hint} style={{ marginTop: 8 }}>У канала уже есть живой пост. Следующий — через {leftLabel(left)}.</p> : null}
         </div>
-      ) : null}
+      )}
       <div className={s.mTitle} style={{ margin: '14px 0 8px' }}>Сколько жить</div>
       <div className={s.pills}>
         {feed.lifetimes.map((h) => (
@@ -994,24 +1155,19 @@ function ComposeSheet({
         type="button"
         className={s.cta}
         style={{ marginTop: 16 }}
-        disabled={busy || blocked || (!text.trim() && !photo) || (as === 'channel' && !channel)}
+        disabled={busy || blocked || (as === 'anon' ? (!text.trim() && !photo) : !channel || !sourceId || !feed.channels.length)}
         onClick={async () => {
           setBusy(true)
           setErr('')
           try {
-            const r = await etherApi<EtherState>('/api/ether/post', {
-              text,
-              hours,
-              anon: as === 'anon',
-              channelId: as === 'channel' ? channel ?? undefined : undefined,
-              photo,
-              sort: feed.sort,
-            })
+            const r = await etherApi<EtherState>('/api/ether/post', as === 'channel'
+              ? { hours, channelId: channel, sourceId, sort: feed.sort }
+              : { text, hours, anon: true, photo, sort: feed.sort })
             hapticSuccess()
             onPosted(r)
           } catch (e) {
             const st = e instanceof ApiError ? e.status : 0
-            setErr(st === 429 ? 'Слишком часто. Подожди немного.' : st === 409 ? 'У канала уже есть живой пост.' : st === 400 ? 'Текст не проходит или пустой.' : 'Не получилось опубликовать.')
+            setErr(st === 429 ? 'Слишком часто. Подожди немного.' : st === 409 ? 'У канала уже есть живой пост.' : st === 400 ? 'Выбери пост или напиши текст.' : 'Не получилось опубликовать.')
           } finally {
             setBusy(false)
           }
