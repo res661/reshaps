@@ -16,7 +16,7 @@ const DATA = process.env.RESHAPS_ETHER_DATA!
 rmSync(DATA, { recursive: true, force: true })
 mkdirSync(DATA, { recursive: true })
 
-const { etherHooks, publishPost, toggleLike, reportPost, startTip, fulfillTip, feed, purgeExpired, hoursLeft, activeChannelPost, onBotAddedToChannel } = await import('./ether/logic.ts')
+const { etherHooks, publishPost, toggleLike, toggleReaction, addComment, reportPost, startTip, startStarReaction, fulfillTip, feed, purgeExpired, hoursLeft, activeChannelPost, onBotAddedToChannel } = await import('./ether/logic.ts')
 const { resetEther, ether, flushEther } = await import('./ether/store.ts')
 const { blockedText } = await import('./ether/filter.ts')
 const { startHttp } = await import('./http.ts')
@@ -188,5 +188,78 @@ describe('ether', { concurrency: false }, () => {
     assert.equal(body.posts[0].text, 'Живой эфир с сервера')
     assert.equal(body.posts[0].lifetimeHours, 2)
     server.close()
+  })
+
+  test('comments stay on the post and disappear when it expires', () => {
+    resetEther()
+    etherHooks.now = () => at('2026-11-28T10:00:00+01:00')
+    const p = publishPost(oa, { text: 'Комета с комментарием', hours: 1 })
+    addComment(om, p.id, 'огонь @anna')
+    const list = feed(oa, 'new', {})
+    assert.equal(list[0].commentCount, 1)
+    assert.equal(list[0].comments[0].text, 'огонь @anna')
+    assert.throws(() => addComment(om, p.id, 'это хуйня'), (e: { code?: number }) => e.code === 400)
+    etherHooks.now = () => at('2026-11-28T12:05:00+01:00')
+    const later = feed(oa, 'new', {})
+    assert.equal(later.length, 0)
+  })
+
+  test('photo-only comet can be published and served', async () => {
+    resetEther()
+    const { saveEtherPhoto } = await import('./ether/media.ts')
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+      'base64',
+    )
+    const url = saveEtherPhoto(png)
+    const p = publishPost(oa, { text: '', hours: 2, photo: url })
+    assert.equal(p.photo, url)
+    const list = feed(oa, 'new', {})
+    assert.equal(list[0].photo, url)
+    const server = startHttp(0)
+    const addr = server.address()
+    const port = typeof addr === 'object' && addr ? addr.port : 0
+    const res = await fetch(`http://127.0.0.1:${port}${url}`)
+    assert.equal(res.status, 200)
+    assert.match(res.headers.get('content-type') ?? '', /image\//)
+    server.close()
+  })
+
+  test('anonymous posts allow free reactions; channel posts only paid star reactions', async () => {
+    resetEther()
+    etherHooks.now = () => Date.now()
+    const anon = publishPost(oa, { text: 'тихо и без имени', hours: 6, anon: true })
+    toggleReaction(om, anon.id, '💩')
+    let list = feed(om, 'new', {})
+    assert.equal(list[0].reactionMode, 'free')
+    assert.equal(list[0].reactions.find((r) => r.emoji === '💩')?.mine, true)
+    toggleReaction(om, anon.id, '❤️')
+    list = feed(om, 'new', {})
+    assert.equal(list[0].reactions.find((r) => r.emoji === '💩')?.mine, false)
+    assert.equal(list[0].liked, true)
+    await onBotAddedToChannel({ id: -1002, title: 'Новости', username: 'news', type: 'channel' }, oa.id)
+    const ch = publishPost(oa, { text: 'Канал без бесплатных реакций', hours: 2, channelId: -1002 })
+    assert.throws(() => toggleLike(om, ch.id), (e: { code?: number }) => e.code === 403)
+    assert.throws(() => toggleReaction(om, ch.id, '👎'), (e: { code?: number }) => e.code === 403)
+    const pay = startStarReaction(om, ch.id, '🔥')
+    assert.equal(pay.stars, 5)
+    fulfillTip(pay.payload)
+    const card = feed(om, 'new', {}).find((p) => p.id === ch.id)
+    assert.equal(card?.reactionMode, 'stars')
+    assert.equal(card?.reactions.find((r) => r.emoji === '🔥')?.mine, true)
+    assert.equal(card?.stars, 5)
+    // реакция за звёзды не продлевает жизнь
+    assert.equal(card?.extraHours, 0)
+  })
+
+  test('friends section flag is off by default', async () => {
+    const { friendsEnabled } = await import('./pulse/flag.ts')
+    const prev = process.env.RESHAPS_FRIENDS
+    delete process.env.RESHAPS_FRIENDS
+    assert.equal(friendsEnabled(), false)
+    process.env.RESHAPS_FRIENDS = '1'
+    assert.equal(friendsEnabled(), true)
+    if (prev === undefined) delete process.env.RESHAPS_FRIENDS
+    else process.env.RESHAPS_FRIENDS = prev
   })
 })
