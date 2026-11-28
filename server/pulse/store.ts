@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import { EMPTY, type PulseData } from './types.ts'
+import { EMPTY, type PulseData, type Streak } from './types.ts'
 
 function roots() {
   const dir = process.env.RESHAPS_PULSE_DATA
@@ -11,16 +11,22 @@ function roots() {
 
 function load(): PulseData {
   try {
-    const raw = JSON.parse(readFileSync(roots().file, 'utf8')) as PulseData
+    const raw = JSON.parse(readFileSync(roots().file, 'utf8')) as Partial<PulseData> & { streaks?: Record<string, Omit<Streak, 'kind'> & { kind?: string }> }
     if (!raw || typeof raw !== 'object') return structuredClone(EMPTY)
+    const streaks: Record<string, Streak> = {}
+    for (const [id, s] of Object.entries(raw.streaks ?? {})) {
+      const kind = (s as { kind?: string } | undefined)?.kind
+      if (!s || kind === 'group') continue
+      streaks[id] = { ...s, kind: 'pair' }
+    }
     return {
       users: raw.users ?? {},
       friends: raw.friends ?? [],
       pings: raw.pings ?? [],
-      streaks: raw.streaks ?? {},
-      meetings: raw.meetings ?? [],
+      streaks,
       polls: raw.polls ?? {},
       payments: raw.payments ?? [],
+      missions: raw.missions ?? {},
     }
   } catch {
     return structuredClone(EMPTY)
@@ -49,9 +55,9 @@ export function resetPulse(data: PulseData = structuredClone(EMPTY)) {
   pulse.friends = data.friends
   pulse.pings = data.pings
   pulse.streaks = data.streaks
-  pulse.meetings = data.meetings
   pulse.polls = data.polls
   pulse.payments = data.payments
+  pulse.missions = data.missions
   flush()
 }
 
@@ -63,12 +69,19 @@ export function wipePulse(uid: number) {
   for (const [id, s] of Object.entries(pulse.streaks)) {
     if (s.members.includes(uid)) delete pulse.streaks[id]
   }
-  pulse.meetings = pulse.meetings.filter((m) => m.a !== uid && m.b !== uid)
   for (const poll of Object.values(pulse.polls)) {
     delete poll.votes[key]
     poll.notified = poll.notified.filter((id) => id !== uid)
   }
   pulse.payments = pulse.payments.filter((p) => p.userId !== uid)
+  for (const [id, m] of Object.entries(pulse.missions)) {
+    const [a, b] = m.pairId.replace(/^p:/, '').split(':').map(Number)
+    if (a === uid || b === uid) delete pulse.missions[id]
+    else {
+      delete m.answers[key]
+      delete m.guesses[key]
+    }
+  }
   save()
 }
 

@@ -1,0 +1,88 @@
+import type { IncomingMessage, ServerResponse } from 'node:http'
+import type { Owner } from '../db.ts'
+import { state } from '../bot/core.ts'
+import { pulse } from '../pulse/store.ts'
+import { ensureUser } from '../pulse/logic.ts'
+import { notifyHooks } from '../pulse/logic.ts'
+import { LIFETIME_HOURS, STARS_PER_HOUR, TIP_AMOUNTS } from './types.ts'
+import {
+  channelState,
+  connectChannel,
+  feed,
+  publishPost,
+  reportPost,
+  startTip,
+  toggleLike,
+} from './logic.ts'
+
+function send(res: ServerResponse, code: number, body: unknown) {
+  res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+  res.end(JSON.stringify(body))
+}
+
+function people() {
+  const out: Record<number, { name: string; username?: string; photoUrl?: string; colors: [string, string] }> = {}
+  for (const u of Object.values(pulse.users)) {
+    out[u.id] = { name: u.name, username: u.username, photoUrl: u.photoUrl, colors: u.colors }
+  }
+  return out
+}
+
+function pack(owner: Owner, sort: 'hot' | 'new' = 'hot') {
+  const me = ensureUser(owner)
+  return {
+    sort,
+    lifetimes: [...LIFETIME_HOURS],
+    tipAmounts: [...TIP_AMOUNTS],
+    starsPerHour: STARS_PER_HOUR,
+    bot: state.botUsername || 'reshapsbot',
+    addChannel: `https://t.me/${state.botUsername || 'reshapsbot'}?startchannel&admin=post_messages`,
+    posts: feed(owner, sort, people()),
+    channels: channelState(owner),
+    me: { id: me.id, name: me.name, letter: me.name.trim()[0]?.toUpperCase() ?? '•', colors: me.colors, photoUrl: me.photoUrl },
+  }
+}
+
+export async function etherApi(req: IncomingMessage, res: ServerResponse, path: string, owner: Owner, body: Record<string, unknown>, url: URL) {
+  try {
+    ensureUser(owner)
+    if (req.method === 'GET' && path === '/api/ether') {
+      const sort = url.searchParams.get('sort') === 'new' ? 'new' : 'hot'
+      return send(res, 200, pack(owner, sort))
+    }
+    if (req.method === 'POST' && path === '/api/ether/post') {
+      publishPost(owner, { text: String(body.text ?? ''), hours: Number(body.hours), anon: Boolean(body.anon), channelId: body.channelId != null ? Number(body.channelId) : undefined })
+      const sort = body.sort === 'new' ? 'new' : 'hot'
+      return send(res, 200, pack(owner, sort))
+    }
+    if (req.method === 'POST' && path === '/api/ether/like') {
+      const id = String(body.id ?? '')
+      toggleLike(owner, id)
+      const sort = body.sort === 'new' ? 'new' : 'hot'
+      return send(res, 200, pack(owner, sort))
+    }
+    if (req.method === 'POST' && path === '/api/ether/report') {
+      const r = reportPost(owner, String(body.id ?? ''))
+      const sort = body.sort === 'new' ? 'new' : 'hot'
+      return send(res, 200, { ...pack(owner, sort), report: r })
+    }
+    if (req.method === 'POST' && path === '/api/ether/tip') {
+      const r = startTip(owner, String(body.id ?? ''), Number(body.stars))
+      const urlInv = await notifyHooks.invoice(owner.id, r.payload, r.title, r.description, r.stars)
+      return send(res, 200, { url: urlInv, ...r })
+    }
+    if (req.method === 'POST' && path === '/api/ether/channel') {
+      const chatId = Number(body.chatId)
+      if (!Number.isFinite(chatId)) return send(res, 400, { error: 'bad_chat' })
+      await connectChannel(owner, chatId)
+      return send(res, 200, pack(owner))
+    }
+    return send(res, 404, { error: 'not_found' })
+  } catch (err) {
+    const code = (err as { code?: number }).code
+    if (code === 400 || code === 403 || code === 404 || code === 409 || code === 429) {
+      return send(res, code, { error: (err as Error).message })
+    }
+    throw err
+  }
+}

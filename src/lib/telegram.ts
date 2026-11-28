@@ -530,6 +530,28 @@ export async function sendToChat(prepared: string | null, query: string, bot: st
   return 'link'
 }
 
+
+/** Лучший путь — инлайн-карточка бота (switchInlineQuery). Запасной — t.me/share/url. */
+export function openTelegramLink(url: string) {
+  const tg = getTelegram()
+  if (tg?.openTelegramLink && isTelegramEnv()) tg.openTelegramLink(url)
+  else window.open(url, '_blank')
+}
+
+export function inviteFriend(inviteUrl: string, text = 'Открой Reshaps — будем на одной орбите'): 'inline' | 'telegram' | 'shared' | 'copied' {
+  const tg = getTelegram()
+  if (tg?.switchInlineQuery && isTelegramEnv()) {
+    try {
+      tg.switchInlineQuery('', ['users', 'groups', 'channels'])
+      return 'inline'
+    } catch {
+      /* старый клиент */
+    }
+  }
+  void shareLink(inviteUrl, text)
+  return 'telegram'
+}
+
 export type PulseGeo = { lat: number; lon: number; acc?: number; speed?: number }
 
 /** Гео: LocationManager Mini App, иначе navigator.geolocation. Только с согласия. */

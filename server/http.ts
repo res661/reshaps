@@ -18,6 +18,8 @@ import { swipeApi } from './swipe/api.ts'
 import { serveSwipeMedia } from './swipe/media.ts'
 import { pulseApi } from './pulse/api.ts'
 import { channelsEnabled } from './pulse/flag.ts'
+import { setInitPhoto } from './initPhoto.ts'
+import { etherApi } from './ether/api.ts'
 
 const DIST = resolve('dist')
 const TYPES: Record<string, string> = {
@@ -69,6 +71,7 @@ function auth(req: IncomingMessage): Owner | null {
   if (!result.ok || !result.user) return null
   const u = result.user
   const owner = getOwner(u.id, [u.first_name, u.last_name].filter(Boolean).join(' '), u.username)
+  setInitPhoto(u.id, u.photo_url)
   // часовой пояс телефона — для стриков и вечерних напоминаний
   const tz = validTz(String(req.headers['x-tz'] ?? ''))
   if (tz && owner.tz !== tz) {
@@ -118,6 +121,11 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string) {
   if (path.startsWith('/api/pulse')) {
     const body = req.method === 'GET' ? {} : await readBody(req)
     return pulseApi(req, res, path, owner, body)
+  }
+  if (path.startsWith('/api/ether')) {
+    const body = req.method === 'GET' ? {} : await readBody(req)
+    const url = new URL(req.url ?? '/', 'http://localhost')
+    return etherApi(req, res, path, owner, body, url)
   }
   if (req.method === 'GET' && path === '/api/state') return send(res, 200, snapshot(owner))
   if (path === '/api/mydata') {
@@ -329,6 +337,7 @@ export function startHttp(port: number) {
       (url.pathname.startsWith('/api/') || url.pathname.startsWith('/card/') || url.pathname.startsWith('/thumb/')) &&
       !url.pathname.startsWith('/api/swipe') &&
       !url.pathname.startsWith('/api/pulse') &&
+      !url.pathname.startsWith('/api/ether') &&
       url.pathname !== '/api/state' &&
       url.pathname !== '/api/mydata'
     ) return send(res, 410, { error: 'design_mode' })

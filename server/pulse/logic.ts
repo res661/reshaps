@@ -1,22 +1,14 @@
-/** Правила Пульса: дружба, статусы, гео, пинги, встречи, корона, опрос, щит. */
+/** Друзья, статусы, сигналы, орбита, миссии, созвездие дня, стабилизатор. Без гео. */
 
 import { randomBytes } from 'node:crypto'
 import { colorsFor } from '../swipe/logic.ts'
 import { type Owner } from '../db.ts'
-import { coarseDistance, haversine, isFresh, isTogether, isTransit, speedBetween } from './geo.ts'
+import { getInitPhoto, safePhotoUrl } from '../initPhoto.ts'
 import { pulse, save } from './store.ts'
-import { applyMeetingBoost, applyShield, ensureStreak, evaluateAll, markDayActivity, milestoneOf, pairStreakId } from './streaks.ts'
-import { dayKey, nightQuiet, now } from './time.ts'
-import {
-  PING_META,
-  POLL_QUESTIONS,
-  SHIELD_STARS,
-  STATUS_META,
-  type LatestLocation,
-  type PingKind,
-  type PulseUser,
-  type StatusKind,
-} from './types.ts'
+import { applyShield, ensureStreak, evaluateAll, orbitLevel, pairStreakId } from './streaks.ts'
+import { missionView, noteSignal } from './missions.ts'
+import { dayKey, now } from './time.ts'
+import { PING_META, POLL_QUESTIONS, SHIELD_STARS, STATUS_META, type PingKind, type PulseUser, type StatusKind } from './types.ts'
 
 export const notifyHooks: {
   send: (userId: number, text: string, webApp?: boolean) => Promise<void>
@@ -33,22 +25,23 @@ function inviteCode(): string {
 export function ensureUser(owner: Owner, at = now()): PulseUser {
   const key = String(owner.id)
   let u = pulse.users[key]
+  const photo = safePhotoUrl(getInitPhoto(owner.id))
   if (!u) {
     u = {
       id: owner.id,
       name: owner.name || 'Друг',
       username: owner.username,
+      photoUrl: photo,
       invite: inviteCode(),
       colors: colorsFor(owner.id),
       lastActiveAt: at,
-      ghost: false,
-      locOptIn: false,
     }
     pulse.users[key] = u
     save()
   } else {
     if (owner.name && u.name !== owner.name) u.name = owner.name
     if (owner.username && u.username !== owner.username) u.username = owner.username
+    if (photo && u.photoUrl !== photo) u.photoUrl = photo
   }
   return u
 }
@@ -67,16 +60,8 @@ function addPair(a: number, b: number, at = now()) {
   const [x, y] = a < b ? [a, b] : [b, a]
   if (pulse.friends.some((f) => f.a === x && f.b === y)) return
   pulse.friends.push({ a: x, b: y, since: at })
-  ensureStreak('pair', [x, y])
-  refreshGroupStreaks(x)
+  ensureStreak([x, y])
   save()
-}
-
-/** Максимальная клика, содержащая ребро user — все общие друзья, попарно связанные. */
-function refreshGroupStreaks(uid: number) {
-  const all = [uid, ...friendsOf(uid)]
-  const clique = all.filter((id) => all.every((other) => other === id || areFriends(id, other)))
-  if (clique.length >= 3) ensureStreak('group', clique)
 }
 
 export function acceptInvite(me: Owner, code: string, at = now()): { ok: boolean; friend?: PulseUser; error?: string } {
@@ -95,6 +80,10 @@ export function inviteLink(uid: number, bot: string, startapp = true): string {
   return startapp ? `https://t.me/${bot}?startapp=inv_${code}` : `https://t.me/${bot}?start=inv_${code}`
 }
 
+export function inviteCodeOf(uid: number): string {
+  return pulse.users[String(uid)]?.invite ?? ''
+}
+
 export function touchOpen(owner: Owner, at = now()): { crown: boolean; pings: typeof pulse.pings } {
   const u = ensureUser(owner, at)
   const day = dayKey(at)
@@ -104,7 +93,6 @@ export function touchOpen(owner: Owner, at = now()): { crown: boolean; pings: ty
     u.firstOpenDay = day
     u.firstOpenAt = at
   }
-  markDayActivity(u.id, at)
   evaluateAll(at)
   const pending = pulse.pings.filter((p) => p.to === u.id && !p.seen)
   for (const p of pending) p.seen = true
@@ -130,81 +118,12 @@ export function setStatus(uid: number, kind: StatusKind, emoji?: string, at = no
   save()
 }
 
-export function setGhost(uid: number, on: boolean) {
-  const u = pulse.users[String(uid)]
-  if (!u) return
-  u.ghost = on
-  if (on) u.location = undefined
-  save()
-}
-
-export function setLocOptIn(uid: number, on: boolean) {
-  const u = pulse.users[String(uid)]
-  if (!u) return
-  u.locOptIn = on
-  if (!on) u.location = undefined
-  save()
-}
-
-export function updateLocation(
-  uid: number,
-  point: { lat: number; lon: number; acc?: number; live?: boolean; speed?: number; source: 'app' | 'live' },
-  at = now(),
-): { together: number[] } {
-  const u = pulse.users[String(uid)]
-  if (!u || u.ghost || !u.locOptIn) return { together: [] }
-  let speed = point.speed
-  if (speed == null && u.location) speed = speedBetween(u.location, { lat: point.lat, lon: point.lon, at })
-  const loc: LatestLocation = {
-    lat: point.lat,
-    lon: point.lon,
-    at,
-    acc: point.acc,
-    live: point.live,
-    speed,
-    source: point.source,
-  }
-  u.location = loc
-  u.lastActiveAt = at
-  const together: number[] = []
-  const day = dayKey(at)
-  for (const fid of friendsOf(uid)) {
-    const f = pulse.users[String(fid)]
-    if (!f || f.ghost || !f.locOptIn) continue
-    if (!isTogether(loc, f.location, at)) continue
-    together.push(fid)
-    const exists = pulse.meetings.some((m) => m.day === day && ((m.a === uid && m.b === fid) || (m.a === fid && m.b === uid)))
-    if (!exists) {
-      pulse.meetings.push({
-        id: `m:${day}:${pairStreakId(uid, fid)}`,
-        a: Math.min(uid, fid),
-        b: Math.max(uid, fid),
-        day,
-        at,
-      })
-      applyMeetingBoost(uid, fid, day, at)
-      void notifyHooks.send(
-        fid,
-        `📍 Встреча засчитана с ${u.name}. День огонька ×2.`,
-        true,
-      )
-    }
-  }
-  markDayActivity(uid, at)
-  save()
-  return { together }
-}
-
-export function resolvedStatus(u: PulseUser, at = now()): { kind: string; emoji: string; label: string; auto: boolean } {
-  const manualAge = u.status ? at - u.status.setAt : Infinity
-  if (u.status && manualAge < 8 * 3600_000) {
+export function resolvedStatus(u: PulseUser) {
+  if (u.status) {
     const meta = STATUS_META[u.status.kind]
-    return { kind: u.status.kind, emoji: u.status.emoji || meta.emoji, label: meta.label, auto: false }
+    return { kind: u.status.kind, emoji: u.status.emoji || meta.emoji, label: meta.label }
   }
-  if (isTransit(u.location, at)) return { kind: 'transit', emoji: '🚗', label: 'В пути', auto: true }
-  if (nightQuiet(at) && at - u.lastActiveAt > 2 * 3600_000) return { kind: 'sleep', emoji: '😴', label: 'Спит', auto: true }
-  if (at - u.lastActiveAt < 15 * 60_000) return { kind: 'online', emoji: '💫', label: 'На связи', auto: true }
-  return { kind: 'idle', emoji: '🌙', label: 'Был(а) недавно', auto: true }
+  return { kind: 'none', emoji: '✦', label: 'Без статуса' }
 }
 
 export async function sendPing(from: Owner, toId: number, kind: PingKind, at = now()) {
@@ -214,10 +133,10 @@ export async function sendPing(from: Owner, toId: number, kind: PingKind, at = n
   pulse.pings.unshift(ping)
   pulse.pings = pulse.pings.slice(0, 200)
   me.lastActiveAt = at
-  markDayActivity(me.id, at)
+  noteSignal(me.id, toId, at)
   save()
   const meta = PING_META[kind]
-  await notifyHooks.send(toId, `${meta.emoji} ${me.name} ${meta.verb}. Открой Пульс.`, true)
+  await notifyHooks.send(toId, `${meta.emoji} ${me.name} ${meta.verb}. Открой Друзей в Reshaps.`, true)
   return ping
 }
 
@@ -225,7 +144,7 @@ export function todaysPoll(at = now()) {
   const day = dayKey(at)
   let p = pulse.polls[day]
   if (!p) {
-    const idx = Math.abs(Number(day.replace(/-/g, '')) ) % POLL_QUESTIONS.length
+    const idx = Math.abs(Number(day.replace(/-/g, ''))) % POLL_QUESTIONS.length
     p = { day, question: POLL_QUESTIONS[idx], votes: {}, notified: [] }
     pulse.polls[day] = p
     save()
@@ -240,12 +159,11 @@ export async function votePoll(me: Owner, pickId: number, at = now()) {
   const p = todaysPoll(at)
   const already = p.votes[String(self.id)]
   p.votes[String(self.id)] = pickId
-  markDayActivity(self.id, at)
   save()
   if (!already && !p.notified.includes(pickId)) {
     p.notified.push(pickId)
     save()
-    await notifyHooks.send(pickId, `💛 Тебя выбрали в опросе дня: «${p.question}»`, true)
+    await notifyHooks.send(pickId, `✦ Тебя выбрали в созвездии дня: «${p.question}»`, true)
   }
   return p
 }
@@ -256,14 +174,14 @@ export async function startShield(me: Owner, streakId: string, at = now()) {
   evaluateAll(at)
   const cur = pulse.streaks[streakId]
   if (cur.state !== 'risk' && cur.state !== 'burned') throw Object.assign(new Error('shield_not_needed'), { code: 400 })
-  const payload = `pulse_shield:${streakId}:${me.id}:${at.toString(36)}`.slice(0, 128)
+  const payload = `orbit_stab:${streakId}:${me.id}:${at.toString(36)}`.slice(0, 128)
   pulse.payments.push({ payload, userId: me.id, streakId, status: 'created', at })
   save()
   const url = await notifyHooks.invoice(
     me.id,
     payload,
-    'Щит восстановления',
-    `Вернуть огонёк компании (${cur.days} дн.)`,
+    'Стабилизатор орбиты',
+    `Вернуть орбиту (${cur.days} дн., ${orbitLevel(cur.days).name})`,
     SHIELD_STARS,
   )
   return { url, payload, stars: SHIELD_STARS }
@@ -279,9 +197,47 @@ export async function fulfillShield(payload: string, at = now()) {
   const hero = pulse.users[String(pay.userId)]
   const name = hero?.name ?? 'Друг'
   for (const mid of s.members) {
-    await notifyHooks.send(mid, `🔥 ${name} спас общий огонёк компании! Серия ${s.days} дн. на месте.`, true)
+    await notifyHooks.send(mid, `🛡️ ${name} включил стабилизатор орбиты. Серия ${s.days} дн. на месте.`, true)
   }
   return s
+}
+
+function letterOf(name: string) {
+  const t = name.trim()
+  return t[0]?.toUpperCase() ?? '•'
+}
+
+function tallies(votes: Record<string, number>, circle: number[]) {
+  const counts: Record<string, number> = {}
+  const set = new Set(circle)
+  for (const [voter, pick] of Object.entries(votes)) {
+    if (!set.has(Number(voter))) continue
+    counts[String(pick)] = (counts[String(pick)] ?? 0) + 1
+  }
+  return counts
+}
+
+function viewFriend(me: PulseUser, id: number, day: string, at: number) {
+  const u = pulse.users[String(id)]
+  if (!u) return null
+  const st = pulse.streaks[pairStreakId(me.id, id)]
+  const days = st?.days ?? 0
+  return {
+    id: u.id,
+    name: u.name,
+    username: u.username,
+    photoUrl: u.photoUrl,
+    letter: letterOf(u.name),
+    colors: u.colors,
+    status: resolvedStatus(u),
+    crown: isCrown(u.id, day, at),
+    orbitDays: days,
+    orbitLevel: orbitLevel(days),
+    orbitState: st?.state ?? 'active',
+    riskUntil: st?.riskUntil,
+    lastActiveAt: u.lastActiveAt,
+    mission: missionView(me.id, id, at),
+  }
 }
 
 export function snapshot(owner: Owner, bot: string, at = now()) {
@@ -291,43 +247,35 @@ export function snapshot(owner: Owner, bot: string, at = now()) {
   const fids = friendsOf(me.id)
   const friends = fids.map((id) => viewFriend(me, id, day, at)).filter((x): x is NonNullable<typeof x> => Boolean(x))
   const streaks = Object.values(pulse.streaks)
-    .filter((s) => s.members.includes(me.id))
+    .filter((s) => s.kind === 'pair' && s.members.includes(me.id))
     .map((s) => ({
       id: s.id,
-      kind: s.kind,
       days: s.days,
       state: s.state,
       riskUntil: s.riskUntil,
-      boosted: s.boostedDays.includes(day),
-      milestone: milestoneOf(s.days),
+      level: orbitLevel(s.days),
       members: s.members.map((id) => {
         const u = pulse.users[String(id)]
-        return { id, name: id === me.id ? 'Ты' : (u?.name ?? 'Друг'), letter: (id === me.id ? me.name : u?.name ?? '?')[0], colors: u?.colors ?? me.colors }
+        const name = id === me.id ? 'Ты' : (u?.name ?? 'Друг')
+        return { id, name, letter: letterOf(id === me.id ? me.name : u?.name ?? '?'), colors: u?.colors ?? me.colors, photoUrl: u?.photoUrl }
       }),
     }))
   const poll = todaysPoll(at)
-  const meetings = pulse.meetings
-    .filter((m) => m.day === day && (m.a === me.id || m.b === me.id))
-    .map((m) => {
-      const oid = m.a === me.id ? m.b : m.a
-      const u = pulse.users[String(oid)]
-      return { id: m.id, withId: oid, name: u?.name ?? 'Друг', at: m.at }
-    })
   return {
     me: {
       id: me.id,
       name: me.name,
-      letter: me.name.trim()[0] ?? '•',
+      username: me.username,
+      photoUrl: me.photoUrl,
+      letter: letterOf(me.name),
       colors: me.colors,
-      ghost: me.ghost,
-      locOptIn: me.locOptIn,
-      status: resolvedStatus(me, at),
+      status: resolvedStatus(me),
       crown: isCrown(me.id, day, at),
       invite: inviteLink(me.id, bot, true),
+      inviteCode: me.invite,
     },
     friends,
     streaks,
-    meetings,
     poll: {
       day: poll.day,
       question: poll.question,
@@ -335,41 +283,6 @@ export function snapshot(owner: Owner, bot: string, at = now()) {
       tallies: tallies(poll.votes, fids),
     },
     pendingPings: pulse.pings.filter((p) => p.to === me.id && !p.seen).map((p) => ({ id: p.id, from: p.from, kind: p.kind, at: p.at })),
-  }
-}
-
-function tallies(votes: Record<string, number>, circle: number[]) {
-  const counts: Record<string, number> = {}
-  for (const [voter, pick] of Object.entries(votes)) {
-    if (!circle.includes(Number(voter)) && true) {
-      counts[String(pick)] = (counts[String(pick)] ?? 0) + 1
-    }
-  }
-  return counts
-}
-
-function viewFriend(me: PulseUser, id: number, day: string, at: number) {
-  const u = pulse.users[String(id)]
-  if (!u) return null
-  const locOk = me.locOptIn && !me.ghost && u.locOptIn && !u.ghost && isFresh(me.location, at) && isFresh(u.location, at)
-  const dist = locOk && me.location && u.location ? haversine(me.location.lat, me.location.lon, u.location.lat, u.location.lon) : null
-  const together = locOk && isTogether(me.location, u.location, at)
-  const met = pulse.meetings.some((m) => m.day === day && m.a === Math.min(me.id, id) && m.b === Math.max(me.id, id))
-  const st = pulse.streaks[pairStreakId(me.id, id)]
-  return {
-    id: u.id,
-    name: u.name,
-    username: u.username,
-    letter: u.name.trim()[0] ?? '•',
-    colors: u.colors,
-    status: resolvedStatus(u, at),
-    crown: isCrown(u.id, day, at),
-    together,
-    metToday: met,
-    distance: dist != null ? coarseDistance(dist) : null,
-    streakDays: st?.days ?? 0,
-    streakState: st?.state ?? 'active',
-    lastActiveAt: u.lastActiveAt,
   }
 }
 

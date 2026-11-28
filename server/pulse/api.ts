@@ -2,18 +2,8 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Owner } from '../db.ts'
 import { state } from '../bot/core.ts'
 import { PING_KINDS, STATUS_KINDS, type PingKind, type StatusKind } from './types.ts'
-import {
-  acceptInvite,
-  sendPing,
-  setGhost,
-  setLocOptIn,
-  setStatus,
-  snapshot,
-  startShield,
-  touchOpen,
-  updateLocation,
-  votePoll,
-} from './logic.ts'
+import { acceptInvite, areFriends, sendPing, setStatus, snapshot, startShield, touchOpen, votePoll } from './logic.ts'
+import { answerMission, guessMission } from './missions.ts'
 
 function send(res: ServerResponse, code: number, body: unknown) {
   res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
@@ -40,33 +30,6 @@ export async function pulseApi(req: IncomingMessage, res: ServerResponse, path: 
       setStatus(owner.id, kind, body.emoji != null ? String(body.emoji).slice(0, 8) : undefined)
       return send(res, 200, snapshot(owner, bot()))
     }
-    if (req.method === 'POST' && path === '/api/pulse/ghost') {
-      setGhost(owner.id, Boolean(body.on))
-      return send(res, 200, snapshot(owner, bot()))
-    }
-    if (req.method === 'POST' && path === '/api/pulse/geo') {
-      if (body.optIn != null) setLocOptIn(owner.id, Boolean(body.optIn))
-      if (body.clear) {
-        setLocOptIn(owner.id, false)
-        return send(res, 200, snapshot(owner, bot()))
-      }
-      if (body.lat != null && body.lon != null) {
-        const lat = Number(body.lat)
-        const lon = Number(body.lon)
-        if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
-          return send(res, 400, { error: 'bad_coords' })
-        }
-        updateLocation(owner.id, {
-          lat,
-          lon,
-          acc: body.acc != null ? Number(body.acc) : undefined,
-          live: Boolean(body.live),
-          speed: body.speed != null ? Number(body.speed) : undefined,
-          source: 'app',
-        })
-      }
-      return send(res, 200, snapshot(owner, bot()))
-    }
     if (req.method === 'POST' && path === '/api/pulse/ping') {
       const to = Number(body.to)
       const kind = String(body.kind ?? '') as PingKind
@@ -91,6 +54,14 @@ export async function pulseApi(req: IncomingMessage, res: ServerResponse, path: 
       const r = await startShield(owner, id)
       return send(res, 200, r)
     }
+    if (req.method === 'POST' && path === '/api/pulse/mission') {
+      const to = Number(body.to)
+      if (!Number.isInteger(to) || !areFriends(owner.id, to)) return send(res, 403, { error: 'not_friends' })
+      const action = String(body.action ?? 'answer')
+      const option = Number(body.option)
+      const view = action === 'guess' ? guessMission(owner.id, to, option) : answerMission(owner.id, to, option)
+      return send(res, 200, { ...snapshot(owner, bot()), mission: view })
+    }
     return send(res, 404, { error: 'not_found' })
   } catch (err) {
     const code = (err as { code?: number }).code
@@ -98,3 +69,4 @@ export async function pulseApi(req: IncomingMessage, res: ServerResponse, path: 
     throw err
   }
 }
+

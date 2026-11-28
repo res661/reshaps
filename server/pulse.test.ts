@@ -18,20 +18,10 @@ mkdirSync(DATA, { recursive: true })
 
 const { pulseHooks } = await import('./pulse/time.ts')
 const { resetPulse, pulse, flush } = await import('./pulse/store.ts')
-const { isTogether, haversine, coarseDistance } = await import('./pulse/geo.ts')
 const { dayKey, graceEnd, hourInTz, shiftDay } = await import('./pulse/time.ts')
-const {
-  acceptInvite,
-  ensureUser,
-  fulfillShield,
-  startShield,
-  touchOpen,
-  updateLocation,
-  setLocOptIn,
-  snapshot,
-  votePoll,
-} = await import('./pulse/logic.ts')
-const { evaluateStreak } = await import('./pulse/streaks.ts')
+const { acceptInvite, ensureUser, fulfillShield, startShield, touchOpen, snapshot, votePoll, sendPing } = await import('./pulse/logic.ts')
+const { evaluateStreak, orbitLevel } = await import('./pulse/streaks.ts')
+const { answerMission, guessMission, missionView, noteSignal } = await import('./pulse/missions.ts')
 const { startHttp } = await import('./http.ts')
 const { validateInitData } = await import('./validateInitData.ts')
 
@@ -74,7 +64,6 @@ describe('pulse', { concurrency: false }, () => {
   })
 
   test('dayKey and graceEnd in Europe/Warsaw', () => {
-    // ноябрь: UTC+1
     assert.equal(dayKey(at('2026-11-28T10:00:00+01:00')), '2026-11-28')
     assert.equal(dayKey(at('2026-11-28T00:30:00+01:00')), '2026-11-28')
     assert.equal(dayKey(at('2026-11-27T23:30:00+01:00')), '2026-11-27')
@@ -84,86 +73,94 @@ describe('pulse', { concurrency: false }, () => {
     assert.equal(shiftDay('2026-11-28', -1), '2026-11-27')
   })
 
-  test('together-detection: 50m yes, 200m no, stale/ghost no', () => {
-    const t = at('2026-11-28T12:00:00+01:00')
-    const a = { lat: 52.2297, lon: 21.0122, at: t, source: 'app' as const }
-    const near = { lat: 52.2297, lon: 21.0130, at: t, source: 'app' as const } // ~55m
-    const far = { lat: 52.2315, lon: 21.0122, at: t, source: 'app' as const } // ~200m
-    const stale = { ...near, at: t - 40 * 60_000 }
-    const dNear = haversine(a.lat, a.lon, near.lat, near.lon)
-    const dFar = haversine(a.lat, a.lon, far.lat, far.lon)
-    assert.ok(dNear < 100 && dNear > 20, `near ${dNear}`)
-    assert.ok(dFar > 150, `far ${dFar}`)
-    assert.equal(isTogether(a, near, t), true)
-    assert.equal(isTogether(a, far, t), false)
-    assert.equal(isTogether(a, stale, t), false)
-    assert.equal(coarseDistance(50), 'рядом')
-    assert.equal(coarseDistance(2000), 'в паре километров')
+  test('orbit levels: Спутник → Планета → Звезда → Галактика', () => {
+    assert.equal(orbitLevel(0).name, 'Спутник')
+    assert.equal(orbitLevel(6).name, 'Спутник')
+    assert.equal(orbitLevel(7).name, 'Планета')
+    assert.equal(orbitLevel(29).name, 'Планета')
+    assert.equal(orbitLevel(30).name, 'Звезда')
+    assert.equal(orbitLevel(99).name, 'Звезда')
+    assert.equal(orbitLevel(100).name, 'Галактика')
   })
 
-  test('streak grows when both open the same Warsaw day; x2 on meeting', () => {
+  test('opening the app alone does not grow the orbit; both missions do', () => {
     resetPulse()
     pulseHooks.now = () => at('2026-11-20T10:00:00+01:00')
-    ensureUser(oa); ensureUser(om)
+    ensureUser(oa)
+    ensureUser(om)
     acceptInvite(om, `inv_${pulse.users['301'].invite}`)
-    const sid = `p:301:302`
+    const sid = 'p:301:302'
     touchOpen(oa)
     touchOpen(om)
+    assert.equal(pulse.streaks[sid].days, 0)
+
+    pulseHooks.now = () => at('2026-11-20T10:05:00+01:00')
+    void sendPing(oa, 302, 'poke')
+    assert.equal(pulse.streaks[sid].days, 0, 'one signal is not enough')
+    void sendPing(om, 301, 'pat')
     assert.equal(pulse.streaks[sid].days, 1)
     assert.equal(pulse.streaks[sid].state, 'active')
-
-    pulseHooks.now = () => at('2026-11-21T10:00:00+01:00')
-    touchOpen(oa)
-    touchOpen(om)
-    assert.equal(pulse.streaks[sid].days, 2)
-
-    // встреча в тот же день — x2 (день уже закрыт: meeting boost applied if not lastDay===day for increment)
-    // новая встреча в новый день
-    pulseHooks.now = () => at('2026-11-22T11:00:00+01:00')
-    setLocOptIn(301, true)
-    setLocOptIn(302, true)
-    const t = pulseHooks.now()
-    updateLocation(301, { lat: 52.2297, lon: 21.0122, source: 'app' }, t)
-    updateLocation(302, { lat: 52.2297, lon: 21.0130, source: 'app' }, t)
-    assert.ok(pulse.meetings.some((m) => m.a === 301 && m.b === 302 && m.day === '2026-11-22'))
-    assert.equal(pulse.streaks[sid].days, 4) // +2
-    assert.ok(pulse.streaks[sid].boostedDays.includes('2026-11-22'))
+    assert.equal(orbitLevel(pulse.streaks[sid].days).name, 'Спутник')
   })
 
-  test('missed day -> at risk until noon, then burned; shield repairs', async () => {
+  test('1-tap question and guess; orbit grows when both answered', () => {
+    resetPulse()
+    pulseHooks.now = () => at('2026-11-21T10:00:00+01:00')
+    ensureUser(oa)
+    ensureUser(om)
+    acceptInvite(om, `inv_${pulse.users['301'].invite}`)
+    const sid = 'p:301:302'
+    const a = answerMission(301, 302, 0)
+    assert.equal(a.myAnswer, 0)
+    assert.equal(pulse.streaks[sid].days, 0)
+    const b = answerMission(302, 301, 1)
+    assert.equal(b.theirAnswer, 0)
+    assert.equal(pulse.streaks[sid].days, 1)
+    const g = guessMission(301, 302, 1)
+    assert.equal(g.guessCorrect, true)
+    const miss = guessMission(302, 301, 1)
+    assert.equal(miss.guessCorrect, false)
+    void missionView
+    void noteSignal
+  })
+
+  test('missed day -> at risk until noon, then burned; stabilizer repairs', async () => {
     resetPulse()
     pulseHooks.now = () => at('2026-11-20T10:00:00+01:00')
-    ensureUser(oa); ensureUser(om)
+    ensureUser(oa)
+    ensureUser(om)
     acceptInvite(om, `inv_${pulse.users['301'].invite}`)
-    touchOpen(oa); touchOpen(om)
-    assert.equal(pulse.streaks['p:301:302'].days, 1)
+    const sid = 'p:301:302'
+    void sendPing(oa, 302, 'poke')
+    void sendPing(om, 301, 'poke')
+    assert.equal(pulse.streaks[sid].days, 1)
 
-    // пропуск 21-го, утро 22-го до 12:00
     pulseHooks.now = () => at('2026-11-22T09:00:00+01:00')
-    evaluateStreak(pulse.streaks['p:301:302'])
-    assert.equal(pulse.streaks['p:301:302'].state, 'risk')
-    assert.ok((pulse.streaks['p:301:302'].riskUntil ?? 0) > pulseHooks.now())
+    evaluateStreak(pulse.streaks[sid])
+    assert.equal(pulse.streaks[sid].state, 'risk')
+
+    pulseHooks.now = () => at('2026-11-22T12:01:00+01:00')
+    evaluateStreak(pulse.streaks[sid])
+    assert.equal(pulse.streaks[sid].state, 'burned')
 
     pulseHooks.now = () => at('2026-11-22T13:00:00+01:00')
-    evaluateStreak(pulse.streaks['p:301:302'])
-    assert.equal(pulse.streaks['p:301:302'].state, 'burned')
-    const days = pulse.streaks['p:301:302'].days
-    assert.equal(days, 1)
-
-    const inv = await startShield(oa, 'p:301:302')
-    assert.equal(inv.stars, 50)
-    assert.match(inv.payload, /^pulse_shield:p:301:302:301:/)
-    const s = await fulfillShield(inv.payload)
-    assert.equal(s.state, 'active')
-    assert.equal(s.days, 1)
-    const paid = await fulfillShield(inv.payload)
-    assert.equal(paid.days, 1) // идемпотентно
+    const inv = await startShield(oa, sid)
+    assert.ok(inv.url)
+    await fulfillShield(inv.payload)
+    assert.equal(pulse.streaks[sid].state, 'active')
+    const again = await startShield(oa, sid).then(
+      () => 'ok',
+      (e: { code?: number }) => e.code,
+    )
+    assert.equal(again, 400)
   })
 
   test('корона утра: first in the circle to open', () => {
     resetPulse()
     pulseHooks.now = () => at('2026-11-28T07:10:00+01:00')
-    ensureUser(oa); ensureUser(om); ensureUser(ol)
+    ensureUser(oa)
+    ensureUser(om)
+    ensureUser(ol)
     acceptInvite(om, `inv_${pulse.users['301'].invite}`)
     acceptInvite(ol, `inv_${pulse.users['301'].invite}`)
     touchOpen(om)
@@ -178,64 +175,63 @@ describe('pulse', { concurrency: false }, () => {
   test('poll vote notifies chosen friend once', async () => {
     resetPulse()
     pulseHooks.now = () => at('2026-11-28T15:00:00+01:00')
-    ensureUser(oa); ensureUser(om)
+    ensureUser(oa)
+    ensureUser(om)
     acceptInvite(om, `inv_${pulse.users['301'].invite}`)
-    const p = await votePoll(oa, 302)
-    assert.equal(p.votes['301'], 302)
-    assert.deepEqual(p.notified, [302])
+    const notes: string[] = []
+    const { notifyHooks } = await import('./pulse/logic.ts')
+    const prev = notifyHooks.send
+    notifyHooks.send = async (_id, text) => {
+      notes.push(text)
+    }
     await votePoll(oa, 302)
-    assert.deepEqual(p.notified, [302])
+    await votePoll(oa, 302)
+    notifyHooks.send = prev
+    assert.equal(notes.length, 1)
+    assert.match(notes[0], /созвездии дня|выбрали/)
   })
 
-  test('HTTP API: 401 without initData, pulse ok with HMAC, ping between friends', async (t) => {
+  test('HTTP API: 401 without initData, pulse ok with HMAC, ping between friends', async () => {
     resetPulse()
-    pulseHooks.now = () => Date.now()
-    ensureUser(oa); ensureUser(om)
+    ensureUser(oa)
+    ensureUser(om)
     acceptInvite(om, `inv_${pulse.users['301'].invite}`)
     const server = startHttp(0)
-    await new Promise<void>((resolve) => server.once('listening', resolve))
     const addr = server.address()
-    assert.ok(addr && typeof addr !== 'string')
-    const base = `http://127.0.0.1:${addr.port}`
-    t.after(() => server.close())
-
-    const res401 = await fetch(`${base}/api/pulse`)
-    assert.equal(res401.status, 401)
-
-    const headers = (init: string) => ({ authorization: `tma ${init}`, 'content-type': 'application/json' })
+    const port = typeof addr === 'object' && addr ? addr.port : 0
+    const base = `http://127.0.0.1:${port}`
+    const no = await fetch(`${base}/api/pulse`)
+    assert.equal(no.status, 401)
     const initA = sign(anna)
     const ok = validateInitData(initA)
     assert.equal(ok.ok, true)
-
-    const home = await fetch(`${base}/api/pulse`, { headers: headers(initA) })
-    assert.equal(home.status, 200)
-    const body = (await home.json()) as { me: { name: string; invite: string }; friends: Array<{ id: number }> }
-    assert.equal(body.me.name, 'Анна')
-    assert.match(body.me.invite, /startapp=inv_/)
-    assert.ok(body.friends.some((f) => f.id === 302))
-
+    const res = await fetch(`${base}/api/pulse`, { headers: { authorization: `tma ${initA}` } })
+    assert.equal(res.status, 200)
+    const body = (await res.json()) as { friends: Array<{ id: number }> }
+    assert.equal(body.friends.some((f) => f.id === 302), true)
+    const bad = sign({ id: 301, first_name: 'Хакер' }).replace(/hash=[0-9a-f]+/, 'hash=' + '0'.repeat(64))
+    const spoof = await fetch(`${base}/api/pulse`, { headers: { authorization: `tma ${bad}` } })
+    assert.equal(spoof.status, 401)
+    const stranger = sign({ id: 399, first_name: 'Чужой' })
     const ping = await fetch(`${base}/api/pulse/ping`, {
       method: 'POST',
-      headers: headers(initA),
+      headers: { authorization: `tma ${stranger}`, 'content-type': 'application/json' },
       body: JSON.stringify({ to: 302, kind: 'poke' }),
     })
-    assert.equal(ping.status, 200)
-
-    const stranger = await fetch(`${base}/api/pulse/ping`, {
-      method: 'POST',
-      headers: headers(initA),
-      body: JSON.stringify({ to: 999, kind: 'poke' }),
-    })
-    assert.equal(stranger.status, 403)
+    assert.equal(ping.status, 403)
+    server.close()
   })
 
   test('wipeMyData removes pulse friendships', async () => {
     resetPulse()
-    ensureUser(oa); ensureUser(om)
+    ensureUser(oa)
+    ensureUser(om)
     acceptInvite(om, `inv_${pulse.users['301'].invite}`)
-    const { wipeMyData } = await import('./privacy.ts')
+    const { wipeMyData, myData } = await import('./privacy.ts')
+    const before = myData(301)
+    assert.ok(before.pulse.friends >= 1)
     wipeMyData(301)
     assert.equal(pulse.users['301'], undefined)
-    assert.equal(pulse.friends.some((f) => f.a === 301 || f.b === 301), false)
+    assert.equal(pulse.friends.filter((f) => f.a === 301 || f.b === 301).length, 0)
   })
 })

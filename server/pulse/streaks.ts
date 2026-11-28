@@ -1,5 +1,5 @@
 import { pulse, save } from './store.ts'
-import { type Streak } from './types.ts'
+import { ORBIT_LEVELS, type OrbitLevel, type Streak } from './types.ts'
 import { dayKey, graceEnd, now, shiftDay } from './time.ts'
 
 export function pairStreakId(a: number, b: number): string {
@@ -7,24 +7,25 @@ export function pairStreakId(a: number, b: number): string {
   return `p:${x}:${y}`
 }
 
-export function groupStreakId(members: number[]): string {
-  return 'g:' + [...members].sort((a, b) => a - b).join('-')
+export function orbitLevel(days: number): OrbitLevel {
+  let hit: OrbitLevel = ORBIT_LEVELS[0]
+  for (const l of ORBIT_LEVELS) if (days >= l.min) hit = l
+  return hit
 }
 
-export function ensureStreak(kind: Streak['kind'], members: number[]): Streak {
-  const id = kind === 'pair' ? pairStreakId(members[0], members[1]) : groupStreakId(members)
+export function ensureStreak(members: number[]): Streak {
   const uniq = [...new Set(members)].sort((a, b) => a - b)
+  const id = pairStreakId(uniq[0], uniq[1])
   const existing = pulse.streaks[id]
   if (existing) return existing
   const s: Streak = {
     id,
-    kind,
+    kind: 'pair',
     members: uniq,
     days: 0,
     lastDay: '',
     today: [],
     todayDay: '',
-    boostedDays: [],
     state: 'active',
   }
   pulse.streaks[id] = s
@@ -39,43 +40,29 @@ function rollToday(s: Streak, day: string) {
   }
 }
 
-export function markDayActivity(uid: number, at = now()): void {
+/** День орбиты закрывается, когда оба выполнили хотя бы одну миссию. */
+export function markOrbitProgress(uid: number, otherId: number, at = now()): Streak {
+  const s = ensureStreak([uid, otherId])
+  const ev = evaluateStreak(s, at)
+  if (ev.state === 'burned') return ev
   const day = dayKey(at)
-  for (const s of Object.values(pulse.streaks)) {
-    if (!s.members.includes(uid)) continue
-    if (s.state === 'burned') continue
-    const ev = evaluateStreak(s, at)
-    rollToday(ev, day)
-    if (ev.state === 'burned') continue
-    if (!s.today.includes(uid)) s.today.push(uid)
-    if (s.today.length === s.members.length) completeDay(s, day, at)
-  }
+  rollToday(ev, day)
+  if (!ev.today.includes(uid)) ev.today.push(uid)
+  if (ev.today.length === ev.members.length) completeDay(ev, day, at)
   save()
-}
-
-export function applyMeetingBoost(a: number, b: number, day: string, at = now()): Streak {
-  const s = ensureStreak('pair', [a, b])
-  evaluateStreak(s, at)
-  if (s.state === 'burned') return s
-  if (!s.boostedDays.includes(day)) s.boostedDays.push(day)
-  for (const uid of [a, b]) if (!s.today.includes(uid)) s.today.push(uid)
-  if (s.today.length === s.members.length) completeDay(s, day, at)
-  save()
-  return s
+  return ev
 }
 
 function completeDay(s: Streak, day: string, at: number) {
   if (s.lastDay === day) return
   const prev = s.lastDay
   const yesterday = shiftDay(day, -1)
-  const inc = s.boostedDays.includes(day) ? 2 : 1
   if (s.days === 0 || prev === yesterday || prev === day || s.state === 'risk') {
-    s.days += inc
+    s.days += 1
   } else if (prev && prev < yesterday) {
-    // разрыв без щита — начнём заново
-    s.days = inc
+    s.days = 1
   } else {
-    s.days += inc
+    s.days += 1
   }
   s.lastDay = day
   s.state = 'active'
@@ -94,15 +81,11 @@ export function evaluateStreak(s: Streak, at = now()): Streak {
     return s
   }
   const yesterday = shiftDay(day, -1)
-  // ещё сегодня можно закрыть день (или вчерашний в льготном окне)
   if (s.lastDay === yesterday || (s.days === 0 && !s.lastDay)) {
     s.state = 'active'
     s.riskUntil = undefined
-    // если today относится к другому дню — сбросить
-    // today хранит id, но не день: если lastDay === yesterday, today — это уже сегодняшний набор
     return s
   }
-  // lastDay старше вчерашнего — льготное утро
   if (s.days > 0 && s.lastDay && s.lastDay < yesterday) {
     const until = graceEnd(day)
     if (at < until) {
@@ -120,21 +103,6 @@ export function evaluateStreak(s: Streak, at = now()): Streak {
 
 export function evaluateAll(at = now()) {
   for (const s of Object.values(pulse.streaks)) evaluateStreak(s, at)
-  // сброс today при смене дня: если lastDay не сегодня и today заполнен со вчера
-  const day = dayKey(at)
-  for (const s of Object.values(pulse.streaks)) {
-    if (s.lastDay !== day && s.lastDay !== shiftDay(day, -1) && s.state !== 'risk') {
-      // ok
-    }
-    if (s.lastDay !== day && s.today.length && s.lastDay !== '') {
-      // today мог остаться с предыдущего незакрытого дня в риск-окне — не чистим в risk
-      if (s.state === 'active' && s.lastDay === shiftDay(day, -1)) {
-        const user = Object.values(pulse.users)
-        const openedToday = s.today.filter((id) => user.find((u) => u.id === id)?.firstOpenDay === day)
-        s.today = openedToday
-      }
-    }
-  }
   save()
 }
 
@@ -151,11 +119,4 @@ export function applyShield(streakId: string, at = now()): Streak {
   s.burnedAt = undefined
   save()
   return s
-}
-
-export function milestoneOf(days: number): number | null {
-  const marks = [7, 30, 100]
-  let hit: number | null = null
-  for (const m of marks) if (days >= m) hit = m
-  return hit
 }

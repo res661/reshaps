@@ -1,12 +1,12 @@
-/** Апдейты бота: приглашение inv_, живая геолокация, оплата щита Stars. Токены не логируем. */
+/** Апдейты бота: приглашение inv_, инлайн-карточка, стабилизатор Stars. Токены не логируем. */
 
 import { state } from '../bot/core.ts'
 import { getOwner } from '../db.ts'
 import { tg, tgSafe } from '../tg.ts'
-import { acceptInvite, ensureUser, fulfillShield, notifyHooks, setLocOptIn, updateLocation } from './logic.ts'
+import { acceptInvite, ensureUser, fulfillShield, inviteLink, notifyHooks } from './logic.ts'
 import { pulse } from './store.ts'
 
-const TEST = () => process.env.RESHAPS_PULSE_TEST === '1'
+const TEST = () => process.env.RESHAPS_PULSE_TEST === '1' || process.env.RESHAPS_ETHER_TEST === '1'
 
 export function installPulseNotify() {
   notifyHooks.send = async (userId, text, webApp) => {
@@ -15,7 +15,7 @@ export function installPulseNotify() {
     await tgSafe('sendMessage', {
       chat_id: userId,
       text,
-      reply_markup: webApp && url ? { inline_keyboard: [[{ text: 'Открыть Пульс', web_app: { url } }]] } : undefined,
+      reply_markup: webApp && url ? { inline_keyboard: [[{ text: 'Открыть Reshaps', web_app: { url } }]] } : undefined,
     })
   }
   notifyHooks.invoice = async (userId, payload, title, description, stars) => {
@@ -39,12 +39,49 @@ function ownerFromMsg(from: { id: number; first_name?: string; last_name?: strin
 }
 
 export async function handlePulseUpdate(u: Record<string, unknown>): Promise<boolean> {
+  const inline = u.inline_query as { id: string; from?: { id: number; first_name?: string; last_name?: string; username?: string }; query?: string } | undefined
+  if (inline) {
+    const owner = ownerFromMsg(inline.from)
+    if (owner) {
+      ensureUser(owner)
+      const bot = state.botUsername || 'reshapsbot'
+      const link = inviteLink(owner.id, bot, true)
+      const name = owner.name || 'Друг'
+      if (!TEST()) {
+        await tgSafe('answerInlineQuery', {
+          inline_query_id: inline.id,
+          cache_time: 30,
+          is_personal: true,
+          results: [
+            {
+              type: 'article',
+              id: 'invite',
+              title: 'Пригласить в орбиту',
+              description: `${name} зовёт в Reshaps — друзья и Эфир`,
+              input_message_content: {
+                message_text: `✦ ${name} зовёт тебя в орбиту Reshaps.\nДрузья, миссии дня и Эфир.\n\n${link}`,
+              },
+              reply_markup: { inline_keyboard: [[{ text: 'Открыть приглашение', url: link }]] },
+            },
+          ],
+        })
+      }
+    } else if (!TEST()) {
+      await tgSafe('answerInlineQuery', { inline_query_id: inline.id, results: [], cache_time: 0 })
+    }
+    return true
+  }
+
   const pre = u.pre_checkout_query as { id: string; from: { id: number }; invoice_payload: string } | undefined
   if (pre) {
-    const pay = pulse.payments.find((p) => p.payload === pre.invoice_payload)
-    const ok = Boolean(pay && pay.status === 'created' && pay.userId === pre.from.id)
-    if (!TEST()) await tgSafe('answerPreCheckoutQuery', { pre_checkout_query_id: pre.id, ok, error_message: ok ? undefined : 'Счёт уже недействителен' })
-    return true
+    const payload = pre.invoice_payload
+    if (payload.startsWith('orbit_stab:') || payload.startsWith('pulse_shield:')) {
+      const pay = pulse.payments.find((p) => p.payload === payload)
+      const ok = Boolean(pay && pay.status === 'created' && pay.userId === pre.from.id)
+      if (!TEST()) await tgSafe('answerPreCheckoutQuery', { pre_checkout_query_id: pre.id, ok, error_message: ok ? undefined : 'Счёт уже недействителен' })
+      return true
+    }
+    return false
   }
 
   const msg = (u.message ?? u.edited_message) as
@@ -52,42 +89,22 @@ export async function handlePulseUpdate(u: Record<string, unknown>): Promise<boo
         chat?: { id: number; type: string }
         from?: { id: number; first_name?: string; last_name?: string; username?: string }
         text?: string
-        location?: { latitude: number; longitude: number; horizontal_accuracy?: number; heading?: number; live_period?: number }
-        successful_payment?: { invoice_payload: string; telegram_payment_charge_id?: string; currency?: string; total_amount?: number }
+        successful_payment?: { invoice_payload: string }
       }
     | undefined
   if (!msg || msg.chat?.type !== 'private') return false
 
   if (msg.successful_payment) {
-    try {
-      await fulfillShield(msg.successful_payment.invoice_payload)
-    } catch (e) {
-      console.warn('[pulse] payment', (e as Error).message)
+    const payload = msg.successful_payment.invoice_payload
+    if (payload.startsWith('orbit_stab:') || payload.startsWith('pulse_shield:')) {
+      try {
+        await fulfillShield(payload)
+      } catch (e) {
+        console.warn('[pulse] payment', (e as Error).message)
+      }
+      return true
     }
-    return true
-  }
-
-  if (msg.location) {
-    const owner = ownerFromMsg(msg.from)
-    if (!owner) return true
-    ensureUser(owner)
-    setLocOptIn(owner.id, true)
-    updateLocation(owner.id, {
-      lat: msg.location.latitude,
-      lon: msg.location.longitude,
-      acc: msg.location.horizontal_accuracy,
-      live: Boolean(msg.location.live_period),
-      source: 'live',
-    })
-    if (u.message && !u.edited_message && !TEST()) {
-      await tgSafe('sendMessage', {
-        chat_id: msg.chat.id,
-        text: msg.location.live_period
-          ? '📡 Живая геолокация включена для радара Пульса. В любой момент можно выключить «режим призрака» в приложении — точка сразу сотрётся. Историю мы не храним.'
-          : '📍 Точка принята. Для фона пришли живую геолокацию (локация → трансляция). Режим призрака выключает радар.',
-      })
-    }
-    return true
+    return false
   }
 
   const text = String(msg.text ?? '')
@@ -102,12 +119,12 @@ export async function handlePulseUpdate(u: Record<string, unknown>): Promise<boo
       if (!TEST()) {
         const url = state.webappUrl
         const okText = r.ok
-          ? `✨ Теперь вы с ${r.friend?.name ?? 'другом'} в круге Пульса.`
+          ? `✦ Теперь вы с ${r.friend?.name ?? 'другом'} на одной орбите.`
           : 'Не получилось принять приглашение. Попроси новую ссылку.'
         await tgSafe('sendMessage', {
           chat_id: msg.chat.id,
           text: okText,
-          reply_markup: url ? { inline_keyboard: [[{ text: 'Открыть Пульс', web_app: { url } }]] } : undefined,
+          reply_markup: url ? { inline_keyboard: [[{ text: 'Открыть Reshaps', web_app: { url } }]] } : undefined,
         })
       }
       return true

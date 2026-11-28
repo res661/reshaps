@@ -1,0 +1,71 @@
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { EMPTY, type EtherData } from './types.ts'
+
+function roots() {
+  const dir = process.env.RESHAPS_ETHER_DATA
+    ? resolve(process.env.RESHAPS_ETHER_DATA)
+    : process.env.RESHAPS_PULSE_DATA
+      ? resolve(process.env.RESHAPS_PULSE_DATA)
+      : resolve(process.env.RESHAPS_SWIPE_DATA || resolve(process.cwd(), 'data'))
+  return { dir, file: resolve(dir, 'ether.json') }
+}
+
+function load(): EtherData {
+  try {
+    const raw = JSON.parse(readFileSync(roots().file, 'utf8')) as Partial<EtherData>
+    if (!raw || typeof raw !== 'object') return structuredClone(EMPTY)
+    return {
+      posts: raw.posts ?? [],
+      channels: raw.channels ?? {},
+      tips: raw.tips ?? [],
+    }
+  } catch {
+    return structuredClone(EMPTY)
+  }
+}
+
+export const ether: EtherData = load()
+
+let timer: ReturnType<typeof setTimeout> | undefined
+export function save() {
+  clearTimeout(timer)
+  timer = setTimeout(flushEther, 80)
+}
+
+export function flushEther() {
+  clearTimeout(timer)
+  const FILE = roots().file
+  mkdirSync(dirname(FILE), { recursive: true })
+  const tmp = FILE + '.tmp'
+  writeFileSync(tmp, JSON.stringify(ether, null, 2))
+  renameSync(tmp, FILE)
+}
+
+export function resetEther(data: EtherData = structuredClone(EMPTY)) {
+  ether.posts = data.posts
+  ether.channels = data.channels
+  ether.tips = data.tips
+  flushEther()
+}
+
+export function wipeEther(uid: number) {
+  ether.posts = ether.posts.filter((p) => {
+    if (p.author.kind === 'channel') {
+      const ch = ether.channels[String(p.author.channelId)]
+      return !ch || ch.ownerId !== uid
+    }
+    return p.author.id !== uid
+  })
+  for (const p of ether.posts) {
+    p.likes = p.likes.filter((id) => id !== uid)
+    p.reports = p.reports.filter((id) => id !== uid)
+  }
+  for (const [id, ch] of Object.entries(ether.channels)) {
+    if (ch.ownerId === uid) delete ether.channels[id]
+  }
+  ether.tips = ether.tips.filter((t) => t.userId !== uid)
+  save()
+}
+
+if (!existsSync(roots().dir)) mkdirSync(roots().dir, { recursive: true })

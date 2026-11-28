@@ -5,6 +5,7 @@ loadEnv()
 
 const { flush } = await import('./db.ts')
 const { flush: flushPulse } = await import('./pulse/store.ts')
+const { flushEther } = await import('./ether/store.ts')
 const { tg } = await import('./tg.ts')
 const { state } = await import('./bot/core.ts')
 const { handleUpdate } = await import('./bot/handlers.ts')
@@ -12,6 +13,8 @@ const { tick } = await import('./bot/scheduler.ts')
 const { startHttp } = await import('./http.ts')
 const { handleSwipeUpdate } = await import('./swipe/bot.ts')
 const { handlePulseUpdate, installPulseNotify } = await import('./pulse/bot.ts')
+const { handleEtherUpdate, installEtherHooks } = await import('./ether/bot.ts')
+const { channelsEnabled } = await import('./pulse/flag.ts')
 
 const PORT = Number(process.env.PORT ?? 3100)
 state.webappUrl = process.env.WEBAPP_URL ?? ''
@@ -21,7 +24,7 @@ state.webappUrl = process.env.WEBAPP_URL ?? ''
 const DESIGN = process.env.RESHAPS_FULL !== '1'
 // Свайп живой всегда: my_chat_member + channel_post + пересланные посты. Остальные функции — макет, пока нет RESHAPS_FULL=1.
 const ALLOWED = DESIGN
-  ? ['message', 'edited_message', 'my_chat_member', 'channel_post', 'pre_checkout_query']
+  ? ['message', 'edited_message', 'my_chat_member', 'channel_post', 'pre_checkout_query', 'inline_query']
   : ['message', 'edited_message', 'callback_query', 'inline_query', 'chosen_inline_result', 'my_chat_member', 'channel_post', 'pre_checkout_query']
 
 async function designUpdate(u: any) {
@@ -32,7 +35,7 @@ async function designUpdate(u: any) {
   const url = state.webappUrl
   await tg('sendMessage', {
     chat_id: msg.chat.id,
-    text: '👋 <b>Reshaps · Пульс</b> — живой круг друзей.\n\nСтатусы, огоньки, пинги и вопрос дня. Пригласи друга ссылкой из приложения. Чтобы радар работал в фоне, можно прислать живую геолокацию сюда — храним только последнюю точку, без истории.',
+    text: '👋 <b>Reshaps</b> — друзья на орбите и Эфир.\n\nПригласи друга ссылкой из приложения, выполняйте короткие миссии дня и держите орбиту. В Эфире любой может написать пост — на час или на сутки, потом он исчезает навсегда. Каналы тоже можно подключить.',
     parse_mode: 'HTML',
     reply_markup: url ? { inline_keyboard: [[{ text: 'Открыть', web_app: { url } }]] } : undefined,
   })
@@ -45,6 +48,7 @@ async function setup() {
   console.log(`[links] ${state.shortName ? `t.me/${me.username}/${state.shortName}?startapp=` : state.mainApp ? `t.me/${me.username}?startapp=` : `t.me/${me.username}?start= (Main Mini App выключено)`}`)
   console.log(`[bot] @${me.username}`)
   installPulseNotify()
+  installEtherHooks()
   if (state.webappUrl) {
     await tg('setChatMenuButton', {
       menu_button: { type: 'web_app', text: 'Reshaps', web_app: { url: state.webappUrl } },
@@ -90,9 +94,10 @@ async function poll() {
         const kind = Object.keys(u).find((k) => k !== 'update_id') ?? '?'
         const t0 = Date.now()
         try {
-          await handleSwipeUpdate(u as any)
+          if (channelsEnabled()) await handleSwipeUpdate(u as any)
+          const etherDone = await handleEtherUpdate(u as any)
           const pulseDone = await handlePulseUpdate(u as any)
-          if (!pulseDone) await (DESIGN ? designUpdate(u) : handleUpdate(u))
+          if (!etherDone && !pulseDone) await (DESIGN ? designUpdate(u) : handleUpdate(u))
           console.log(`[upd] ${kind} ok ${Date.now() - t0}ms`)
         } catch (e) {
           console.error(`[upd] ${kind} failed:`, (e as Error).message)
@@ -111,11 +116,11 @@ await setup()
 if (!DESIGN) setInterval(() => void tick(), 15_000)
 console.log(DESIGN ? '[mode] пульс живой; свайп каналов скрыт (RESHAPS_CHANNELS=1 чтобы показать)' : '[mode] полная версия')
 process.on('SIGINT', () => {
-  flush(); flushPulse()
+  flush(); flushPulse(); flushEther()
   process.exit(0)
 })
 process.on('SIGTERM', () => {
-  flush(); flushPulse()
+  flush(); flushPulse(); flushEther()
   process.exit(0)
 })
 console.log('[poll] started')

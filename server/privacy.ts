@@ -5,6 +5,7 @@
 import { db, save } from './db.ts'
 import { wipeSwipe } from './swipe/store.ts'
 import { wipePulse, pulse } from './pulse/store.ts'
+import { wipeEther, ether } from './ether/store.ts'
 import { forgetAvatar } from './cards/avatars.ts'
 
 export function myData(uid: number) {
@@ -25,6 +26,10 @@ export function myData(uid: number) {
     pulse: {
       friends: (pulse.friends ?? []).filter((f) => f.a === uid || f.b === uid).length,
     },
+    ether: {
+      posts: (ether.posts ?? []).filter((p) => p.author.kind !== 'channel' && p.author.id === uid).length,
+      channels: Object.values(ether.channels ?? {}).filter((c) => c.ownerId === uid).length,
+    },
     pending: Object.entries(db.forwards)
       .filter(([k]) => k.startsWith(`${uid}:`))
       .map(([k, v]) => ({ key: k, ...v })),
@@ -35,6 +40,7 @@ export function myData(uid: number) {
 export function wipeMyData(uid: number) {
   wipeSwipe(uid)
   wipePulse(uid)
+  wipeEther(uid)
   const key = String(uid)
   delete db.owners[key]
   delete db.users[key]

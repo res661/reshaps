@@ -1,50 +1,64 @@
 import { getInitData } from './telegram.ts'
 import { ApiError } from './api.ts'
 
-export type PulseStatus = { kind: string; emoji: string; label: string; auto: boolean }
+export type PulseStatus = { kind: string; emoji: string; label: string }
+
+export type OrbitLevel = { id: string; name: string; min: number }
+
+export type MissionView = {
+  day: string
+  pairId: string
+  signal: { me: boolean; friend: boolean; done: boolean }
+  question: { text: string; options: [string, string] }
+  myAnswer: number | null
+  theirAnswer: number | null
+  revealAnswer: boolean
+  myGuess: number | null
+  theirGuess: number | null
+  guessCorrect: boolean | null
+}
 
 export type PulseFriend = {
   id: number
   name: string
   username?: string
+  photoUrl?: string
   letter: string
   colors: [string, string]
   status: PulseStatus
   crown: boolean
-  together: boolean
-  metToday: boolean
-  distance: string | null
-  streakDays: number
-  streakState: 'active' | 'risk' | 'burned'
+  orbitDays: number
+  orbitLevel: OrbitLevel
+  orbitState: 'active' | 'risk' | 'burned'
+  riskUntil?: number
   lastActiveAt: number
+  mission: MissionView
 }
 
 export type PulseStreak = {
   id: string
-  kind: 'pair' | 'group'
   days: number
   state: 'active' | 'risk' | 'burned'
   riskUntil?: number
-  boosted: boolean
-  milestone: number | null
-  members: Array<{ id: number; name: string; letter: string; colors: [string, string] }>
+  level: OrbitLevel
+  members: Array<{ id: number; name: string; letter: string; colors: [string, string]; photoUrl?: string }>
 }
 
 export type PulseState = {
   me: {
     id: number
     name: string
+    username?: string
+    photoUrl?: string
     letter: string
     colors: [string, string]
-    ghost: boolean
-    locOptIn: boolean
     status: PulseStatus
     crown: boolean
     invite: string
+    inviteCode: string
   }
   friends: PulseFriend[]
   streaks: PulseStreak[]
-  meetings: Array<{ id: string; withId: number; name: string; at: number }>
   poll: { day: string; question: string; myVote: number | null; tallies: Record<string, number> }
   pendingPings: Array<{ id: string; from: number; kind: 'sticker' | 'poke' | 'pat'; at: number }>
   justOpened?: { crown: boolean; pings: Array<{ id: string; from: number; kind: string; at: number }> }
