@@ -16,6 +16,8 @@ const { handleSwipeUpdate } = await import('./swipe/bot.ts')
 const { handlePulseUpdate, installPulseNotify } = await import('./pulse/bot.ts')
 const { handleEtherUpdate, installEtherHooks } = await import('./ether/bot.ts')
 const { channelsEnabled } = await import('./pulse/flag.ts')
+const { handleFlameUpdate, installFlameHooks } = await import('./flame/bot.ts')
+const { flushFlame } = await import('./flame/store.ts')
 
 const PORT = Number(process.env.PORT ?? 3100)
 state.webappUrl = process.env.WEBAPP_URL ?? ''
@@ -25,8 +27,9 @@ state.webappUrl = process.env.WEBAPP_URL ?? ''
 const DESIGN = process.env.RESHAPS_FULL !== '1'
 // Свайп живой всегда: my_chat_member + channel_post + пересланные посты. Остальные функции — макет, пока нет RESHAPS_FULL=1.
 const ALLOWED = DESIGN
-  ? ['message', 'edited_message', 'my_chat_member', 'channel_post', 'pre_checkout_query', 'inline_query']
-  : ['message', 'edited_message', 'callback_query', 'inline_query', 'chosen_inline_result', 'my_chat_member', 'channel_post', 'pre_checkout_query']
+  ? ['message', 'edited_message', 'my_chat_member', 'channel_post', 'pre_checkout_query', 'inline_query', 'callback_query', 'widget_query']
+  : ['message', 'edited_message', 'callback_query', 'inline_query', 'chosen_inline_result', 'my_chat_member', 'channel_post', 'pre_checkout_query', 'widget_query']
+// Общий огонёк: callback_query (кнопки fl:*) и widget_query (виджет в личке) обрабатывает только flame/bot.ts
 
 async function designUpdate(u: any) {
   const msg = u.message
@@ -61,6 +64,7 @@ async function setup() {
   console.log(`[bot] @${me.username}`)
   installPulseNotify()
   installEtherHooks()
+  installFlameHooks()
   if (state.webappUrl) {
     await tg('setChatMenuButton', {
       menu_button: { type: 'web_app', text: 'Reshaps', web_app: { url: state.webappUrl } },
@@ -68,10 +72,11 @@ async function setup() {
   }
   await tg('deleteWebhook', { drop_pending_updates: false }).catch(() => {})
   await tg('setMyCommands', {
-    commands: DESIGN ? [{ command: 'start', description: 'Открыть Reshaps' }] : [
+    commands: DESIGN ? [{ command: 'start', description: 'Открыть Reshaps' }, { command: 'flame', description: 'Общий огонёк' }] : [
       { command: 'start', description: 'Что умеет Reshaps' },
       { command: 'app', description: 'Открыть приложение' },
       { command: 'space', description: 'Общее пространство — ссылка для друга или группы' },
+      { command: 'flame', description: 'Общий огонёк' },
     ],
   }).catch(() => {})
   await tg('setMyDescription', {
@@ -106,6 +111,12 @@ async function poll() {
         const kind = Object.keys(u).find((k) => k !== 'update_id') ?? '?'
         const t0 = Date.now()
         try {
+          if (await handleFlameUpdate(u as any)) {
+            console.log(`[upd] ${kind} flame ${Date.now() - t0}ms`)
+            continue
+          }
+          // в макете чужие кнопки по-прежнему не обрабатываем (раньше их апдейты вообще не приходили)
+          if (DESIGN && (u as any).callback_query) continue
           if (channelsEnabled()) await handleSwipeUpdate(u as any)
           const etherDone = await handleEtherUpdate(u as any)
           const pulseDone = await handlePulseUpdate(u as any)
@@ -128,11 +139,11 @@ await setup()
 if (!DESIGN) setInterval(() => void tick(), 15_000)
 console.log(DESIGN ? '[mode] пульс живой; свайп каналов скрыт (RESHAPS_CHANNELS=1 чтобы показать)' : '[mode] полная версия')
 process.on('SIGINT', () => {
-  flush(); flushPulse(); flushEther()
+  flush(); flushPulse(); flushEther(); flushFlame()
   process.exit(0)
 })
 process.on('SIGTERM', () => {
-  flush(); flushPulse(); flushEther()
+  flush(); flushPulse(); flushEther(); flushFlame()
   process.exit(0)
 })
 console.log('[poll] started')

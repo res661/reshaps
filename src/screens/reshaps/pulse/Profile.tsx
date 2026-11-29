@@ -1,5 +1,6 @@
 /** Профиль: свои посты, подписки, покупки и бусты. */
 import { ChevronLeft, Flame, Share, Star, Zap } from 'lucide-react'
+import { FlameEntry } from '../../../features/flame/FlameEntry.tsx'
 import { useEffect, useState } from 'react'
 import { BottomSheet } from '../../../components/BottomSheet.tsx'
 import type { CSSProperties } from 'react'
@@ -156,6 +157,7 @@ export function Profile({
         </div>
       </div>
 
+      <FlameEntry />
 
       {prof.posts.length ? (
         <button type="button" className={`${s.pBoost} ${profLeft > 0 ? s.pBoostOn : ''}`} data-testid="profile-boost" onClick={() => { hapticPress(); setPromoFor('profile') }}>

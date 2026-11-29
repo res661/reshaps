@@ -23,6 +23,7 @@ import { channelsEnabled, friendsEnabled } from './pulse/flag.ts'
 import { setInitPhoto } from './initPhoto.ts'
 import { etherApi } from './ether/api.ts'
 import { serveShare } from './ether/share.ts'
+import { flameApi, serveFlameImg } from './flame/api.ts'
 
 const DIST = resolve('dist')
 const TYPES: Record<string, string> = {
@@ -131,6 +132,11 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string) {
     const url = new URL(req.url ?? '/', 'http://localhost')
     const body = req.method === 'GET' || path === '/api/ether/photo' ? {} : await readBody(req)
     return etherApi(req, res, path, owner, body, url)
+  }
+  if (path.startsWith('/api/flame/')) {
+    const url = new URL(req.url ?? '/', 'http://localhost')
+    const body = req.method === 'GET' ? {} : await readBody(req)
+    return flameApi(req, res, path, owner, body, url)
   }
   if (req.method === 'GET' && path === '/api/state') return send(res, 200, snapshot(owner))
   if (path === '/api/mydata') {
@@ -339,6 +345,7 @@ export function startHttp(port: number) {
     }
     if (url.pathname.startsWith('/swipe-media/')) return serveSwipeMedia(res, url.pathname)
     if (url.pathname.startsWith('/ether-media/')) return serveEtherMedia(res, url.pathname)
+    if (url.pathname.startsWith('/flame-img/')) return void serveFlameImg(res, url.pathname)
     const av = url.pathname.match(/^\/avatar\/(u|c)\/(-?\d+)$/)
     if (av) return serveAvatar(res, av[1] as AvatarKind, Number(av[2]))
     // макет: чужие API выключены, свайп живой
@@ -348,6 +355,7 @@ export function startHttp(port: number) {
       !url.pathname.startsWith('/api/swipe') &&
       !url.pathname.startsWith('/api/pulse') &&
       !url.pathname.startsWith('/api/ether') &&
+      !url.pathname.startsWith('/api/flame/') &&
       url.pathname !== '/api/state' &&
       url.pathname !== '/api/mydata'
     ) return send(res, 410, { error: 'design_mode' })
