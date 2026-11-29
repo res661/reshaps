@@ -9,7 +9,7 @@ const CARDS = [
   {
     icon: Sparkles,
     title: 'Рестайм',
-    text: 'Reshaps — больше жизни в Telegram. Короткие посты появляются и исчезают.',
+    text: 'Короткие посты появляются и исчезают.',
   },
   {
     icon: Hourglass,
