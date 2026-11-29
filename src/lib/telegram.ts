@@ -326,6 +326,14 @@ export function hapticPress() {
   safe(() => getTelegram()?.HapticFeedback.impactOccurred('light'))
 }
 
+export function hapticSelect() {
+  safe(() => getTelegram()?.HapticFeedback.selectionChanged())
+}
+
+export function hapticImpact(style: 'light' | 'medium' | 'heavy' | 'rigid' | 'soft') {
+  safe(() => getTelegram()?.HapticFeedback.impactOccurred(style))
+}
+
 export function hapticNotification(type: 'success' | 'error' | 'warning') {
   safe(() => getTelegram()?.HapticFeedback.notificationOccurred(type))
 }
@@ -338,22 +346,42 @@ export function hapticError() {
   hapticNotification('error')
 }
 
+/** Стек «Назад», как в нативном Telegram: верхний экран/шит закрывается первым, кнопка видна, пока стек не пуст. */
+const backStack: Array<() => void> = []
+let backBound = false
+function syncBack() {
+  const tg = getTelegram()
+  if (!tg) return
+  safe(() => (backStack.length ? tg.BackButton.show() : tg.BackButton.hide()))
+}
+function dispatchBack() {
+  backStack[backStack.length - 1]?.()
+}
+
 export function useBackButton(enabled: boolean, onBack?: () => void) {
+  // обработчик в ref: эффект зависит только от enabled, порядок в стеке не прыгает при перерисовках
+  const cb = useRef(onBack)
+  cb.current = onBack
   useEffect(() => {
     const tg = getTelegram()
     if (!tg || !enabled || !isTelegramEnv()) return
     const handler = () => {
       hapticPress()
-      if (onBack) onBack()
+      if (cb.current) cb.current()
       else window.history.back()
     }
-    safe(() => tg.BackButton.show())
-    tg.BackButton.onClick(handler)
-    return () => {
-      tg.BackButton.offClick(handler)
-      safe(() => tg.BackButton.hide())
+    backStack.push(handler)
+    if (!backBound) {
+      safe(() => tg.BackButton.onClick(dispatchBack))
+      backBound = true
     }
-  }, [enabled, onBack])
+    syncBack()
+    return () => {
+      const i = backStack.lastIndexOf(handler)
+      if (i >= 0) backStack.splice(i, 1)
+      syncBack()
+    }
+  }, [enabled])
 }
 
 type MainButtonOptions = {

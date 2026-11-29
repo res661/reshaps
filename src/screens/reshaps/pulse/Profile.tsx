@@ -32,10 +32,12 @@ export function Profile({
   mePhoto,
   onBack,
   onFeed,
+  onCompose,
 }: {
   mePhoto?: string
   onBack: () => void
   onFeed: (s: EtherState) => void
+  onCompose?: () => void
 }) {
   const { showToast } = useToast()
   const [prof, setProf] = useState<EtherProfile | null>(null)
@@ -141,7 +143,12 @@ export function Profile({
 
       <section>
         <div className={s.shelfHead}>Мои посты</div>
-        {!prof.posts.length ? <p className={s.hint}>Пока нет живых постов.</p> : null}
+        {!prof.posts.length ? (
+          <div className={`${s.card} ${s.empty}`}>
+            <p>Пока нет живых постов.</p>
+            {onCompose ? <button type="button" className={s.cta} data-testid="profile-compose" onClick={onCompose}>Написать пост</button> : null}
+          </div>
+        ) : null}
         {prof.posts.map((p) => (
           <div key={p.id} className={s.mineRow}>
             <span className={s.body}>

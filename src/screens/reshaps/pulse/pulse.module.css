@@ -1460,3 +1460,308 @@
 }
 .reportRow:last-child { border-bottom: 0; }
 .reportRow:active { background: color-mix(in srgb, var(--p-text) 8%, transparent); }
+
+/* ───────── v22: движение ───────── */
+
+.postWrap { margin-bottom: 12px; }
+.postWrap > .post { margin-bottom: 0; }
+
+/* segment: скользящий бегунок */
+.sortSeg { position: relative; }
+.sortThumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 76px;
+  height: 28px;
+  border-radius: 7px;
+  background: var(--p-card);
+  box-shadow: 0 0.5px 1px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.07);
+  transition: transform 0.46s cubic-bezier(0.32, 1.25, 0.42, 1);
+  will-change: transform;
+}
+.sortBtn {
+  position: relative;
+  z-index: 1;
+  width: 76px;
+  padding: 0;
+  transition: color 0.2s ease, opacity 0.15s ease;
+}
+.sortOn { background: transparent; box-shadow: none; }
+
+/* вход карточек */
+.cardIn { animation: cardIn 0.62s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+.cardFresh { animation: cardFresh 0.72s cubic-bezier(0.3, 1.32, 0.4, 1) both; transform-origin: 50% 0; }
+@keyframes cardFresh {
+  0% { opacity: 0; transform: translateY(-28px) scale(0.96); }
+  60% { opacity: 1; }
+  100% { opacity: 1; transform: none; }
+}
+
+/* полоска жизни: оттенок по остатку, дыхание в конце */
+.life > i { position: relative; overflow: hidden; transition: width 0.7s var(--p-spring), background-color 0.9s ease; }
+.lifeAmber > i { background: #ff9f0a; animation: lifeBreathe 2.6s ease-in-out infinite; }
+.lifeRed > i { background: #ff3b30; animation: lifeBreathe 1.3s ease-in-out infinite; }
+.lifeRed > i::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  transform: translateX(-100%);
+  animation: lifeShimmer 1.8s ease-in-out infinite;
+}
+@keyframes lifeBreathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+@keyframes lifeShimmer {
+  to { transform: translateX(100%); }
+}
+.lifeGrow > i, .lifeBurnFlash > i { opacity: 1; }
+
+/* продление: мягкое зелёное кольцо карточки */
+.cardExtend { animation: cardExtend 0.95s ease-out; }
+@keyframes cardExtend {
+  0% { box-shadow: var(--p-card-shadow), 0 0 0 0 rgba(52, 199, 89, 0.5); }
+  100% { box-shadow: var(--p-card-shadow), 0 0 0 12px rgba(52, 199, 89, 0); }
+}
+
+/* сжигание: короткая дрожь */
+.cardShake { animation: cardShake 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+@keyframes cardShake {
+  10%, 90% { transform: translateX(-1px); }
+  20%, 80% { transform: translateX(2px); }
+  30%, 50%, 70% { transform: translateX(-3px) rotate(-0.25deg); }
+  40%, 60% { transform: translateX(3px) rotate(0.25deg); }
+}
+
+/* растворение: волна слева направо + лёгкий блюр */
+.post.dissolving {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, transparent 40%, #000 60%, #000 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, transparent 40%, #000 60%, #000 100%);
+  -webkit-mask-size: 260% 100%;
+  mask-size: 260% 100%;
+  animation: dissolveSweep 0.95s cubic-bezier(0.55, 0, 0.45, 1) forwards;
+}
+@keyframes dissolveSweep {
+  0% { -webkit-mask-position: 100% 0; mask-position: 100% 0; filter: blur(0); transform: none; }
+  100% { -webkit-mask-position: 0% 0; mask-position: 0% 0; filter: blur(3px); transform: translateY(-4px) scale(0.985); }
+}
+
+/* реакции: частицы и барабан чисел */
+.reactPill, .actRel { position: relative; overflow: visible; }
+.burst { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; z-index: 5; }
+.burst > i {
+  position: absolute;
+  left: calc(var(--sz) / -2);
+  top: calc(var(--sz) / -2);
+  width: var(--sz);
+  height: var(--sz);
+  border-radius: 50%;
+  background: var(--c);
+  animation: burstOut 0.62s cubic-bezier(0.15, 0.8, 0.3, 1) both;
+}
+@keyframes burstOut {
+  0% { transform: translate(0, 0) scale(0.4); opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; }
+}
+.burstEmber > i { animation: emberUp 0.95s cubic-bezier(0.2, 0.6, 0.35, 1) both; box-shadow: 0 0 4px var(--c); }
+@keyframes emberUp {
+  0% { transform: translate(0, 0) scale(1); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0.3); opacity: 0; }
+}
+.burstAnchor { position: absolute; top: 50%; width: 0; height: 0; }
+
+.roll { display: inline-grid; overflow: hidden; vertical-align: bottom; height: 1.2em; line-height: 1.2em; }
+.roll > span { grid-area: 1 / 1; }
+.rollNew.rollUp { animation: rollInUp 0.38s cubic-bezier(0.22, 1.2, 0.36, 1) both; }
+.rollOld.rollUp { animation: rollOutUp 0.38s cubic-bezier(0.4, 0, 0.6, 1) both; }
+.rollNew.rollDown { animation: rollInDown 0.38s cubic-bezier(0.22, 1.2, 0.36, 1) both; }
+.rollOld.rollDown { animation: rollOutDown 0.38s cubic-bezier(0.4, 0, 0.6, 1) both; }
+@keyframes rollInUp { from { transform: translateY(100%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes rollOutUp { to { transform: translateY(-100%); opacity: 0; } }
+@keyframes rollInDown { from { transform: translateY(-100%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes rollOutDown { to { transform: translateY(100%); opacity: 0; } }
+
+/* pull-to-refresh */
+.ptr {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  margin-top: calc(-1 * var(--safe-top, 0px));
+  transition: height 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+.ptrRing { transition: transform 0.08s linear; }
+.ptrSpin { animation: ptrSpin 0.8s linear infinite; }
+@keyframes ptrSpin { to { transform: rotate(360deg); } }
+
+/* скелетоны */
+.skelSeg { width: 232px; height: 32px; margin: 2px auto 16px; border-radius: 9px; background: rgba(118, 118, 128, 0.12); }
+.skelCard {
+  background: var(--p-card);
+  border-radius: 14px;
+  box-shadow: var(--p-card-shadow);
+  padding: 14px 16px 16px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: cardIn 0.5s ease both;
+}
+.skelRow { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.skelLines { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.skelAv, .skelLine {
+  display: block;
+  background: linear-gradient(90deg, rgba(118, 118, 128, 0.12) 0%, rgba(118, 118, 128, 0.2) 40%, rgba(118, 118, 128, 0.12) 80%);
+  background-size: 300% 100%;
+  animation: skelShine 1.4s ease-in-out infinite;
+}
+.skelAv { width: 36px; height: 36px; border-radius: 50%; flex: none; }
+.skelLine { height: 11px; border-radius: 6px; }
+@keyframes skelShine { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+
+/* island: плюс поворачивается при нажатии */
+.islandPlus svg { transition: transform 0.42s cubic-bezier(0.32, 1.4, 0.42, 1); }
+.islandPlus.islandSlotPressed svg, .islandPlus:active svg { transform: rotate(90deg); }
+
+@media (prefers-reduced-motion: reduce) {
+  .sortThumb, .sortBtn, .life > i, .islandPlus svg, .islandSlot { transition: none !important; }
+  .cardIn, .cardFresh, .cardExtend, .cardShake, .skelCard,
+  .lifeAmber > i, .lifeRed > i, .lifeRed > i::after, .skelAv, .skelLine,
+  .rollNew, .rollOld, .fireBurst, .lifeGrow > i, .lifeBurnFlash > i { animation: none !important; }
+  .post.dissolving { animation: none !important; opacity: 0; transition: opacity 0.25s linear; -webkit-mask-image: none; mask-image: none; }
+}
+
+/* ───────── v22 · без усилий ───────── */
+
+/* 44pt зоны нажатия при компактном виде (Apple HIG): невидимое расширение */
+.reactPill, .act, .cardMore, .headInfo, .sortBtn { position: relative; }
+.reactPill::before, .act::before {
+  content: '';
+  position: absolute;
+  top: -9px;
+  bottom: -9px;
+  left: -2px;
+  right: -2px;
+}
+.actIcon::before { left: -6px; right: -6px; }
+.cardMore::before, .headInfo::before { content: ''; position: absolute; inset: -8px; }
+.sortBtn::before { content: ''; position: absolute; left: 0; right: 0; top: -8px; bottom: -8px; }
+.postFoot { padding-top: 4px; padding-bottom: 2px; }
+.pill { height: 40px; }
+.reactPill { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.post { -webkit-tap-highlight-color: transparent; }
+
+/* свайп карточки: ❤️ слева, ⭐ справа */
+.swipeBg {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 22px;
+  pointer-events: none;
+}
+.swipeIco {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  transform: scale(0.8);
+  transition: transform 0.28s cubic-bezier(0.32, 1.6, 0.42, 1);
+}
+.swipeHeart { background: #ff2d55; }
+.swipeStar { background: #ff9f0a; }
+.swipeArmed { transform: scale(1.08); }
+
+/* продление: крупные плитки, последний выбор подсвечен, один тап */
+.tipGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 4px; }
+.tipTile {
+  min-height: 76px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--p-fill, rgba(118, 118, 128, 0.12));
+  color: var(--p-text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font: inherit;
+  cursor: pointer;
+  transition: transform 0.18s ease, background-color 0.2s ease;
+}
+.tipTile:active { transform: scale(0.96); }
+.tipTileOn { background: var(--p-text); color: var(--p-bg); }
+.tipHours { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.tipStars { font-size: 13px; opacity: 0.7; font-variant-numeric: tabular-nums; }
+.tipNote { margin: 12px 2px 0; font-size: 12px; color: var(--p-hint, #8e8e93); text-align: center; }
+
+.ctaSoft {
+  width: 100%;
+  height: 50px;
+  margin-top: 12px;
+  border: 0;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--p-text) 8%, transparent);
+  color: var(--p-text);
+  font: inherit;
+  font-weight: 600;
+  font-size: 17px;
+  cursor: pointer;
+}
+.ctaSoft:active { opacity: 0.7; }
+
+@media (prefers-reduced-motion: reduce) {
+  .swipeIco, .tipTile { transition: none; }
+}
+
+/* v22: ряд действий свободнее — шире зоны нажатия и спокойнее ритм */
+.footMain { gap: 6px; }
+.act { padding: 0 5px; }
+.reactPill::before, .act::before { left: -3px; right: -3px; }
+.actIcon { width: 30px; }
+.actIcon::before { left: -5px; right: -5px; }
+.tipTile { background: rgba(118, 118, 128, 0.12); }
+.tipTileOn { background: var(--p-text); color: var(--p-bg); }
+
+/* ───────── v22 · как родной Telegram ─────────
+   Цвета берём из темы клиента (--tg-theme-*), наши значения — только запасные вне Telegram. */
+:global(:root) {
+  --p-bg: var(--tg-theme-secondary-bg-color, #efeff4);
+  --p-card: var(--tg-theme-section-bg-color, var(--tg-theme-bg-color, #fff));
+  --p-text: var(--tg-theme-text-color, #000);
+  --p-sec: var(--tg-theme-hint-color, #8e8e93);
+  --p-accent: var(--tg-theme-button-color, #007aff);
+  --p-on-accent: var(--tg-theme-button-text-color, #fff);
+  --p-link: var(--tg-theme-link-color, #007aff);
+  --p-danger: var(--tg-theme-destructive-text-color, #ff3b30);
+  --p-line: var(--tg-theme-section-separator-color, rgba(60, 60, 67, 0.18));
+  --p-fill: color-mix(in srgb, var(--p-accent) 12%, transparent);
+}
+:global(:root[data-theme='dark']) {
+  --p-bg: var(--tg-theme-secondary-bg-color, #000);
+  --p-card: var(--tg-theme-section-bg-color, var(--tg-theme-bg-color, #1c1c1e));
+  --p-text: var(--tg-theme-text-color, #fff);
+  --p-line: var(--tg-theme-section-separator-color, rgba(84, 84, 88, 0.55));
+  --p-fill: color-mix(in srgb, var(--p-accent) 18%, transparent);
+}
+
+/* кнопки и выбор — акцентом темы, как MainButton и выбранные чипы в Telegram */
+.cta { background: var(--p-accent); color: var(--p-on-accent); border-radius: 12px; }
+.pillOn, .tipTileOn { background: var(--p-accent); color: var(--p-on-accent); }
+.tipTileOn .tipStars { opacity: 0.85; }
+.mention, .link { color: var(--p-link); }
+
+/* выбранная реакция — залитый чип, как в Telegram */
+.reactPillOn { background: var(--p-accent); color: var(--p-on-accent); }
+.reactPillNeg.reactPillOn { background: var(--p-danger); color: #fff; }
+.reactPill { transition: background-color 0.2s ease, color 0.2s ease; }

@@ -16,7 +16,7 @@ const DATA = process.env.RESHAPS_ETHER_DATA!
 rmSync(DATA, { recursive: true, force: true })
 mkdirSync(DATA, { recursive: true })
 
-const { etherHooks, publishPost, toggleLike, toggleReaction, addComment, reportPost, startTip, startStarReaction, fulfillTip, feed, purgeExpired, hoursLeft, activeChannelPost, onBotAddedToChannel, lastChance, hallOfFame, startBurn, startCredit, applyCredit, creditOf, burnGate, profileView, tickExpireNotices, rememberPick, listChannelPicks, publishFromSource } = await import('./ether/logic.ts')
+const { etherHooks, publishPost, toggleLike, toggleReaction, addComment, reportPost, unreportPost, deletePost, startTip, startStarReaction, fulfillTip, feed, purgeExpired, hoursLeft, activeChannelPost, onBotAddedToChannel, lastChance, hallOfFame, startBurn, startCredit, applyCredit, creditOf, burnGate, profileView, tickExpireNotices, rememberPick, listChannelPicks, publishFromSource } = await import('./ether/logic.ts')
 const { resetEther, ether, flushEther } = await import('./ether/store.ts')
 const { noticesFor, unreadCount, markNoticesRead, resetNoticeQueue } = await import('./ether/notices.ts')
 const { blockedText } = await import('./ether/filter.ts')
@@ -132,6 +132,22 @@ describe('ether', { concurrency: false }, () => {
     assert.equal(activeChannelPost(-1001), undefined)
     const again = publishPost(oa, { text: 'Уже можно', hours: 1, channelId: -1001 })
     assert.equal(again.author.kind, 'channel')
+  })
+
+  test('undo: unreport restores the post for the reporter; delete only own posts', () => {
+    resetEther()
+    etherHooks.now = () => at('2026-11-28T12:00:00+01:00')
+    const p = publishPost(oa, { text: 'Пост для отмены жалобы', hours: 6 })
+    reportPost(om, p.id, 'spam')
+    assert.equal(feed(om, 'new', {}).some((x) => x.id === p.id), false)
+    assert.equal(unreportPost(om, p.id).restored, true)
+    assert.equal(feed(om, 'new', {}).some((x) => x.id === p.id), true)
+    assert.equal(ether.reportLog.length, 0)
+    assert.equal(unreportPost(om, p.id).restored, false)
+    assert.throws(() => deletePost(om, p.id), (e: { code?: number }) => e.code === 403)
+    assert.equal(deletePost(oa, p.id).ok, true)
+    assert.equal(ether.posts.some((x) => x.id === p.id), false)
+    assert.throws(() => unreportPost(om, p.id), (e: { code?: number }) => e.code === 409)
   })
 
   test('report: hidden for the reporter, removed globally after 5 unique reports', () => {

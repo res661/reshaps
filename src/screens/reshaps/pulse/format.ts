@@ -56,3 +56,38 @@ export function splitReactions<T extends { emoji: string; count: number }>(react
     negative: list.filter((r) => isNegativeReaction(r.emoji)),
   }
 }
+
+/** Оттенок полоски жизни: синий → янтарный (меньше 15 мин) → красный (меньше 5 мин). */
+export function lifeTint(leftMs: number): 'blue' | 'amber' | 'red' {
+  if (leftMs < 5 * 60_000) return 'red'
+  if (leftMs < 15 * 60_000) return 'amber'
+  return 'blue'
+}
+
+type ReactionLike = { emoji: string; count: number; mine: boolean; paid: boolean; stars: number }
+
+/** Мгновенный ответ на тап, как сервер: одна свободная реакция на человека; тот же эмодзи — снять. */
+export function optimisticReact<T extends ReactionLike>(list: T[], emoji: string): T[] {
+  const prev = list.find((r) => r.mine && !r.paid)?.emoji
+  let out = list.map((r) => (r.mine && !r.paid ? { ...r, mine: false, count: Math.max(0, r.count - 1) } : r))
+  if (prev !== emoji) {
+    if (out.some((r) => r.emoji === emoji && !r.paid)) {
+      out = out.map((r) => (r.emoji === emoji && !r.paid ? { ...r, mine: true, count: r.count + 1 } : r))
+    } else {
+      out = [...out, { emoji, count: 1, mine: true, paid: false, stars: 0 } as T]
+    }
+  }
+  return out
+}
+
+/** Свайп карточки: вправо — ❤️, влево — продлить. Срабатывает после 72px и только если жест горизонтальный. */
+export const SWIPE_TRIGGER = 72
+export function swipeAction(dx: number, dy: number): 'react' | 'extend' | null {
+  if (Math.abs(dx) < SWIPE_TRIGGER || Math.abs(dx) < Math.abs(dy) * 1.5) return null
+  return dx > 0 ? 'react' : 'extend'
+}
+
+/** Последний выбор пользователя: срок жизни, автор, сумма продления. Невалидное — к умолчанию. */
+export function pickDefault<T>(saved: unknown, allowed: readonly T[], fallback: T): T {
+  return allowed.includes(saved as T) ? (saved as T) : fallback
+}

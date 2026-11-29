@@ -1,10 +1,10 @@
 /** Рестайм — лента коротких постов. Раздел «Друзья» скрыт флагом. */
-import { ChevronLeft, Flag, Flame, ImagePlus, Info, MessageCircle, MoreHorizontal, Plus, Share, Star } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { ChevronLeft, Flag, Flame, Heart, ImagePlus, Info, MessageCircle, MoreHorizontal, Plus, Share, Star } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react'
 import { useToast } from '../../../components/useToast.ts'
 import { BottomSheet } from '../../../components/BottomSheet.tsx'
 import { ApiError } from '../../../lib/api.ts'
-import type { ChannelPick, EtherChannel, EtherEvent, EtherPost, EtherState, EtherStory, FeedSort } from '../../../lib/etherApi.ts'
+import type { ChannelPick, EtherChannel, EtherEvent, EtherPost, EtherReaction, EtherState, EtherStory, FeedSort } from '../../../lib/etherApi.ts'
 import { etherApi } from '../../../lib/etherApi.ts'
 import type { PulseFriend, PulseState } from '../../../lib/pulseApi.ts'
 import { pulseApi } from '../../../lib/pulseApi.ts'
@@ -12,11 +12,14 @@ import {
   getInitData,
   getTelegram,
   hapticNotification,
+  hapticImpact,
   hapticPress,
+  hapticSelect,
   hapticSuccess,
   inviteFriend,
   openStarsInvoice,
   openTelegramLink,
+  shareLink,
   useBackButton,
   useMainButton,
 } from '../../../lib/telegram.ts'
@@ -26,7 +29,9 @@ import { NoticesSheet } from './Notices.tsx'
 import { Profile } from './Profile.tsx'
 import { Dissolve } from './Dissolve.tsx'
 import { Island, MorphSheet } from './Island.tsx'
-import { compactCount, leftLabel, splitReactions, topReactions } from './format.ts'
+import { compactCount, isNegativeReaction, leftLabel, lifeTint, optimisticReact, pickDefault, splitReactions, swipeAction, SWIPE_TRIGGER, topReactions } from './format.ts'
+import { readFeedCache, readPref, writeFeedCache, writePref } from './cache.ts'
+import { Burst, PullIndicator, RollCount, SkeletonCard, reducedMotion, useFlip, usePullToRefresh } from './fx.tsx'
 import s from './pulse.module.css'
 
 
@@ -128,7 +133,7 @@ function RichText({ text }: { text: string }) {
 export function PulseApp({ nav, friends = false }: { nav: Nav; friends?: boolean }) {
   const [tab, setTab] = useState<'friends' | 'ether'>('ether')
   const [data, setData] = useState<PulseState | null>(null)
-  const [feed, setFeed] = useState<EtherState | null>(null)
+  const [feed, setFeed] = useState<EtherState | null>(() => readFeedCache('new'))
   const [sort, setSort] = useState<FeedSort>('new')
   const [load, setLoad] = useState<'ok' | 'wait' | 'auth' | 'err'>('wait')
   const [view, setView] = useState<
@@ -141,6 +146,7 @@ export function PulseApp({ nav, friends = false }: { nav: Nav; friends?: boolean
   const [flashes, setFlashes] = useState<Record<string, 'extend' | 'burn'>>({})
   const seenEvents = useRef(new Set<string>())
   const primedEvents = useRef(false)
+  const deepPost = useRef<string | null>(null)
   const [compose, setCompose] = useState(false)
   const [composeOrigin, setComposeOrigin] = useState<DOMRect | null>(null)
   const [activity, setActivity] = useState(false)
@@ -199,6 +205,7 @@ export function PulseApp({ nav, friends = false }: { nav: Nav; friends?: boolean
     const r = await etherApi<EtherState>(`/api/ether?sort=${q}`)
     applyEvents(r.events)
     setFeed(r)
+    writeFeedCache(q, r)
     return r
   }, [sort, applyEvents])
 
@@ -212,6 +219,7 @@ export function PulseApp({ nav, friends = false }: { nav: Nav; friends?: boolean
       }
     })()
     const start = getTelegram()?.initDataUnsafe?.start_param ?? new URLSearchParams(window.location.search).get('startapp') ?? ''
+    if (start.startsWith('p_')) deepPost.current = start.slice(2)
     if (start.startsWith('inv_')) {
       void pulseApi('/api/pulse/invite', { code: start }).then(() => reloadPulse()).catch(() => {})
     }
@@ -242,15 +250,27 @@ export function PulseApp({ nav, friends = false }: { nav: Nav; friends?: boolean
     return () => window.clearInterval(id)
   }, [])
 
-  if (load === 'wait' && !data) {
+  if (deepPost.current && feed?.posts.some((x) => x.id === deepPost.current)) {
+    const id = deepPost.current
+    deepPost.current = null
+    window.setTimeout(() => {
+      const el = document.getElementById(`post-${id}`)
+      if (!el) return
+      el.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'center' })
+      el.animate?.([{ boxShadow: '0 0 0 0 rgba(0,122,255,0.45)' }, { boxShadow: '0 0 0 10px rgba(0,122,255,0)' }], { duration: 1100, delay: 350 })
+    }, 120)
+  }
+  if (load === 'wait' && !data && !feed) {
     return (
       <div className={s.shell}>
-        <div className={s.skelTitle} />
-        <div className={s.skel} /><div className={s.skel} /><div className={s.skel} />
+        <div className={s.page}>
+          <div className={s.skelSeg} />
+          <SkeletonCard i={0} /><SkeletonCard i={1} /><SkeletonCard i={2} />
+        </div>
       </div>
     )
   }
-  if (load === 'auth' || (load === 'err' && !data)) {
+  if (load === 'auth' || (load === 'err' && !data && !feed)) {
     return (
       <div className={s.shell}>
         <div className={s.page}>
@@ -271,7 +291,7 @@ export function PulseApp({ nav, friends = false }: { nav: Nav; friends?: boolean
       {friends && view.name === 'friend' && friend && data ? (
         <FriendDetail me={data.me} friend={friend} tick={tick} onBack={() => setView({ name: 'home' })} onReload={reloadPulse} />
       ) : view.name === 'profile' ? (
-        <Profile mePhoto={mePhoto} onBack={() => setView({ name: 'home' })} onFeed={setFeed} />
+        <Profile mePhoto={mePhoto} onBack={() => setView({ name: 'home' })} onFeed={setFeed} onCompose={() => { hapticPress(); setView({ name: 'home' }); setCompose(true) }} />
       ) : view.name === 'channels' ? (
         <ChannelScreen feed={feed} onBack={() => { setView({ name: 'home' }); setTab('ether') }} onReload={() => reloadEther()} />
       ) : friends && tab === 'friends' ? (
@@ -289,7 +309,8 @@ export function PulseApp({ nav, friends = false }: { nav: Nav; friends?: boolean
           tick={tick}
           flashes={flashes}
           onInfo={() => setExplainer(true)}
-          onSort={(v) => { setSort(v); void reloadEther(v) }}
+          onSort={(v) => { setSort(v); const c = readFeedCache(v); if (c) setFeed({ ...c, sort: v }); void reloadEther(v) }}
+          onRefresh={() => reloadEther()}
           onCompose={() => setCompose(true)}
           onChange={setFeed}
         />
@@ -299,7 +320,7 @@ export function PulseApp({ nav, friends = false }: { nav: Nav; friends?: boolean
         <AddSheet invite={data.me.invite} onClose={() => setView({ name: 'home' })} />
       ) : null}
       {compose && feed ? (
-        <ComposeSheet feed={feed} tick={tick} origin={composeOrigin} onClose={() => setCompose(false)} onPosted={(r) => { setFeed(r); setCompose(false) }} />
+        <ComposeSheet feed={feed} tick={tick} origin={composeOrigin} onClose={() => setCompose(false)} onPosted={(r) => { setFeed(r); setCompose(false) }} onUndone={setFeed} />
       ) : null}
       {activity && friends && data ? (
         <ActivitySheet friends={friends} data={data} onClose={() => setActivity(false)} onOpen={(id) => { setActivity(false); setTab('friends'); setView({ name: 'friend', id }) }} onPrivacy={() => { setActivity(false); nav.push({ name: 'privacy' }) }} />
@@ -629,6 +650,7 @@ function CometsHome({
   flashes,
   onInfo,
   onSort,
+  onRefresh,
   onCompose,
   onChange,
 }: {
@@ -639,6 +661,7 @@ function CometsHome({
   flashes: Record<string, 'extend' | 'burn'>
   onInfo: () => void
   onSort: (v: FeedSort) => void
+  onRefresh: () => Promise<unknown>
   onCompose: () => void
   onChange: (s: EtherState) => void
 }) {
@@ -646,15 +669,64 @@ function CometsHome({
   void tick
   const allPosts = feed?.posts ?? []
   const hall = feed?.hall ?? null
-  const posts = allPosts.filter((p) => p.id !== hall?.id)
+  const fresh = allPosts.filter((p) => p.id !== hall?.id)
+  // Истёкший пост сервер убирает со следующим опросом — держим его, пока он растворяется
+  const prevPosts = useRef<EtherPost[]>([])
+  const ghosts = useRef(new Map<string, { post: EtherPost; at: number; idx: number }>())
+  const nowMs = Date.now()
+  const freshIds = new Set(fresh.map((p) => p.id))
+  prevPosts.current.forEach((p, idx) => {
+    if (!freshIds.has(p.id) && p.expiresAt <= nowMs + 1500 && !ghosts.current.has(p.id)) ghosts.current.set(p.id, { post: p, at: nowMs, idx })
+  })
+  for (const [id, g] of ghosts.current) if (freshIds.has(id) || nowMs - g.at > 2600) ghosts.current.delete(id)
+  const posts = [...fresh]
+  for (const g of [...ghosts.current.values()].sort((a, b) => a.idx - b.idx)) posts.splice(Math.min(g.idx, posts.length), 0, g.post)
+  prevPosts.current = posts
+  const list = useRef<HTMLDivElement>(null)
+  const order = posts.map((p) => p.id).join(',')
+  useFlip(list, order)
+  const kinds = useRef(new Map<string, 'stagger' | 'fresh'>())
+  const loaded = useRef(false)
+  const sortedAt = useRef(0)
+  const enterOf = (id: string, i: number): { kind: 'stagger' | 'fresh' | null; i: number } => {
+    let k = kinds.current.get(id)
+    if (!k) {
+      k = !loaded.current || Date.now() - sortedAt.current < 1200 ? 'stagger' : 'fresh'
+      kinds.current.set(id, k)
+    }
+    return { kind: k, i }
+  }
+  useEffect(() => {
+    if (feed) loaded.current = true
+  }, [feed])
+  const { pull, busy } = usePullToRefresh(onRefresh)
+  const tabs: Array<[FeedSort, string, string]> = [['new', 'Лента', 'sort-lenta'], ['hot', 'Топ', 'sort-top'], ['final', 'Тают', 'sort-tayut']]
+  const idx = Math.max(0, tabs.findIndex((x) => x[0] === sort))
   return (
     <div className={s.page}>
+      <PullIndicator pull={pull} busy={busy} />
       <div className={s.head}>
         <span className={s.headSide} aria-hidden />
         <div className={s.sortSeg} role="tablist" aria-label="Сортировка" data-testid="sort-seg">
-          <button type="button" role="tab" aria-selected={sort === 'new'} className={`${s.sortBtn} ${sort === 'new' ? s.sortOn : ''}`} data-testid="sort-lenta" onClick={() => onSort('new')}>Лента</button>
-          <button type="button" role="tab" aria-selected={sort === 'hot'} className={`${s.sortBtn} ${sort === 'hot' ? s.sortOn : ''}`} data-testid="sort-top" onClick={() => onSort('hot')}>Топ</button>
-          <button type="button" role="tab" aria-selected={sort === 'final'} className={`${s.sortBtn} ${sort === 'final' ? s.sortOn : ''}`} data-testid="sort-tayut" onClick={() => onSort('final')}>Тают</button>
+          <span className={s.sortThumb} style={{ transform: `translateX(${idx * 100}%)` }} aria-hidden data-testid="sort-thumb" />
+          {tabs.map(([v, label, id]) => (
+            <button
+              key={v}
+              type="button"
+              role="tab"
+              aria-selected={sort === v}
+              className={`${s.sortBtn} ${sort === v ? s.sortOn : ''}`}
+              data-testid={id}
+              onClick={() => {
+                if (sort === v) return
+                hapticSelect()
+                sortedAt.current = Date.now()
+                onSort(v)
+              }}
+            >
+              {label}
+            </button>
+          ))}
         </div>
         <button type="button" className={s.headInfo} data-testid="info-btn" aria-label="Как это работает" onClick={() => { hapticPress(); onInfo() }}>
           <Info size={16} strokeWidth={1.7} />
@@ -669,13 +741,15 @@ function CometsHome({
         </section>
       ) : null}
       {!feed ? (
-        <><div className={s.skel} /><div className={s.skel} /><div className={s.skel} /></>
+        <><SkeletonCard i={0} /><SkeletonCard i={1} /><SkeletonCard i={2} /></>
       ) : posts.length ? (
-        posts.map((p) => <PostCard key={p.id} post={p} starsPerHour={feed.starsPerHour} amounts={feed.tipAmounts} onChange={onChange} sort={sort} flash={flashes[p.id]} follows={feed.follows} />)
+        <div ref={list}>
+          {posts.map((p, i) => <PostCard key={p.id} post={p} enter={enterOf(p.id, i)} starsPerHour={feed.starsPerHour} amounts={feed.tipAmounts} onChange={onChange} sort={sort} flash={flashes[p.id]} follows={feed.follows} bot={feed.bot} />)}
+        </div>
       ) : (
         <div className={`${s.card} ${s.empty}`}>
-          <p>Пока тихо. Напиши первый пост — на час или на сутки.</p>
-          <button type="button" className={s.cta} onClick={onCompose}>Написать</button>
+          <p>{sort === 'final' ? 'Сейчас ничего не тает.' : sort === 'hot' ? 'Топ пока пуст.' : 'Пока тихо.'}</p>
+          <button type="button" className={s.cta} data-testid="empty-compose" onClick={() => { hapticPress(); onCompose() }}>Написать пост</button>
         </div>
       )}
     </div>
@@ -714,7 +788,11 @@ function PostCard({
   hall = false,
   flash,
   follows,
+  enter,
+  bot,
 }: {
+  enter?: { kind: 'stagger' | 'fresh' | null; i: number }
+  bot?: string
   post: EtherPost
   starsPerHour: number
   amounts: number[]
@@ -735,7 +813,69 @@ function PostCard({
   const [gone, setGone] = useState(false)
   const [grow, setGrow] = useState(false)
   const [burnFlash, setBurnFlash] = useState(false)
+  const [shake, setShake] = useState(false)
+  const [ring, setRing] = useState(false)
+  const [burst, setBurst] = useState<{ at: 'pos' | 'neg' | 'all' | 'star' | 'ember'; seed: number } | null>(null)
+  const [opt, setOpt] = useState<EtherReaction[] | null>(null)
+  const [drag, setDrag] = useState(0)
+  const [settling, setSettling] = useState(false)
+  const touch = useRef<{ x: number; y: number; axis: 'x' | 'y' | null; armed: boolean } | null>(null)
+  const longFired = useRef(false)
+  const longTimer = useRef<number | null>(null)
+  const lastTap = useRef(0)
+  const [enterCls] = useState(() => (enter?.kind === 'fresh' ? s.cardFresh : enter?.kind === 'stagger' ? s.cardIn : ''))
+  const [enterDelay] = useState(() => (enter?.kind === 'stagger' ? Math.min(enter.i, 7) * 55 : 0))
   const box = useRef<HTMLElement>(null)
+  const wrap = useRef<HTMLDivElement>(null)
+  const posRef = useRef<HTMLButtonElement>(null)
+  const negRef = useRef<HTMLButtonElement>(null)
+  const allRef = useRef<HTMLButtonElement>(null)
+  const starRef = useRef<HTMLButtonElement>(null)
+  const bounce = (el: HTMLElement | null, big = false) => {
+    if (!el || reducedMotion()) return
+    el.animate(
+      [{ transform: 'scale(1)' }, { transform: `scale(${big ? 1.22 : 1.14})`, offset: 0.35 }, { transform: 'scale(0.96)', offset: 0.7 }, { transform: 'scale(1)' }],
+      { duration: 460, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+    )
+  }
+  const fireBurst = (at: 'pos' | 'neg' | 'all' | 'star' | 'ember') => {
+    setBurst({ at, seed: Date.now() })
+    window.setTimeout(() => setBurst((b) => (b && Date.now() - b.seed > 700 ? null : b)), 800)
+  }
+  const lastFx = useRef({ extend: 0, burn: 0 })
+  const doExtendFx = (own: boolean) => {
+    if (Date.now() - lastFx.current.extend < 1800) return
+    lastFx.current.extend = Date.now()
+    setGrow(true)
+    setRing(true)
+    bounce(starRef.current, true)
+    if (own) fireBurst('star')
+    window.setTimeout(() => setGrow(false), 1400)
+    window.setTimeout(() => setRing(false), 1000)
+  }
+  const doBurnFx = () => {
+    if (Date.now() - lastFx.current.burn < 1800) return
+    lastFx.current.burn = Date.now()
+    setBurnFlash(true)
+    setShake(true)
+    fireBurst('ember')
+    window.setTimeout(() => setBurnFlash(false), 1600)
+    window.setTimeout(() => setShake(false), 520)
+  }
+  const finishDissolve = useCallback(() => {
+    const el = wrap.current
+    if (!el || reducedMotion()) {
+      setGone(true)
+      return
+    }
+    const h = el.offsetHeight
+    el.style.overflow = 'hidden'
+    const a = el.animate(
+      [{ height: `${h}px`, marginBottom: '12px' }, { height: '0px', marginBottom: '0px' }],
+      { duration: 380, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' },
+    )
+    a.onfinish = () => setGone(true)
+  }, [])
   const left = Math.max(0, post.expiresAt - Date.now())
   const life = hall ? 1 : Math.max(0, Math.min(1, post.leftMs > 0 ? left / Math.max(1, post.expiresAt - post.createdAt) : 0))
   const burn = hall ? 0 : 1 - life
@@ -750,12 +890,131 @@ function PostCard({
     if (post.author.link) openTelegramLink(post.author.link)
   }
   const liked = post.likedBy ?? []
-  const reactions = post.reactions ?? []
+  const reactions = opt ?? post.reactions ?? []
   const sides = splitReactions(reactions)
   const posLead = topReactions(sides.positive, 2)
   const negLead = topReactions(sides.negative, 2)
   const reactLead = topReactions(reactions)
   const isAnon = post.author.kind === 'anon'
+  const tint = hall ? 'blue' : lifeTint(left)
+  const freeReact = post.author.kind !== 'channel'
+
+  /** Один тап — реакция сразу, без ожидания сервера. Ошибка — откат и тост. */
+  const quickReact = async (emoji: string, side: 'pos' | 'neg' | 'all') => {
+    const before = opt ?? post.reactions ?? []
+    const adding = !before.some((r) => r.emoji === emoji && r.mine)
+    hapticImpact(adding ? 'medium' : 'soft')
+    setOpt(optimisticReact(before, emoji))
+    window.requestAnimationFrame(() => {
+      bounce(side === 'pos' ? posRef.current : side === 'neg' ? negRef.current : allRef.current, adding)
+      if (adding) fireBurst(side)
+    })
+    try {
+      onChange(await etherApi<EtherState>('/api/ether/react', { id: post.id, emoji, sort }))
+    } catch {
+      showToast('Не получилось. Попробуй ещё раз', 'error')
+    } finally {
+      setOpt(null)
+    }
+  }
+  const sideOf = (emoji: string): 'pos' | 'neg' | 'all' => (!isAnon ? 'all' : isNegativeReaction(emoji) ? 'neg' : 'pos')
+  const tapPill = (side: 'pos' | 'neg' | 'all') => {
+    if (longFired.current) {
+      longFired.current = false
+      return
+    }
+    if (!freeReact) {
+      hapticPress()
+      setReactOpen('all')
+      return
+    }
+    const list = side === 'pos' ? sides.positive : side === 'neg' ? sides.negative : reactions
+    const mine = list.find((r) => r.mine && !r.paid)?.emoji
+    void quickReact(mine ?? (side === 'neg' ? '👎' : '❤️'), side)
+  }
+  /** Долгое нажатие — весь выбор реакций, как в Telegram. */
+  const pressHandlers = (side: 'pos' | 'neg' | 'all') => ({
+    onPointerDown: () => {
+      longFired.current = false
+      if (longTimer.current) window.clearTimeout(longTimer.current)
+      longTimer.current = window.setTimeout(() => {
+        longFired.current = true
+        hapticImpact('rigid')
+        setReactOpen(side)
+      }, 380)
+    },
+    onPointerUp: () => { if (longTimer.current) window.clearTimeout(longTimer.current) },
+    onPointerLeave: () => { if (longTimer.current) window.clearTimeout(longTimer.current) },
+    onPointerCancel: () => { if (longTimer.current) window.clearTimeout(longTimer.current) },
+    onContextMenu: (e: { preventDefault: () => void }) => e.preventDefault(),
+  })
+  /** Двойной тап по карточке — ❤️. */
+  const onCardTap = (e: { target: EventTarget | null; clientX: number; clientY: number }) => {
+    if (hall || !freeReact || dissolving) return
+    if ((e.target as HTMLElement | null)?.closest('button, a, input, textarea')) return
+    const nowT = Date.now()
+    if (nowT - lastTap.current < 300) {
+      lastTap.current = 0
+      const mineHeart = reactions.some((r) => r.emoji === '❤️' && r.mine)
+      if (!mineHeart) void quickReact('❤️', sideOf('❤️'))
+      else bounce(isAnon ? posRef.current : allRef.current, false)
+    } else lastTap.current = nowT
+  }
+  /** Свайп: вправо — ❤️, влево — продлить. От краёв экрана не ловим — там жесты Telegram. */
+  const swipe = {
+    onTouchStart: (e: ReactTouchEvent) => {
+      if (hall || dissolving) return
+      const t0 = e.touches[0]
+      if (!t0 || t0.clientX < 24 || t0.clientX > window.innerWidth - 24) return
+      touch.current = { x: t0.clientX, y: t0.clientY, axis: null, armed: false }
+    },
+    onTouchMove: (e: ReactTouchEvent) => {
+      const st = touch.current
+      const t0 = e.touches[0]
+      if (!st || !t0) return
+      const dx = t0.clientX - st.x
+      const dy = t0.clientY - st.y
+      if (!st.axis) {
+        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return
+        st.axis = Math.abs(dx) > Math.abs(dy) * 1.5 ? 'x' : 'y'
+      }
+      if (st.axis !== 'x') return
+      const lim = 110
+      const eased = Math.abs(dx) > lim ? Math.sign(dx) * (lim + (Math.abs(dx) - lim) * 0.25) : dx
+      const armed = Math.abs(dx) >= SWIPE_TRIGGER
+      if (armed !== st.armed) {
+        st.armed = armed
+        if (armed) hapticSelect()
+      }
+      setDrag(eased)
+    },
+    onTouchEnd: (e: ReactTouchEvent) => {
+      const st = touch.current
+      touch.current = null
+      const t0 = e.changedTouches[0]
+      if (!st || !t0 || st.axis !== 'x') return
+      const act = swipeAction(t0.clientX - st.x, t0.clientY - st.y)
+      setSettling(true)
+      setDrag(0)
+      window.setTimeout(() => setSettling(false), 380)
+      if (act === 'react') {
+        if (freeReact) {
+          if (!reactions.some((r) => r.emoji === '❤️' && r.mine)) void quickReact('❤️', sideOf('❤️'))
+          else bounce(isAnon ? posRef.current : allRef.current, false)
+        } else setReactOpen('all')
+      } else if (act === 'extend') {
+        hapticPress()
+        setTip(true)
+      }
+    },
+  }
+  const [lastTip, setLastTip] = useState(() => pickDefault(readPref('tip'), amounts, amounts[0] ?? 5))
+  const share = () => {
+    hapticPress()
+    const link = `https://t.me/${bot || 'reshapsbot'}?startapp=p_${post.id}`
+    const head = post.text ? post.text.replace(/\s+/g, ' ').slice(0, 90) : 'Пост в Рестайме'
+    void shareLink(link, `${head}${post.text && post.text.length > 90 ? '…' : ''} · исчезнет через ${leftLabel(left)}`)
+  }
 
   useEffect(() => {
     if (hall) return
@@ -772,27 +1031,32 @@ function PostCard({
 
   useEffect(() => {
     if (!flash) return
-    if (flash === 'extend') {
-      setGrow(true)
-      const t = window.setTimeout(() => setGrow(false), 1400)
-      return () => window.clearTimeout(t)
-    }
-    setBurnFlash(true)
-    const t = window.setTimeout(() => setBurnFlash(false), 1600)
-    return () => window.clearTimeout(t)
+    if (flash === 'extend') doExtendFx(false)
+    else doBurnFx()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flash])
 
   if (gone) return null
   return (
     <>
-      <div className={s.postWrap} style={{ position: 'relative' }} data-dissolving={dissolving ? '1' : undefined}>
+      <div ref={wrap} className={`${s.postWrap} ${enterCls}`} style={{ position: 'relative', animationDelay: enterDelay ? `${enterDelay}ms` : undefined }} data-pid={hall ? undefined : post.id} data-dissolving={dissolving ? '1' : undefined} {...swipe}>
+      {drag ? (
+        <div className={s.swipeBg} aria-hidden data-testid="swipe-bg">
+          <span className={`${s.swipeIco} ${s.swipeHeart} ${drag >= SWIPE_TRIGGER ? s.swipeArmed : ''}`} style={{ opacity: Math.min(1, Math.max(0, drag) / SWIPE_TRIGGER) }}><Heart size={22} strokeWidth={2} fill="currentColor" /></span>
+          <span className={`${s.swipeIco} ${s.swipeStar} ${-drag >= SWIPE_TRIGGER ? s.swipeArmed : ''}`} style={{ opacity: Math.min(1, Math.max(0, -drag) / SWIPE_TRIGGER) }}><Star size={22} strokeWidth={2} fill="currentColor" /></span>
+        </div>
+      ) : null}
       <article
+        onClick={onCardTap}
         ref={box}
         id={`post-${post.id}`}
-        className={`${s.post} ${dissolving ? s.dissolving : ''} ${hall ? s.hallCard : ''}`}
+        className={`${s.post} ${dissolving ? s.dissolving : ''} ${hall ? s.hallCard : ''} ${shake ? s.cardShake : ''} ${ring ? s.cardExtend : ''}`}
         style={{
-          opacity: dissolving ? 0.35 : fade,
+          opacity: fade,
           filter: hall ? undefined : `grayscale(${Math.min(1, burn * 1.05) * 100}%) saturate(${Math.max(0.2, 1 - burn * 0.85)})`,
+          transform: drag ? `translateX(${drag}px)` : undefined,
+          transition: settling ? 'transform 0.38s cubic-bezier(0.32, 1.25, 0.42, 1)' : undefined,
+          touchAction: 'pan-y',
         }}
       >
         {liked.length ? (
@@ -823,61 +1087,80 @@ function PostCard({
             <img src={post.photo} alt="" />
           </button>
         ) : null}
-        <div className={`${s.life} ${grow ? s.lifeGrow : ''} ${burnFlash ? s.lifeBurnFlash : ''}`} data-testid="life-bar" data-flash={grow ? 'extend' : burnFlash ? 'burn' : undefined}><i style={{ width: `${Math.round(Math.max(2, life * 100))}%` }} />{burnFlash ? <span className={s.fireBurst} aria-hidden>🔥🔥🔥</span> : null}</div>
+        <div
+          className={`${s.life} ${tint === 'red' ? s.lifeRed : tint === 'amber' ? s.lifeAmber : ''} ${grow ? s.lifeGrow : ''} ${burnFlash ? s.lifeBurnFlash : ''}`}
+          data-testid="life-bar"
+          data-tint={tint}
+          data-flash={grow ? 'extend' : burnFlash ? 'burn' : undefined}
+        >
+          <i style={{ width: `${Math.round(Math.max(2, life * 100))}%` }} />
+          {burnFlash ? <span className={s.fireBurst} aria-hidden>🔥🔥🔥</span> : null}
+          {burst?.at === 'ember' ? <span className={s.burstAnchor} style={{ left: `${Math.round(Math.max(2, life * 100))}%` } as CSSProperties}><Burst kind="ember" seed={burst.seed} /></span> : null}
+        </div>
         <div className={s.postFoot} data-testid="post-foot">
           <div className={s.footMain}>
             {isAnon ? (
               <>
                 <button
                   type="button"
+                  ref={posRef}
                   className={`${s.reactPill} ${sides.positive.some((r) => r.mine) ? s.reactPillOn : ''}`}
                   data-testid="react-pill-pos"
                   aria-label="Положительные реакции"
-                  onClick={() => { hapticPress(); setReactOpen('pos') }}
+                  onClick={() => tapPill('pos')}
+                  {...pressHandlers('pos')}
                 >
                   <span className={s.reactStack} aria-hidden>
                     {(posLead.emojis.length ? posLead.emojis : ['❤️']).map((e) => (
                       <span key={e}>{e}</span>
                     ))}
                   </span>
-                  {posLead.total ? compactCount(posLead.total) : ''}
+                  <RollCount value={posLead.total} />
+                  {burst?.at === 'pos' ? <Burst kind="heart" seed={burst.seed} /> : null}
                 </button>
                 <button
                   type="button"
+                  ref={negRef}
                   className={`${s.reactPill} ${s.reactPillNeg} ${sides.negative.some((r) => r.mine) ? s.reactPillOn : ''}`}
                   data-testid="react-pill-neg"
                   aria-label="Негативные реакции"
-                  onClick={() => { hapticPress(); setReactOpen('neg') }}
+                  onClick={() => tapPill('neg')}
+                  {...pressHandlers('neg')}
                 >
                   <span className={s.reactStack} aria-hidden>
                     {(negLead.emojis.length ? negLead.emojis : ['👎']).map((e) => (
                       <span key={e}>{e}</span>
                     ))}
                   </span>
-                  {negLead.total ? compactCount(negLead.total) : ''}
+                  <RollCount value={negLead.total} />
+                  {burst?.at === 'neg' ? <Burst kind="neg" seed={burst.seed} /> : null}
                 </button>
               </>
             ) : (
               <button
                 type="button"
+                ref={allRef}
                 className={`${s.reactPill} ${reactions.some((r) => r.mine) ? s.reactPillOn : ''}`}
                 data-testid="react-pill"
                 aria-label="Реакции"
-                onClick={() => { hapticPress(); setReactOpen('all') }}
+                onClick={() => tapPill('all')}
+                {...pressHandlers('all')}
               >
                 <span className={s.reactStack} aria-hidden>
                   {(reactLead.emojis.length ? reactLead.emojis : (post.reactionMode === 'stars' ? ['⭐'] : ['❤️'])).map((e) => (
                     <span key={e}>{e}</span>
                   ))}
                 </span>
-                {reactLead.total ? compactCount(reactLead.total) : ''}
+                <RollCount value={reactLead.total} />
+                {burst?.at === 'all' ? <Burst kind="heart" seed={burst.seed} /> : null}
               </button>
             )}
             <button type="button" className={s.act} aria-label="Комментарии" onClick={() => { hapticPress(); setComments(true) }}>
-              <MessageCircle size={17} strokeWidth={1.7} /> {post.commentCount ? compactCount(post.commentCount) : ''}
+              <MessageCircle size={17} strokeWidth={1.7} /> <RollCount value={post.commentCount ?? 0} />
             </button>
-            <button type="button" className={s.act} aria-label="Продлить" data-testid="extend-btn" onClick={() => { hapticPress(); setTip(true) }}>
-              <Star size={17} strokeWidth={1.7} /> {post.stars ? compactCount(post.stars) : ''}
+            <button ref={starRef} type="button" className={`${s.act} ${s.actRel}`} aria-label="Продлить" data-testid="extend-btn" onClick={() => { hapticPress(); setTip(true) }}>
+              <Star size={17} strokeWidth={1.7} /> <RollCount value={post.stars} />
+              {burst?.at === 'star' ? <Burst kind="star" seed={burst.seed} /> : null}
             </button>
             {isAnon && !hall ? (
               <button type="button" className={`${s.act} ${s.actIcon}`} aria-label="Сжечь" data-testid="burn-btn" onClick={() => { hapticPress(); setBurnOpen(true) }}>
@@ -888,35 +1171,39 @@ function PostCard({
           <span className={`${s.timer} ${!hall && left < 15 * 60_000 ? s.timerLow : ''}`} data-testid="timer">{hall ? leftLabel(Math.max(0, (post.hallUntil ?? 0) - Date.now())) : leftLabel(left)}</span>
         </div>
       </article>
-        <Dissolve play={dissolving} onDone={() => setGone(true)} />
+        <Dissolve play={dissolving} onDone={finishDissolve} />
       </div>
       {tip ? (
         <BottomSheet open title="Продлить пост" onClose={() => setTip(false)}>
-          <p className={s.hint}>Звёзды идут в Reshaps и продлевают жизнь поста: {starsPerHour}⭐ = +1 час. Вывода автору нет.</p>
-          <div className={s.pills} style={{ marginTop: 12 }}>
+          <div className={s.tipGrid} data-testid="tip-grid">
             {amounts.map((n) => (
               <button
                 key={n}
                 type="button"
-                className={s.pill}
+                className={`${s.tipTile} ${n === lastTip ? s.tipTileOn : ''}`}
+                data-testid={`tip-${n}`}
                 onClick={async () => {
+                  hapticPress()
+                  setLastTip(n)
+                  writePref('tip', n)
                   const inv = await etherApi<{ url: string }>('/api/ether/tip', { id: post.id, stars: n })
                   const status = await openStarsInvoice(inv.url)
                   if (status === 'paid') {
                     hapticSuccess()
                     const hours = Math.floor(n / starsPerHour)
-                    setGrow(true)
-                    window.setTimeout(() => setGrow(false), 1200)
+                    doExtendFx(true)
                     onChange(await etherApi<EtherState>(`/api/ether?sort=${sort}`))
                     if (hours) showToast(`Ты продлил на ${hours}ч`, 'success')
                   }
                   setTip(false)
                 }}
               >
-                {n}⭐ · +{Math.floor(n / starsPerHour)} ч
+                <span className={s.tipHours}>+{Math.floor(n / starsPerHour)} ч</span>
+                <span className={s.tipStars}>{n}⭐</span>
               </button>
             ))}
           </div>
+          <p className={s.tipNote}>Звёзды идут в Reshaps, автору не выводятся.</p>
         </BottomSheet>
       ) : null}
       {reactOpen ? (
@@ -939,7 +1226,9 @@ function PostCard({
                     }
                     return
                   }
-                  onChange(await etherApi<EtherState>('/api/ether/react', { id: post.id, emoji: r.emoji, sort }))
+                  const side = reactOpen === 'all' ? 'all' : isNegativeReaction(r.emoji) ? 'neg' : 'pos'
+                  setReactOpen(null)
+                  await quickReact(r.emoji, side)
                 }}
               >
                 <span className={s.reactEmo}>{r.emoji}</span>
@@ -954,7 +1243,7 @@ function PostCard({
 
         <BottomSheet open title="Сжечь 30 мин" onClose={() => setBurnOpen(false)}>
           <div data-testid="burn-sheet">
-            <p className={s.hint}>10⭐ снимают 30 минут жизни анонимного поста. Один раз с человека. Нельзя в первые и последние 10 минут — тогда только продлить. Звёзды идут в Reshaps, вывода нет.</p>
+            <p className={s.hint}>10⭐ снимают 30 минут. Один раз с человека.</p>
             {post.burnReason === 'too_soon' ? <p className={s.hint}>Ещё рано: подожди 10 минут после публикации.</p> : null}
             {post.burnReason === 'too_late' ? <p className={s.hint}>Осталось меньше 10 минут — сжечь нельзя, только продлить.</p> : null}
             {post.burnReason === 'already' || post.burned ? <p className={s.hint}>Ты уже сжигал этот пост.</p> : null}
@@ -966,9 +1255,8 @@ function PostCard({
                   const inv = await etherApi<{ url: string }>('/api/ether/burn', { id: post.id })
                   const status = await openStarsInvoice(inv.url)
                   if (status === 'paid') {
-                    hapticSuccess()
-                    setBurnFlash(true)
-                    window.setTimeout(() => setBurnFlash(false), 1600)
+                    hapticNotification('warning')
+                    doBurnFx()
                     onChange(await etherApi<EtherState>(`/api/ether?sort=${sort}`))
                     showToast('Сожгли 30 мин', 'success')
                   }
@@ -977,13 +1265,18 @@ function PostCard({
               >
                 Сжечь за 10⭐
               </button>
-            ) : null}
+            ) : (
+              <button type="button" className={s.ctaSoft} data-testid="burn-alt-extend" onClick={() => { hapticPress(); setBurnOpen(false); setTip(true) }}>
+                Продлить вместо этого
+              </button>
+            )}
           </div>
         </BottomSheet>
       ) : null}
       {more ? (
         <BottomSheet open title="Пост" onClose={() => setMore(false)}>
           <div className={s.reportList} data-testid="post-menu">
+          <button type="button" className={s.reportRow} data-testid="share-post" onClick={() => { share(); setMore(false) }}>Поделиться</button>
           {post.author.kind === 'channel' && post.author.link ? (
             <>
               <button type="button" className={s.reportRow} onClick={() => { openChannel(); setMore(false) }}>Открыть канал</button>
@@ -1026,9 +1319,18 @@ function PostCard({
                 data-testid={`report-reason-${r.id}`}
                 onClick={async () => {
                   hapticPress()
-                  onChange(await etherApi<EtherState>('/api/ether/report', { id: post.id, reason: r.id, sort }))
+                  const res = await etherApi<EtherState & { report?: { removed?: boolean } }>('/api/ether/report', { id: post.id, reason: r.id, sort })
                   setReportOpen(false)
-                  showToast('Жалоба отправлена', 'success')
+                  hapticSuccess()
+                  onChange(res)
+                  if (res.report?.removed) showToast('Пост удалён', 'success')
+                  else showToast('Пост скрыт', 'success', {
+                    label: 'Вернуть',
+                    onClick: () => {
+                      hapticPress()
+                      void etherApi<EtherState>('/api/ether/unreport', { id: post.id, sort }).then(onChange).catch(() => showToast('Уже не вернуть', 'error'))
+                    },
+                  })
                 }}
               >
                 {r.label}
@@ -1088,16 +1390,33 @@ function ComposeSheet({
   origin,
   onClose,
   onPosted,
+  onUndone,
 }: {
   feed: EtherState
   tick: number
   origin?: DOMRect | null
   onClose: () => void
   onPosted: (s: EtherState) => void
+  onUndone: (s: EtherState) => void
 }) {
-  const [text, setText] = useState('')
-  const [hours, setHours] = useState(6)
-  const [as, setAs] = useState<'anon' | 'channel'>('anon')
+  const { showToast } = useToast()
+  const [text, setText] = useState(() => (typeof readPref('draft') === 'string' ? (readPref('draft') as string) : ''))
+  const [hours, setHours] = useState<number>(() => pickDefault(readPref('hours'), feed.lifetimes as number[], (feed.lifetimes as number[]).includes(6) ? 6 : (feed.lifetimes[0] as number)))
+  const [as, setAs] = useState<'anon' | 'channel'>(() => (readPref('as') === 'channel' && feed.channels.length ? 'channel' : 'anon'))
+  const area = useRef<HTMLTextAreaElement>(null)
+  useEffect(() => {
+    // клавиатура сразу: фокус после морфа, курсор в конец черновика
+    const id = window.setTimeout(() => {
+      const el = area.current
+      if (!el) return
+      el.focus({ preventScroll: true })
+      el.setSelectionRange(el.value.length, el.value.length)
+    }, reducedMotion() ? 0 : 320)
+    return () => window.clearTimeout(id)
+  }, [as])
+  useEffect(() => {
+    writePref('draft', text || undefined)
+  }, [text])
   const [channel, setChannel] = useState<number | null>(feed.channels[0]?.id ?? null)
   const [sourceId, setSourceId] = useState<string | null>(null)
   const [picks, setPicks] = useState<ChannelPick[]>([])
@@ -1108,7 +1427,7 @@ function ComposeSheet({
   const [preview, setPreview] = useState<string | undefined>()
   void tick
   const ch = feed.channels.find((c) => c.id === channel)
-  const blocked = Boolean(ch?.active)
+  const blocked = as === 'channel' && Boolean(ch?.active)
   const left = ch?.active ? Math.max(0, ch.active.expiresAt - Date.now()) : 0
   const bot = feed.bot || 'reshapsbot'
 
@@ -1143,13 +1462,29 @@ function ComposeSheet({
     <MorphSheet open title="Новый пост" origin={origin} onClose={onClose}>
       <div className={s.mTitle} style={{ marginBottom: 8 }}>От кого</div>
       <div className={s.seg} data-testid="author-seg">
-        <button type="button" className={as === 'anon' ? s.segOn : s.segBtn} onClick={() => { setAs('anon'); setSourceId(null) }}>Анонимно</button>
-        <button type="button" className={as === 'channel' ? s.segOn : s.segBtn} onClick={() => { setAs('channel'); setChannel(feed.channels[0]?.id ?? null) }}>От канала</button>
+        <button type="button" className={as === 'anon' ? s.segOn : s.segBtn} onClick={() => { hapticSelect(); setAs('anon'); setSourceId(null); writePref('as', 'anon') }}>Анонимно</button>
+        <button type="button" className={as === 'channel' ? s.segOn : s.segBtn} onClick={() => { hapticSelect(); setAs('channel'); setChannel(feed.channels[0]?.id ?? null); writePref('as', 'channel') }}>От канала</button>
       </div>
       {as === 'anon' ? (
         <>
-          <p className={s.hint} style={{ marginTop: 8 }}>Без имени и юзернейма — только текст и реакции.</p>
-          <textarea className={s.area} maxLength={500} placeholder="Что сейчас?" value={text} onChange={(e) => setText(e.target.value)} />
+          <textarea
+            ref={area}
+            className={s.area}
+            style={{ marginTop: 12 }}
+            maxLength={500}
+            placeholder="Что сейчас?"
+            value={text}
+            autoFocus
+            enterKeyHint="send"
+            data-testid="compose-text"
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                e.preventDefault()
+                document.querySelector<HTMLButtonElement>('[data-testid=compose-send]')?.click()
+              }
+            }}
+          />
           <div className={s.meta} style={{ margin: '8px 0 4px', textAlign: 'right' }}>{text.length}/500</div>
           <div className={s.photoPick}>
             <label className={s.photoBtn}>
@@ -1210,7 +1545,7 @@ function ComposeSheet({
       <div className={s.mTitle} style={{ margin: '14px 0 8px' }}>Сколько жить</div>
       <div className={s.pills}>
         {feed.lifetimes.map((h) => (
-          <button key={h} type="button" className={`${s.pill} ${hours === h ? s.pillOn : ''}`} onClick={() => setHours(h)}>
+          <button key={h} type="button" className={`${s.pill} ${hours === h ? s.pillOn : ''}`} data-testid={`life-${h}`} onClick={() => { hapticSelect(); setHours(h); writePref('hours', h) }}>
             {h === 1 ? '1 час' : `${h} ч`}
           </button>
         ))}
@@ -1220,6 +1555,7 @@ function ComposeSheet({
         type="button"
         className={s.cta}
         style={{ marginTop: 16 }}
+        data-testid="compose-send"
         disabled={busy || blocked || (as === 'anon' ? (!text.trim() && !photo) : !channel || !sourceId || !feed.channels.length)}
         onClick={async () => {
           setBusy(true)
@@ -1229,7 +1565,23 @@ function ComposeSheet({
               ? { hours, channelId: channel, sourceId, sort: feed.sort }
               : { text, hours, anon: true, photo, sort: feed.sort })
             hapticSuccess()
+            const draft = text
+            writePref('draft', undefined)
+            writePref('hours', hours)
             onPosted(r)
+            if (r.posted) {
+              const id = r.posted
+              showToast('Опубликовано', 'default', {
+                label: 'Отменить',
+                onClick: () => {
+                  hapticPress()
+                  if (draft) writePref('draft', draft)
+                  void etherApi<EtherState>('/api/ether/delete', { id, sort: feed.sort })
+                    .then((x) => { onUndone(x); showToast('Пост удалён, черновик сохранён') })
+                    .catch(() => showToast('Не получилось отменить', 'error'))
+                },
+              })
+            }
           } catch (e) {
             const st = e instanceof ApiError ? e.status : 0
             setErr(st === 429 ? 'Слишком часто. Подожди немного.' : st === 409 ? 'У канала уже есть живой пост.' : st === 400 ? 'Выбери пост или напиши текст.' : 'Не получилось опубликовать.')

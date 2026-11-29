@@ -1,6 +1,7 @@
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import styles from './BottomSheet.module.css'
+import { useBackButton } from '../lib/telegram.ts'
 
 type BottomSheetProps = {
   open: boolean
@@ -13,6 +14,7 @@ export function BottomSheet({ open, title, children, onClose }: BottomSheetProps
   const sheetRef = useRef<HTMLDivElement>(null)
   const backdropRef = useRef<HTMLButtonElement>(null)
   const drag = useRef({ y: 0, t: 0, active: false })
+  useBackButton(open, onClose)
 
   useEffect(() => {
     if (!open) return

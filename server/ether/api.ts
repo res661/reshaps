@@ -12,7 +12,7 @@ import {
   connectChannel,
   feed,
   publishPost,
-  reportPost,
+  reportPost, unreportPost, deletePost,
   startStarReaction,
   startTip,
   storyRow,
@@ -90,15 +90,25 @@ export async function etherApi(req: IncomingMessage, res: ServerResponse, path: 
     }
     if (req.method === 'POST' && path === '/api/ether/post') {
       const channelId = body.channelId != null ? Number(body.channelId) : undefined
+      let posted: string | undefined
       if (channelId && body.sourceId) {
-        await publishFromSource(owner, { hours: Number(body.hours), channelId, sourceId: String(body.sourceId) })
+        const made = (await publishFromSource(owner, { hours: Number(body.hours), channelId, sourceId: String(body.sourceId) })) as { id?: string } | undefined
+        posted = made?.id
       } else if (channelId) {
         return send(res, 400, { error: 'need_source' })
       } else {
-        publishPost(owner, { text: String(body.text ?? ''), hours: Number(body.hours), anon: true, photo: body.photo != null ? String(body.photo) : undefined })
+        posted = publishPost(owner, { text: String(body.text ?? ''), hours: Number(body.hours), anon: true, photo: body.photo != null ? String(body.photo) : undefined }).id
       }
       const sort = parseSort(body.sort)
-      return send(res, 200, pack(owner, sort))
+      return send(res, 200, { ...pack(owner, sort), posted })
+    }
+    if (req.method === 'POST' && path === '/api/ether/delete') {
+      deletePost(owner, String(body.id ?? ''))
+      return send(res, 200, pack(owner, parseSort(body.sort)))
+    }
+    if (req.method === 'POST' && path === '/api/ether/unreport') {
+      const r = unreportPost(owner, String(body.id ?? ''))
+      return send(res, 200, { ...pack(owner, parseSort(body.sort)), unreport: r })
     }
     if (req.method === 'POST' && path === '/api/ether/like') {
       const id = String(body.id ?? '')

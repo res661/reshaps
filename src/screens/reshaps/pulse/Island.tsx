@@ -135,7 +135,7 @@ export function MorphSheet({
           top: o.top,
           width: o.width,
           height: o.height,
-          borderRadius: 32,
+          borderRadius: 26,
           right: 'auto',
           bottom: 'auto',
         }

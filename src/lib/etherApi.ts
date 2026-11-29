@@ -172,6 +172,8 @@ export type EtherState = {
   starReactions?: Array<{ emoji: string; stars: number }>
   burnStars?: number
   events?: EtherEvent[]
+  /** id только что опубликованного поста — для «Отменить» */
+  posted?: string
   notices?: EtherNotice[]
   unreadNotices?: number
   credits?: number

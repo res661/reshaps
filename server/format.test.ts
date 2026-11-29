@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { leftLabel, compactCount, topReactions, splitReactions, isNegativeReaction } from '../src/screens/reshaps/pulse/format.ts'
+import { leftLabel, compactCount, topReactions, splitReactions, isNegativeReaction, lifeTint, optimisticReact, swipeAction, pickDefault } from '../src/screens/reshaps/pulse/format.ts'
 
 describe('leftLabel', () => {
   test('keeps remaining time on one compact line', () => {
@@ -62,5 +62,50 @@ describe('splitReactions', () => {
     assert.equal(isNegativeReaction('🤡'), true)
     assert.equal(isNegativeReaction('💩'), true)
     assert.deepEqual(splitReactions([]), { positive: [], negative: [] })
+  })
+})
+
+describe('lifeTint', () => {
+  test('blue while plenty of time, amber under 15 min, red under 5 min', () => {
+    assert.equal(lifeTint(3 * 3600_000), 'blue')
+    assert.equal(lifeTint(15 * 60_000), 'blue')
+    assert.equal(lifeTint(14 * 60_000), 'amber')
+    assert.equal(lifeTint(5 * 60_000), 'amber')
+    assert.equal(lifeTint(4 * 60_000 + 59_000), 'red')
+    assert.equal(lifeTint(0), 'red')
+  })
+})
+
+describe('optimisticReact', () => {
+  const base = [
+    { emoji: '❤️', count: 10, mine: false, paid: false, stars: 0 },
+    { emoji: '👎', count: 3, mine: true, paid: false, stars: 0 },
+  ]
+  test('switches my single free reaction like the server does', () => {
+    const r = optimisticReact(base, '❤️')
+    assert.deepEqual(r.map((x) => [x.emoji, x.count, x.mine]), [['❤️', 11, true], ['👎', 2, false]])
+  })
+  test('same emoji removes it; new emoji is appended', () => {
+    assert.deepEqual(optimisticReact(base, '👎').map((x) => [x.emoji, x.count, x.mine]), [['❤️', 10, false], ['👎', 2, false]])
+    const r = optimisticReact(base, '🤡')
+    assert.equal(r.find((x) => x.emoji === '🤡')?.mine, true)
+    assert.equal(r.find((x) => x.emoji === '👎')?.mine, false)
+  })
+})
+
+describe('swipeAction', () => {
+  test('right = react, left = extend, short or vertical = nothing', () => {
+    assert.equal(swipeAction(90, 10), 'react')
+    assert.equal(swipeAction(-90, 5), 'extend')
+    assert.equal(swipeAction(50, 0), null)
+    assert.equal(swipeAction(80, 70), null)
+  })
+})
+
+describe('pickDefault', () => {
+  test('keeps a valid saved value, falls back otherwise', () => {
+    assert.equal(pickDefault(24, [1, 6, 24], 6), 24)
+    assert.equal(pickDefault('x', [1, 6, 24], 6), 6)
+    assert.equal(pickDefault(undefined, [5, 15, 50], 5), 5)
   })
 })

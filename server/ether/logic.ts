@@ -258,6 +258,41 @@ export function reportPost(me: Owner, postId: string, reason: string, at = now()
   return { ok: true, hidden: true, removed }
 }
 
+function ownsPost(me: Owner, p: { author: EtherPostAuthorLike }) {
+  return (
+    (p.author.kind !== 'channel' && p.author.id === me.id) ||
+    (p.author.kind === 'channel' && ether.channels[String(p.author.channelId)]?.ownerId === me.id)
+  )
+}
+type EtherPostAuthorLike = { kind: string; id?: number; channelId?: number }
+
+/** Отмена жалобы («Вернуть» в тосте). Если пост уже снят пятой жалобой — вернуть нельзя. */
+export function unreportPost(me: Owner, postId: string) {
+  const p = ether.posts.find((x) => x.id === postId)
+  if (!p) throw Object.assign(new Error('gone'), { code: 409 })
+  if (!p.reports.includes(me.id)) return { ok: true, restored: false }
+  p.reports = p.reports.filter((id) => id !== me.id)
+  const log = ether.reportLog ?? []
+  for (let i = log.length - 1; i >= 0; i--) {
+    if (log[i]!.postId === postId && log[i]!.reporterId === me.id) {
+      log.splice(i, 1)
+      break
+    }
+  }
+  save()
+  return { ok: true, restored: true }
+}
+
+/** Удалить свой пост («Отменить» после публикации). Чужие — 403. */
+export function deletePost(me: Owner, postId: string) {
+  const p = ether.posts.find((x) => x.id === postId)
+  if (!p) throw Object.assign(new Error('not_found'), { code: 404 })
+  if (!ownsPost(me, p as unknown as { author: EtherPostAuthorLike })) throw Object.assign(new Error('not_mine'), { code: 403 })
+  ether.posts = ether.posts.filter((x) => x.id !== postId)
+  save()
+  return { ok: true }
+}
+
 export function startTip(me: Owner, postId: string, stars: number, at = now()) {
   purgeExpired(at)
   const p = ether.posts.find((x) => x.id === postId)
