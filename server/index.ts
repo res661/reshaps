@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { loadBoxEnv, loadEnv } from './env.ts'
+import { startPayloadReply } from './ether/share.ts'
 loadBoxEnv()
 loadEnv()
 
@@ -33,6 +34,17 @@ async function designUpdate(u: any) {
   if (msg.forward_origin || msg.forward_from_chat || msg.forward_date) return
   if (!/^\/start\b/.test(String(msg.text ?? ''))) return
   const url = state.webappUrl
+  const payload = String(msg.text ?? '').split(/\s+/)[1] ?? ''
+  const share = startPayloadReply(payload)
+  if (share) {
+    const markup = { inline_keyboard: [[share.button]] }
+    if (share.photo) {
+      const sent = await tg('sendPhoto', { chat_id: msg.chat.id, photo: share.photo, caption: share.text, parse_mode: 'HTML', reply_markup: markup }).catch(() => null)
+      if (sent) return
+    }
+    await tg('sendMessage', { chat_id: msg.chat.id, text: share.text, parse_mode: 'HTML', reply_markup: markup })
+    return
+  }
   await tg('sendMessage', {
     chat_id: msg.chat.id,
     text: '👋 <b>Reshaps</b> — Рестайм в Telegram.\n\nКороткие посты, которые появляются и исчезают: на час или на сутки, потом их нет. Можно написать от себя, анонимно или от канала.',

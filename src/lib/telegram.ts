@@ -81,6 +81,9 @@ type TelegramWebApp = {
   openTelegramLink?: (url: string) => void
   switchInlineQuery?: (query: string, chooseChatTypes?: string[]) => void
   shareMessage?: (msgId: string, callback?: (sent: boolean) => void) => void
+  shareToStory?: (mediaUrl: string, params?: { text?: string; widget_link?: { url: string; name?: string } }) => void
+  downloadFile?: (params: { url: string; file_name: string }, callback?: (accepted: boolean) => void) => void
+  openLink?: (url: string, options?: { try_instant_view?: boolean }) => void
   isVersionAtLeast?: (version: string) => boolean
   requestFullscreen?: () => void
   disableVerticalSwipes?: () => void
@@ -499,6 +502,40 @@ export function getInitData(): string {
 }
 
 /** Поделиться ссылкой: нативное окно Telegram «Переслать», вне Telegram — системное «Поделиться» или копирование */
+/** Сторис из мини-приложения (Bot API 7.8+). Ссылка-виджет видна только у Premium — Telegram сам решит. */
+export function shareStory(mediaUrl: string, text: string, link?: { url: string; name: string }): 'story' | 'unsupported' {
+  const tg = getTelegram()
+  if (DEMO) {
+    demoNotice('Макет: сторис отключены')
+    return 'story'
+  }
+  if (tg?.shareToStory && isTelegramEnv() && (tg.isVersionAtLeast?.('7.8') ?? true)) {
+    tg.shareToStory(mediaUrl, { text: text.slice(0, 200), ...(link ? { widget_link: link } : {}) })
+    return 'story'
+  }
+  return 'unsupported'
+}
+
+/** Сохранить картинку (для TikTok/Reels): downloadFile (8.0+), иначе открыть файл. */
+export function saveImage(url: string, fileName: string): Promise<'saved' | 'opened'> {
+  const tg = getTelegram()
+  if (tg?.downloadFile && isTelegramEnv() && (tg.isVersionAtLeast?.('8.0') ?? true)) {
+    return new Promise((resolve) => tg.downloadFile!({ url, file_name: fileName }, (ok) => resolve(ok ? 'saved' : 'opened')))
+  }
+  if (tg?.openLink && isTelegramEnv()) tg.openLink(url)
+  else window.open(url, '_blank', 'noopener')
+  return Promise.resolve('opened')
+}
+
+export async function copyText(text: string) {
+  try {
+    await navigator.clipboard?.writeText(text)
+    return true
+  } catch {
+    return false
+  }
+}
+
 export async function shareLink(url: string, text: string): Promise<'telegram' | 'shared' | 'copied'> {
   if (DEMO) {
     demoNotice('Макет: ссылки и отправка отключены')

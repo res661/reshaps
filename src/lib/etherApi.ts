@@ -42,6 +42,10 @@ export type EtherPost = {
   text: string
   createdAt: number
   expiresAt: number
+  /** сколько жизни добавили (+) или сняли (−) реакции */
+  reactLifeMs?: number
+  /** я уже подарил этому посту минуту реакцией */
+  lifeGiven?: boolean
   lifetimeHours: number
   extraHours: number
   leftMs: number
@@ -52,11 +56,17 @@ export type EtherPost = {
   reported: boolean
   author: EtherAuthor
   photo?: string
+  photoMeta?: { w: number; h: number; thumb?: string }
+  album?: { src: string; meta?: { w: number; h: number; thumb?: string } }[]
+  views?: number
+  poll?: { options: { text: string; count: number | null }[]; total: number; mine: number | null; results: boolean }
   likedBy: EtherPerson[]
   comments: EtherCommentView[]
   commentCount: number
   reactionMode: 'free' | 'stars'
   reactions: EtherReaction[]
+  /** посты каналов: реакции за звёзды отдельным рядом */
+  paidReactions?: EtherReaction[]
   lastBoost?: { name: string; hours: number; at: number; userId: number }
   inHall?: boolean
   hallUntil?: number
@@ -65,6 +75,10 @@ export type EtherPost = {
   burned?: boolean
   burnReason?: 'ok' | 'not_anon' | 'already' | 'too_soon' | 'too_late'
   burnMs?: number
+  saves?: number
+  burns?: number
+  /** буст: сколько ещё пост закреплён выше */
+  promoLeftMs?: number
 }
 
 export type EtherChannel = {
@@ -139,6 +153,10 @@ export type EtherProfile = {
   follows: EtherFollow[]
   purchases: EtherPurchase[]
   spentStars: number
+  promo?: { post: { hours: number; stars: number }[]; profile: { hours: number; stars: number }[] }
+  profilePromoLeftMs?: number
+  /** тестовая панель: только для RESHAPS_ADMIN_IDS (проверка на сервере) */
+  admin?: boolean
   addChannel?: string
   bot?: string
 }
@@ -171,6 +189,7 @@ export type EtherState = {
   freeReactions?: string[]
   starReactions?: Array<{ emoji: string; stars: number }>
   burnStars?: number
+  burnTiers?: { minutes: number; stars: number }[]
   events?: EtherEvent[]
   /** id только что опубликованного поста — для «Отменить» */
   posted?: string

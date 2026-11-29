@@ -22,6 +22,7 @@ import { pulseApi } from './pulse/api.ts'
 import { channelsEnabled, friendsEnabled } from './pulse/flag.ts'
 import { setInitPhoto } from './initPhoto.ts'
 import { etherApi } from './ether/api.ts'
+import { serveShare } from './ether/share.ts'
 
 const DIST = resolve('dist')
 const TYPES: Record<string, string> = {
@@ -311,6 +312,7 @@ export function startHttp(port: number) {
   const server = createServer((req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost')
     if (url.pathname === '/health') return send(res, 200, { ok: true })
+    if ((url.pathname.startsWith('/s/') || url.pathname.startsWith('/p/')) && serveShare(req, res, url)) return
     const card = url.pathname.match(/^\/card\/([a-f0-9]{20})\.jpg$/)
     if (card) {
       const buf = cardJpeg(card[1])

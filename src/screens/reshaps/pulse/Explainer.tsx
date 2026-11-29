@@ -2,6 +2,7 @@
 import { Clock, Ghost, Hourglass, Megaphone, Sparkles, Star, ListFilter, Flame } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { BottomSheet } from '../../../components/BottomSheet.tsx'
+import { HeartPulse } from 'lucide-react'
 import { hapticPress } from '../../../lib/telegram.ts'
 import s from './pulse.module.css'
 
@@ -39,12 +40,18 @@ const CARDS = [
   {
     icon: Flame,
     title: 'Сжечь пост',
-    text: 'Анонимный пост можно сжечь: 10⭐ = −30 минут, один раз с человека. Не в первые и не в последние 10 минут. Полоска вспыхнет огнём.',
+    text: 'Анонимный пост можно сжечь один раз: −30, −45 или −50 минут за 10, 15 или 20⭐. Не в первые и не в последние 10 минут. Полоска вспыхнет огнём.',
   },
   {
     icon: Flame,
     title: 'Реакции и догорание',
     text: 'Личные и анонимные посты получают свободные реакции, в том числе резкие. Карточка тускнеет и в конце растворяется.',
+  },
+  {
+    icon: HeartPulse,
+    title: 'Реакции дарят время',
+    text: 'Первая положительная реакция человека дарит посту минуту — один раз. Негатив время не трогает, убавляет только сжигание.',
+    visual: 'react-life' as const,
   },
   {
     icon: ListFilter,
@@ -84,6 +91,7 @@ export function Explainer({ open, onClose }: { open: boolean; onClose: () => voi
                   <Icon size={28} strokeWidth={1.7} />
                 </span>
                 <h2>{c.title}</h2>
+                {'visual' in c && c.visual === 'react-life' ? <ReactLifeVisual /> : null}
                 <p>{c.text}</p>
               </section>
             )
@@ -96,5 +104,32 @@ export function Explainer({ open, onClose }: { open: boolean; onClose: () => voi
         </div>
       </div>
     </BottomSheet>
+  )
+}
+
+/** Наглядно: плюс-реакции чуть удлиняют полоску, минус — чуть укорачивают. Цифры из REACTION_LIFE на сервере. */
+function ReactLifeVisual() {
+  return (
+    <div className={s.rlVis} data-testid="react-life-visual">
+      <div className={s.rlRow}>
+        <span className={s.rlEmo}>❤️🔥😂👍</span>
+        <span className={`${s.rlBar} ${s.rlUp}`}><i /></span>
+        <span className={`${s.rlTag} ${s.rlTagUp}`}>+1 мин</span>
+      </div>
+      <div className={s.rlRow}>
+        <span className={s.rlEmo}>👎🤡💩</span>
+        <span className={s.rlBar}><i /></span>
+        <span className={s.rlTag} style={{ color: 'var(--p-sec)' }}>0</span>
+      </div>
+      <div className={s.rlRow}>
+        <span className={s.rlEmo}>🔥 сжечь</span>
+        <span className={`${s.rlBar} ${s.rlDown}`}><i /></span>
+        <span className={`${s.rlTag} ${s.rlTagDown}`}>−30…50</span>
+      </div>
+      <div className={s.rlCaps}>
+        <span>один раз с человека</span>
+        <span>до +60 мин на пост</span>
+      </div>
+    </div>
   )
 }

@@ -1,5 +1,5 @@
 /** Рестайм — лента коротких постов. Раздел «Друзья» скрыт флагом. */
-import { ChevronLeft, Flag, Flame, Heart, ImagePlus, Info, MessageCircle, MoreHorizontal, Plus, Share, Star } from 'lucide-react'
+import { BarChart3, ChevronLeft, ChevronRight, Eye, Flag, Flame, Forward, Heart, ImagePlus, Info, MessageCircle, MoreHorizontal, Plus, Share, Star } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react'
 import { useToast } from '../../../components/useToast.ts'
 import { BottomSheet } from '../../../components/BottomSheet.tsx'
@@ -19,7 +19,6 @@ import {
   inviteFriend,
   openStarsInvoice,
   openTelegramLink,
-  shareLink,
   useBackButton,
   useMainButton,
 } from '../../../lib/telegram.ts'
@@ -30,6 +29,9 @@ import { Profile } from './Profile.tsx'
 import { Dissolve } from './Dissolve.tsx'
 import { Island, MorphSheet } from './Island.tsx'
 import { ReactIsland } from './ReactIsland.tsx'
+import { Album, PostMedia } from './Media.tsx'
+import { Poll } from './Poll.tsx'
+import { LandingSheet, ShareSheet, deepPostId } from './Share.tsx'
 import { isNegativeReaction, leftLabel, lifeTint, optimisticReact, pickDefault, splitReactions, swipeAction, SWIPE_TRIGGER, topReactions } from './format.ts'
 import { readFeedCache, readPref, writeFeedCache, writePref } from './cache.ts'
 import { Burst, PullIndicator, RollCount, SkeletonCard, reducedMotion, useFlip, usePullToRefresh } from './fx.tsx'
@@ -56,6 +58,22 @@ function rainFor(kind: string) {
   if (kind === 'pat') return ['🪐', '✨', '💛', '🪐']
   if (kind === 'poke') return ['📡', '✨', '⚡', '💫']
   return ['✨', '✦', '🌟', '✨']
+}
+
+function commentWord(n: number) {
+  const a = n % 100
+  const b = n % 10
+  if (a > 10 && a < 20) return 'комментариев'
+  if (b === 1) return 'комментарий'
+  if (b > 1 && b < 5) return 'комментария'
+  return 'комментариев'
+}
+
+function compactViews(n: number) {
+  if (n < 1000) return String(n)
+  if (n < 10_000) return `${(n / 1000).toFixed(1).replace('.', ',').replace(/,0$/, '')}K`
+  if (n < 1_000_000) return `${Math.floor(n / 1000)}K`
+  return `${(n / 1_000_000).toFixed(1).replace('.', ',').replace(/,0$/, '')}M`
 }
 
 function timeAgo(ts: number) {
@@ -148,6 +166,8 @@ export function PulseApp({ nav, friends = false }: { nav: Nav; friends?: boolean
   const seenEvents = useRef(new Set<string>())
   const primedEvents = useRef(false)
   const deepPost = useRef<string | null>(null)
+  const [landing, setLanding] = useState<string | null>(null)
+  const { showToast: rootToast } = useToast()
   const [compose, setCompose] = useState(false)
   const [composeOrigin, setComposeOrigin] = useState<DOMRect | null>(null)
   const [activity, setActivity] = useState(false)
@@ -220,7 +240,8 @@ export function PulseApp({ nav, friends = false }: { nav: Nav; friends?: boolean
       }
     })()
     const start = getTelegram()?.initDataUnsafe?.start_param ?? new URLSearchParams(window.location.search).get('startapp') ?? ''
-    if (start.startsWith('p_')) deepPost.current = start.slice(2)
+    const deep = deepPostId(start, new URLSearchParams(window.location.search).get('post'))
+    if (deep) setLanding(deep)
     if (start.startsWith('inv_')) {
       void pulseApi('/api/pulse/invite', { code: start }).then(() => reloadPulse()).catch(() => {})
     }
@@ -329,6 +350,21 @@ export function PulseApp({ nav, friends = false }: { nav: Nav; friends?: boolean
         <NoticesSheet open notices={feed?.notices ?? []} onClose={() => setActivity(false)} />
       ) : null}
       {explainer ? <Explainer open onClose={() => setExplainer(false)} /> : null}
+      {landing ? (
+        <LandingSheet
+          id={landing}
+          stars={feed?.tipAmounts?.[0] ?? 5}
+          starsPerHour={feed?.starsPerHour ?? 5}
+          toast={rootToast}
+          onClose={() => setLanding(null)}
+          onSaved={() => void reloadEther().catch(() => {})}
+          onShowInFeed={(id) => {
+            deepPost.current = id
+            setLanding(null)
+            setTick((n) => n + 1)
+          }}
+        />
+      ) : null}
 
       {rain ? (
         <div className={s.rain} aria-hidden>
@@ -745,7 +781,7 @@ function CometsHome({
         <><SkeletonCard i={0} /><SkeletonCard i={1} /><SkeletonCard i={2} /></>
       ) : posts.length ? (
         <div ref={list}>
-          {posts.map((p, i) => <PostCard key={p.id} post={p} enter={enterOf(p.id, i)} starsPerHour={feed.starsPerHour} amounts={feed.tipAmounts} onChange={onChange} sort={sort} flash={flashes[p.id]} follows={feed.follows} bot={feed.bot} />)}
+          {posts.map((p, i) => <PostCard key={p.id} post={p} enter={enterOf(p.id, i)} starsPerHour={feed.starsPerHour} amounts={feed.tipAmounts} onChange={onChange} sort={sort} flash={flashes[p.id]} follows={feed.follows} bot={feed.bot} burnTiers={feed.burnTiers} />)}
         </div>
       ) : (
         <div className={`${s.card} ${s.empty}`}>
@@ -790,8 +826,9 @@ function PostCard({
   flash,
   follows,
   enter,
-  bot,
+  burnTiers: burnTiersProp,
 }: {
+  burnTiers?: { minutes: number; stars: number }[]
   enter?: { kind: 'stagger' | 'fresh' | null; i: number }
   bot?: string
   post: EtherPost
@@ -818,6 +855,7 @@ function PostCard({
   const [ring, setRing] = useState(false)
   const [burst, setBurst] = useState<{ at: 'pos' | 'neg' | 'all' | 'star' | 'ember'; seed: number } | null>(null)
   const [opt, setOpt] = useState<EtherReaction[] | null>(null)
+  const [lifeTick, setLifeTick] = useState<'up' | 'down' | null>(null)
   const [drag, setDrag] = useState(0)
   const [settling, setSettling] = useState(false)
   const touch = useRef<{ x: number; y: number; axis: 'x' | 'y' | null; armed: boolean } | null>(null)
@@ -883,9 +921,9 @@ function PostCard({
   const fade = hall ? 1 : Math.max(0.38, Math.min(1, 0.38 + life * 0.62))
   const where =
     post.author.kind === 'channel'
-      ? `В канале ${post.author.username ? '@' + post.author.username : post.author.title}`
+      ? (post.author.username ? '@' + post.author.username : 'канал')
       : post.author.kind === 'anon'
-        ? 'Анонимно'
+        ? ''
         : 'Рестайм'
   const openChannel = () => {
     if (post.author.link) openTelegramLink(post.author.link)
@@ -897,8 +935,12 @@ function PostCard({
   const negLead = topReactions(sides.negative, 2)
   const reactLead = topReactions(reactions)
   const isAnon = post.author.kind === 'anon'
+  /** анонимные и канальные посты: плюс и минус отдельно */
+  const split = isAnon || post.author.kind === 'channel'
+  const paidList = post.paidReactions ?? []
+  const paidLead = topReactions(paidList)
   const tint = hall ? 'blue' : lifeTint(left)
-  const freeReact = post.author.kind !== 'channel'
+  const freeReact = true
 
   /** Один тап — реакция сразу, без ожидания сервера. Ошибка — откат и тост. */
   const quickReact = async (emoji: string, side: 'pos' | 'neg' | 'all') => {
@@ -906,6 +948,11 @@ function PostCard({
     const adding = !before.some((r) => r.emoji === emoji && r.mine)
     hapticImpact(adding ? 'medium' : 'soft')
     setOpt(optimisticReact(before, emoji))
+    // первая положительная реакция человека дарит посту минуту — крошечная зелёная вспышка полоски
+    if (adding && !hall && !post.lifeGiven && !isNegativeReaction(emoji)) {
+      setLifeTick('up')
+      window.setTimeout(() => setLifeTick(null), 700)
+    }
     window.requestAnimationFrame(() => {
       bounce(side === 'pos' ? posRef.current : side === 'neg' ? negRef.current : allRef.current, adding)
       if (adding) fireBurst(side)
@@ -918,7 +965,7 @@ function PostCard({
       setOpt(null)
     }
   }
-  const sideOf = (emoji: string): 'pos' | 'neg' | 'all' => (!isAnon ? 'all' : isNegativeReaction(emoji) ? 'neg' : 'pos')
+  const sideOf = (emoji: string): 'pos' | 'neg' | 'all' => (!split ? 'all' : isNegativeReaction(emoji) ? 'neg' : 'pos')
   /** Тап по пилюле — островок с реакциями этой группы прямо над ней. */
   const tapPill = (side: 'pos' | 'neg' | 'all') => {
     if (longFired.current) {
@@ -952,7 +999,7 @@ function PostCard({
       lastTap.current = 0
       const mineHeart = reactions.some((r) => r.emoji === '❤️' && r.mine)
       if (!mineHeart) void quickReact('❤️', sideOf('❤️'))
-      else bounce(isAnon ? posRef.current : allRef.current, false)
+      else bounce(split ? posRef.current : allRef.current, false)
     } else lastTap.current = nowT
   }
   /** Свайп: вправо — ❤️, влево — продлить. От краёв экрана не ловим — там жесты Telegram. */
@@ -995,7 +1042,7 @@ function PostCard({
       if (act === 'react') {
         if (freeReact) {
           if (!reactions.some((r) => r.emoji === '❤️' && r.mine)) void quickReact('❤️', sideOf('❤️'))
-          else bounce(isAnon ? posRef.current : allRef.current, false)
+          else bounce(split ? posRef.current : allRef.current, false)
         } else setReactOpen('all')
       } else if (act === 'extend') {
         hapticPress()
@@ -1004,11 +1051,12 @@ function PostCard({
     },
   }
   const [lastTip, setLastTip] = useState(() => pickDefault(readPref('tip'), amounts, amounts[0] ?? 5))
+  const burnTiers = burnTiersProp ?? [{ minutes: 30, stars: 10 }, { minutes: 45, stars: 15 }, { minutes: 50, stars: 20 }]
+  const [lastBurn, setLastBurn] = useState(() => pickDefault(readPref('burn'), burnTiers.map((x) => x.minutes), burnTiers[0]!.minutes))
+  const [shareOpen, setShareOpen] = useState(false)
   const share = () => {
     hapticPress()
-    const link = `https://t.me/${bot || 'reshapsbot'}?startapp=p_${post.id}`
-    const head = post.text ? post.text.replace(/\s+/g, ' ').slice(0, 90) : 'Пост в Рестайме'
-    void shareLink(link, `${head}${post.text && post.text.length > 90 ? '…' : ''} · исчезнет через ${leftLabel(left)}`)
+    setShareOpen(true)
   }
 
   useEffect(() => {
@@ -1069,32 +1117,32 @@ function PostCard({
             <Avatar name={post.author.title} letter={post.author.letter} colors={post.author.colors} photoUrl={post.author.photoUrl} size="sm" />
             <span className={s.body}>
               <span className={s.name}>{post.author.title}{post.author.mine ? ' · ты' : ''}</span>
-              <span className={s.meta}>{where} · {timeAgo(post.createdAt)}</span>
+              <span className={s.meta}>{where ? `${where} · ` : ''}{timeAgo(post.createdAt)}{!hall && (post.promoLeftMs ?? 0) > 0 ? <span className={s.promoTag} data-testid="promo-tag"> · буст</span> : null}</span>
             </span>
           </button>
           <button type="button" className={s.cardMore} data-testid="post-more" aria-label="Ещё" onClick={() => { hapticPress(); setMore(true) }}>
             <MoreHorizontal size={20} strokeWidth={1.7} />
           </button>
         </div>
-        {post.text ? <p className={s.postText}><RichText text={post.text} /></p> : null}
-        {post.photo ? (
-          <button type="button" className={s.media} onClick={() => { hapticPress(); if (post.author.kind === 'channel') openChannel() }}>
-            <img src={post.photo} alt="" />
-          </button>
+        {post.album && post.album.length > 1 ? (
+          <Album items={post.album} />
+        ) : post.photo ? (
+          <PostMedia src={post.photo} meta={post.photoMeta} onClick={() => { hapticPress(); if (post.author.kind === 'channel') openChannel() }} />
         ) : null}
-        <div
-          className={`${s.life} ${tint === 'red' ? s.lifeRed : tint === 'amber' ? s.lifeAmber : ''} ${grow ? s.lifeGrow : ''} ${burnFlash ? s.lifeBurnFlash : ''}`}
+        {post.text ? <p className={s.postText}><RichText text={post.text} /></p> : null}
+        {post.poll ? <Poll post={post} sort={sort} onChange={onChange} /> : null}
+          <div
+          className={`${s.life} ${s.tgLife} ${tint === 'red' ? s.lifeRed : tint === 'amber' ? s.lifeAmber : ''} ${grow ? s.lifeGrow : ''} ${burnFlash ? s.lifeBurnFlash : ''} ${lifeTick === 'up' ? s.lifeTickUp : lifeTick === 'down' ? s.lifeTickDown : ''}`}
           data-testid="life-bar"
           data-tint={tint}
-          data-flash={grow ? 'extend' : burnFlash ? 'burn' : undefined}
+          data-flash={grow ? 'extend' : burnFlash ? 'burn' : lifeTick ? `tick-${lifeTick}` : undefined}
         >
           <i style={{ width: `${Math.round(Math.max(2, life * 100))}%` }} />
           {burnFlash ? <span className={s.fireBurst} aria-hidden>🔥🔥🔥</span> : null}
           {burst?.at === 'ember' ? <span className={s.burstAnchor} style={{ left: `${Math.round(Math.max(2, life * 100))}%` } as CSSProperties}><Burst kind="ember" seed={burst.seed} /></span> : null}
         </div>
-        <div className={s.postFoot} data-testid="post-foot">
-          <div className={s.footMain}>
-            {isAnon ? (
+        <div className={s.tgReacts} data-testid="post-foot">
+            {split ? (
               <>
                 <button
                   type="button"
@@ -1130,6 +1178,23 @@ function PostCard({
                   <RollCount value={negLead.total} />
                   {burst?.at === 'neg' ? <Burst kind="neg" seed={burst.seed} /> : null}
                 </button>
+                {paidList.length ? (
+                  <button
+                    type="button"
+                    ref={allRef}
+                    className={`${s.reactPill} ${s.reactPillPaid} ${paidList.some((r) => r.mine) ? s.reactPillOn : ''}`}
+                    data-testid="react-pill-paid"
+                    aria-label="Реакции за звёзды"
+                    onClick={() => tapPill('all')}
+                    {...pressHandlers('all')}
+                  >
+                    <span className={s.reactStack} aria-hidden>
+                      {(paidLead.emojis.length ? paidLead.emojis.slice(0, 1) : ['⭐']).map((e) => <span key={e}>{e}</span>)}
+                    </span>
+                    {paidLead.total ? <RollCount value={paidLead.total} /> : null}
+                    {burst?.at === 'all' ? <Burst kind="star" seed={burst.seed} /> : null}
+                  </button>
+                ) : null}
               </>
             ) : (
               <button
@@ -1150,22 +1215,31 @@ function PostCard({
                 {burst?.at === 'all' ? <Burst kind="heart" seed={burst.seed} /> : null}
               </button>
             )}
-            <button type="button" className={s.act} aria-label="Комментарии" onClick={() => { hapticPress(); setComments(true) }}>
-              <MessageCircle size={17} strokeWidth={1.7} /> <RollCount value={post.commentCount ?? 0} />
+          <button ref={starRef} type="button" className={`${s.timeBtn} ${s.timeBtnUp} ${s.actRel}`} aria-label="Продлить на час" data-testid="extend-btn" onClick={() => { hapticPress(); setTip(true) }}>
+            <Star size={14} strokeWidth={2} fill="currentColor" />+1ч
+            {burst?.at === 'star' ? <Burst kind="star" seed={burst.seed} /> : null}
+          </button>
+          {isAnon && !hall && post.canBurn ? (
+            <button type="button" className={`${s.timeBtn} ${s.timeBtnBurn}`} aria-label="Сжечь время" data-testid="burn-btn" onClick={() => { hapticPress(); setBurnOpen(true) }}>
+              <Flame size={14} strokeWidth={2} fill="currentColor" /><span className={s.burnLabel}>Сжечь</span>
             </button>
-            <button ref={starRef} type="button" className={`${s.act} ${s.actRel}`} aria-label="Продлить" data-testid="extend-btn" onClick={() => { hapticPress(); setTip(true) }}>
-              <Star size={17} strokeWidth={1.7} /> <RollCount value={post.stars} />
-              {burst?.at === 'star' ? <Burst kind="star" seed={burst.seed} /> : null}
-            </button>
-            {isAnon && !hall ? (
-              <button type="button" className={`${s.act} ${s.actIcon}`} aria-label="Сжечь" data-testid="burn-btn" onClick={() => { hapticPress(); setBurnOpen(true) }}>
-                <Flame size={17} strokeWidth={1.7} />
-              </button>
-            ) : null}
-          </div>
-          <span className={`${s.timer} ${!hall && left < 15 * 60_000 ? s.timerLow : ''}`} data-testid="timer">{hall ? leftLabel(Math.max(0, (post.hallUntil ?? 0) - Date.now())) : leftLabel(left)}</span>
+          ) : null}
+          <span className={s.tgMeta}>
+            {post.views ? <span className={s.tgViews}><Eye size={13} strokeWidth={2} />{compactViews(post.views)}</span> : null}
+            <span className={`${s.timer} ${!hall && left < 15 * 60_000 ? s.timerLow : ''}`} data-testid="timer">{hall ? leftLabel(Math.max(0, (post.hallUntil ?? 0) - Date.now())) : leftLabel(left)}</span>
+          </span>
         </div>
+        <button type="button" className={s.tgComments} data-testid="comments-bar" onClick={() => { hapticPress(); setComments(true) }}>
+          <MessageCircle size={20} strokeWidth={1.8} />
+          <span>{post.commentCount ? `${post.commentCount} ${commentWord(post.commentCount)}` : 'Прокомментировать'}</span>
+          <ChevronRight size={18} strokeWidth={2} className={s.tgChevron} />
+        </button>
       </article>
+        {!hall ? (
+          <button type="button" className={s.tgShare} aria-label="Поделиться" data-testid="share-btn" onClick={share}>
+            <Forward size={18} strokeWidth={2.2} fill="currentColor" />
+          </button>
+        ) : null}
         <Dissolve play={dissolving} onDone={finishDissolve} />
       </div>
       {tip ? (
@@ -1204,7 +1278,7 @@ function PostCard({
       {reactOpen ? (
         <ReactIsland
           anchor={(reactOpen === 'pos' ? posRef.current : reactOpen === 'neg' ? negRef.current : allRef.current) ?? document.body}
-          items={reactOpen === 'pos' ? sides.positive : reactOpen === 'neg' ? sides.negative : reactions}
+          items={reactOpen === 'pos' ? sides.positive : reactOpen === 'neg' ? sides.negative : paidList.length ? paidList : reactions}
           tone={reactOpen}
           onClose={() => setReactOpen(null)}
           onPick={async (r) => {
@@ -1224,38 +1298,51 @@ function PostCard({
       ) : null}
       {burnOpen ? (
 
-        <BottomSheet open title="Сжечь 30 мин" onClose={() => setBurnOpen(false)}>
+        <BottomSheet open title="Сжечь время" onClose={() => setBurnOpen(false)}>
           <div data-testid="burn-sheet">
-            <p className={s.hint}>10⭐ снимают 30 минут. Один раз с человека.</p>
-            {post.burnReason === 'too_soon' ? <p className={s.hint}>Ещё рано: подожди 10 минут после публикации.</p> : null}
-            {post.burnReason === 'too_late' ? <p className={s.hint}>Осталось меньше 10 минут — сжечь нельзя, только продлить.</p> : null}
-            {post.burnReason === 'already' || post.burned ? <p className={s.hint}>Ты уже сжигал этот пост.</p> : null}
             {post.canBurn ? (
-              <button
-                type="button"
-                className={s.burnCta}
-                onClick={async () => {
-                  const inv = await etherApi<{ url: string }>('/api/ether/burn', { id: post.id })
-                  const status = await openStarsInvoice(inv.url)
-                  if (status === 'paid') {
-                    hapticNotification('warning')
-                    doBurnFx()
-                    onChange(await etherApi<EtherState>(`/api/ether?sort=${sort}`))
-                    showToast('Сожгли 30 мин', 'success')
-                  }
-                  setBurnOpen(false)
-                }}
-              >
-                Сжечь за 10⭐
-              </button>
+              <>
+                <div className={s.tipGrid} data-testid="burn-grid">
+                  {burnTiers.map((tier) => (
+                    <button
+                      key={tier.minutes}
+                      type="button"
+                      className={`${s.tipTile} ${s.burnTile} ${tier.minutes === lastBurn ? s.burnTileOn : ''}`}
+                      data-testid={`burn-${tier.minutes}`}
+                      onClick={async () => {
+                        hapticImpact('heavy')
+                        setLastBurn(tier.minutes)
+                        writePref('burn', tier.minutes)
+                        const inv = await etherApi<{ url: string }>('/api/ether/burn', { id: post.id, minutes: tier.minutes })
+                        const status = await openStarsInvoice(inv.url)
+                        if (status === 'paid') {
+                          hapticNotification('warning')
+                          doBurnFx()
+                          onChange(await etherApi<EtherState>(`/api/ether?sort=${sort}`))
+                          showToast(`Сожгли ${tier.minutes} мин`, 'success')
+                        }
+                        setBurnOpen(false)
+                      }}
+                    >
+                      <span className={s.tipHours}>−{tier.minutes}</span>
+                      <span className={s.tipStars}>мин · {tier.stars}⭐</span>
+                    </button>
+                  ))}
+                </div>
+                <p className={s.tipNote}>Один раз с человека. Звёзды идут в Reshaps.</p>
+              </>
             ) : (
-              <button type="button" className={s.ctaSoft} data-testid="burn-alt-extend" onClick={() => { hapticPress(); setBurnOpen(false); setTip(true) }}>
-                Продлить вместо этого
-              </button>
+              <>
+                <p className={s.hint}>{post.burnReason === 'too_soon' ? 'Первые 10 минут сжечь нельзя.' : post.burnReason === 'too_late' ? 'Осталось меньше 10 минут — только продлить.' : 'Ты уже сжигал этот пост.'}</p>
+                <button type="button" className={s.ctaSoft} data-testid="burn-alt-extend" onClick={() => { hapticPress(); setBurnOpen(false); setTip(true) }}>
+                  Продлить вместо этого
+                </button>
+              </>
             )}
           </div>
         </BottomSheet>
       ) : null}
+      {shareOpen ? <ShareSheet post={post} onClose={() => setShareOpen(false)} toast={showToast} /> : null}
       {more ? (
         <BottomSheet open title="Пост" onClose={() => setMore(false)}>
           <div className={s.reportList} data-testid="post-menu">
@@ -1406,8 +1493,12 @@ function ComposeSheet({
   const [picksLoad, setPicksLoad] = useState(false)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
-  const [photo, setPhoto] = useState<string | undefined>()
-  const [preview, setPreview] = useState<string | undefined>()
+  /** альбом как в Telegram: до 4 фото */
+  const [shots, setShots] = useState<{ url: string; preview: string }[]>([])
+  const photo = shots[0]?.url
+  /** опрос: null — выключен; иначе список вариантов (2–10) */
+  const [pollOpts, setPollOpts] = useState<string[] | null>(null)
+  const pollReady = pollOpts ? pollOpts.filter((o) => o.trim()).length >= 2 : false
   void tick
   const ch = feed.channels.find((c) => c.id === channel)
   const blocked = as === 'channel' && Boolean(ch?.active)
@@ -1437,8 +1528,7 @@ function ComposeSheet({
     })
     if (!res.ok) throw new ApiError(res.status)
     const j = (await res.json()) as { url: string }
-    setPhoto(j.url)
-    setPreview(URL.createObjectURL(file))
+    setShots((cur) => [...cur, { url: j.url, preview: URL.createObjectURL(file) }].slice(0, 4))
   }
 
   return (
@@ -1469,19 +1559,57 @@ function ComposeSheet({
             }}
           />
           <div className={s.meta} style={{ margin: '8px 0 4px', textAlign: 'right' }}>{text.length}/500</div>
+          {pollOpts ? (
+            <div className={s.pollEdit} data-testid="poll-edit">
+              <div className={s.pollEditHead}>Варианты ответа</div>
+              {pollOpts.map((o, i) => (
+                <div key={i} className={s.pollEditRow}>
+                  <input
+                    className={s.pollEditInput}
+                    value={o}
+                    maxLength={100}
+                    placeholder={`Вариант ${i + 1}`}
+                    data-testid={`poll-input-${i}`}
+                    onChange={(e) => setPollOpts((cur) => cur!.map((x, j) => (j === i ? e.target.value : x)))}
+                  />
+                  {pollOpts.length > 2 ? (
+                    <button type="button" className={s.pollEditDel} aria-label="Убрать вариант" onClick={() => setPollOpts((cur) => cur!.filter((_, j) => j !== i))}>×</button>
+                  ) : null}
+                </div>
+              ))}
+              {pollOpts.length < 10 ? (
+                <button type="button" className={s.pollEditAdd} data-testid="poll-add" onClick={() => { hapticSelect(); setPollOpts((cur) => [...cur!, '']) }}>+ Добавить вариант</button>
+              ) : null}
+              <div className={s.pollEditNote}>Голосование анонимное · текст поста — вопрос</div>
+            </div>
+          ) : null}
           <div className={s.photoPick}>
-            <label className={s.photoBtn}>
-              <ImagePlus size={16} strokeWidth={1.7} /> Фото
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={(e) => {
-                  const f = e.target.files?.[0]
-                  if (f) void pickPhoto(f).catch(() => setErr('Не получилось загрузить фото.'))
-                }}
-              />
-            </label>
-            {preview ? <img className={s.photoPrev} src={preview} alt="" /> : null}
+            {shots.length < 4 ? (
+              <label className={s.photoBtn} data-testid="compose-photo">
+                <ImagePlus size={16} strokeWidth={1.7} /> {shots.length ? 'Ещё' : 'Фото'}
+                <input
+                  type="file"
+                  multiple
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(e) => {
+                    const files = Array.from(e.target.files ?? []).slice(0, 4 - shots.length)
+                    e.target.value = ''
+                    void (async () => {
+                      for (const f of files) await pickPhoto(f)
+                    })().catch(() => setErr('Не получилось загрузить фото.'))
+                  }}
+                />
+              </label>
+            ) : null}
+            <button type="button" className={`${s.photoBtn} ${pollOpts ? s.photoBtnOn : ''}`} data-testid="compose-poll" onClick={() => { hapticSelect(); setPollOpts((cur) => (cur ? null : ['', ''])) }}>
+              <BarChart3 size={16} strokeWidth={1.7} /> Опрос
+            </button>
+            {shots.map((x, i) => (
+              <span key={x.url} className={s.photoPrevWrap}>
+                <img className={s.photoPrev} src={x.preview} alt="" />
+                <button type="button" className={s.photoDel} aria-label="Убрать фото" onClick={() => { hapticSelect(); setShots((cur) => cur.filter((_, j) => j !== i)) }}>×</button>
+              </span>
+            ))}
           </div>
         </>
       ) : (
@@ -1539,14 +1667,14 @@ function ComposeSheet({
         className={s.cta}
         style={{ marginTop: 16 }}
         data-testid="compose-send"
-        disabled={busy || blocked || (as === 'anon' ? (!text.trim() && !photo) : !channel || !sourceId || !feed.channels.length)}
+        disabled={busy || blocked || (as === 'anon' ? (pollOpts ? !text.trim() || !pollReady : !text.trim() && !photo) : !channel || !sourceId || !feed.channels.length)}
         onClick={async () => {
           setBusy(true)
           setErr('')
           try {
             const r = await etherApi<EtherState>('/api/ether/post', as === 'channel'
               ? { hours, channelId: channel, sourceId, sort: feed.sort }
-              : { text, hours, anon: true, photo, sort: feed.sort })
+              : { text, hours, anon: true, photo, photos: shots.map((x) => x.url), poll: pollOpts ? pollOpts.filter((o) => o.trim()) : undefined, sort: feed.sort })
             hapticSuccess()
             const draft = text
             writePref('draft', undefined)

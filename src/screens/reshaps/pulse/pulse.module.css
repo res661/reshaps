@@ -459,14 +459,31 @@
   -webkit-appearance: none;
   appearance: none;
 }
-.media img {
+.media { position: relative; isolation: isolate; background: var(--p-field); max-height: 70vh; }
+.mediaBlur {
+  position: absolute;
+  inset: -20px;
+  z-index: 0;
+  background-size: cover;
+  background-position: center;
+  filter: blur(18px) saturate(1.15);
+  transform: scale(1.05);
+  transition: opacity 0.35s ease;
+}
+.mediaBlurOff { opacity: 0; }
+.mediaImg {
+  position: relative;
+  z-index: 1;
   display: block;
   width: 100%;
-  max-height: 200px;
-  object-fit: cover;
+  height: 100%;
   border: 0;
   border-radius: 14px;
+  opacity: 0;
+  transition: opacity 0.35s ease;
 }
+.mediaImgOn { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .mediaImg, .mediaBlur { transition: none; } }
 
 .life {
   height: 3px;
@@ -1843,4 +1860,328 @@
   .footMain { gap: 2px; }
   .act { padding: 0 3px; }
   .actIcon { width: 26px; }
+}
+
+/* ───────── v24 · реакции двигают время ───────── */
+.lifeTickUp > i { animation: lifeTickUp 0.7s cubic-bezier(0.22, 1, 0.36, 1); }
+.lifeTickDown > i { animation: lifeTickDown 0.7s cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes lifeTickUp {
+  0% { box-shadow: 0 0 0 0 rgba(52, 199, 89, 0); }
+  25% { background-color: #34c759; box-shadow: 0 0 0 2px rgba(52, 199, 89, 0.28); }
+  100% { box-shadow: 0 0 0 0 rgba(52, 199, 89, 0); }
+}
+@keyframes lifeTickDown {
+  0% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0); }
+  25% { background-color: #ff3b30; box-shadow: 0 0 0 2px rgba(255, 59, 48, 0.25); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0); }
+}
+.rlVis { width: 100%; max-width: 280px; margin: 4px auto 10px; display: flex; flex-direction: column; gap: 10px; }
+.rlRow { display: grid; grid-template-columns: 84px 1fr 56px; align-items: center; gap: 8px; }
+.rlEmo { font-size: 15px; letter-spacing: -1px; text-align: left; }
+.rlBar { position: relative; height: 4px; border-radius: 2px; background: rgba(118, 118, 128, 0.16); overflow: hidden; }
+.rlBar > i { position: absolute; inset: 0 auto 0 0; width: 62%; border-radius: 2px; background: var(--p-accent); }
+.rlUp > i { animation: rlUp 2.4s ease-in-out infinite; }
+.rlDown > i { animation: rlDown 2.4s ease-in-out infinite; }
+@keyframes rlUp { 0%, 30% { width: 62%; } 45% { width: 70%; background: #34c759; } 70%, 100% { width: 70%; background: var(--p-accent); } }
+@keyframes rlDown { 0%, 30% { width: 62%; } 45% { width: 54%; background: #ff3b30; } 70%, 100% { width: 54%; background: var(--p-accent); } }
+.rlTag { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.rlTagUp { color: #34c759; }
+.rlTagDown { color: #ff3b30; }
+.rlCaps { display: flex; justify-content: space-between; font-size: 11px; color: var(--p-sec); }
+@media (prefers-reduced-motion: reduce) {
+  .lifeTickUp > i, .lifeTickDown > i, .rlUp > i, .rlDown > i { animation: none !important; }
+}
+
+/* t678: заметные кнопки времени на карточке — «+1ч» зелёная, огонь красный */
+.timeBtn {
+  position: relative;
+  flex: none;
+  height: 28px;
+  min-width: 34px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font: 700 13px/1 var(--font);
+  letter-spacing: -0.2px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.16s ease, filter 0.16s ease;
+}
+.timeBtn::before { content: ''; position: absolute; top: -8px; bottom: -8px; left: -3px; right: -3px; }
+.timeBtn:active { transform: scale(0.94); }
+.timeBtnUp { background: rgba(52, 199, 89, 0.14); color: #248a3d; }
+.timeBtnBurn { background: rgba(255, 59, 48, 0.12); color: #ff3b30; padding: 0; width: 34px; }
+:global(:root[data-theme='dark']) .timeBtnUp { background: rgba(48, 209, 88, 0.2); color: #30d158; }
+:global(:root[data-theme='dark']) .timeBtnBurn { background: rgba(255, 69, 58, 0.2); color: #ff453a; }
+.burnTile { background: rgba(255, 59, 48, 0.08); }
+.burnTileOn { background: #ff3b30; color: #fff; }
+@media (max-width: 370px) {
+  .timeBtn { padding: 0 7px; min-width: 30px; }
+  .timeBtnBurn { width: 30px; }
+}
+
+/* t679: время — отдельный ряд: таймер · полоска жизни · ⭐ +1ч · 🔥 Сжечь (рядом с тем, что они меняют) */
+.timeRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0 10px;
+  min-width: 0;
+}
+.timeRow .timer {
+  margin-left: 0;
+  min-width: 3.6em;
+  text-align: left;
+  font-size: 13px;
+  color: var(--p-sec);
+}
+.timeRow .timerLow { color: #ff9f0a; }
+.lifeRow { flex: 1 1 auto; min-width: 36px; margin: 0 !important; }
+.timeRow .timeBtn { height: 30px; padding: 0 11px; gap: 4px; }
+.timeRow .timeBtnUp { background: #34c759; color: #fff; }
+.timeRow .timeBtnBurn { width: auto; padding: 0 11px; background: rgba(255, 59, 48, 0.12); color: #ff3b30; }
+:global(:root[data-theme='dark']) .timeRow .timeBtnUp { background: #30d158; color: #fff; }
+.shareBtn { margin-left: auto; width: 32px; justify-content: center; color: var(--p-sec); }
+.reactPillPaid { background: rgba(255, 204, 0, 0.16); color: #a05a00; }
+@media (max-width: 370px) {
+  .timeRow { gap: 6px; }
+  .timeRow .timeBtn { padding: 0 9px; }
+  .timeRow .timeBtnBurn { padding: 0 9px; }
+}
+
+/* t680: профиль — мои посты мини-карточками, буст поста и профиля */
+.pBoost {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  margin: 0 0 20px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--p-card);
+  color: var(--p-text);
+  text-align: left;
+  box-shadow: var(--p-card-shadow);
+  cursor: pointer;
+}
+.pBoost:active { transform: scale(0.99); }
+.pBoostIco { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 12px; background: linear-gradient(135deg, #af52de, #5e5ce6); color: #fff; }
+.pBoostOn .pBoostIco { background: linear-gradient(135deg, #ff9f0a, #ff375f); }
+.pBoostBody { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.pBoostBody b { font: 600 17px/22px var(--font); }
+.pBoostBody small { color: var(--p-sec); font: 400 13px/17px var(--font); }
+.pBoostPrice { flex: none; padding: 7px 12px; border-radius: 14px; background: var(--p-fill); color: var(--p-accent); font: 600 14px/1 var(--font); }
+
+.pSection { margin: 0 0 20px; }
+.pSectionHead { margin: 0 4px 8px; color: var(--p-sec); font: 400 13px/18px var(--font); text-transform: uppercase; letter-spacing: 0.2px; }
+.pGrid { display: flex; flex-direction: column; gap: 10px; }
+.pCard { padding: 12px 14px 10px; border-radius: 16px; background: var(--p-card); box-shadow: var(--p-card-shadow); }
+.pCardHead { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; min-width: 0; }
+.pKind { color: var(--p-sec); font: 500 13px/18px var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pPromo { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 10px; background: rgba(175, 82, 222, 0.12); color: #8e44ad; font: 600 12px/16px var(--font); white-space: nowrap; }
+.pLeft { margin-left: auto; font: 600 13px/18px var(--font); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--p-accent); }
+.pLeft_amber { color: #ff9f0a; }
+.pLeft_red { color: #ff3b30; }
+.pBody { display: flex; gap: 10px; align-items: flex-start; }
+.pText { flex: 1; margin: 0; font: 400 16px/21px var(--font); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.pThumb { width: 44px; height: 44px; flex: none; border-radius: 8px; object-fit: cover; }
+.pBar { height: 4px; margin: 10px 0 8px; border-radius: 2px; background: rgba(120, 120, 128, 0.16); overflow: hidden; }
+.pBar > i { display: block; height: 100%; border-radius: 2px; background: var(--p-accent); transition: width 1s linear; }
+.pBar_amber > i { background: #ff9f0a; }
+.pBar_red > i { background: #ff3b30; }
+.pStats { display: flex; gap: 12px; color: var(--p-sec); font: 500 13px/18px var(--font); font-variant-numeric: tabular-nums; }
+.pActs { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.pAct { display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 36px; padding: 0 14px; border: 0; border-radius: 18px; font: 600 15px/1 var(--font); cursor: pointer; }
+.pAct:active { transform: scale(0.96); }
+.pActUp { background: #34c759; color: #fff; }
+.pActBoost { background: rgba(175, 82, 222, 0.12); color: #8e44ad; }
+.pActIcon { display: grid; place-items: center; width: 36px; height: 36px; margin-left: auto; border: 0; border-radius: 18px; background: var(--p-field); color: var(--p-sec); cursor: pointer; }
+.pSheetNote { margin: 0 0 12px; color: var(--p-sec); font: 400 15px/20px var(--font); text-align: center; }
+.promoTile { background: rgba(175, 82, 222, 0.08); }
+.promoTileOn { background: linear-gradient(135deg, #af52de, #5e5ce6); color: #fff; }
+.promoTileOn .tipStars { color: rgba(255, 255, 255, 0.85); }
+:global(:root[data-theme='dark']) .pPromo, :global(:root[data-theme='dark']) .pActBoost { background: rgba(191, 90, 242, 0.2); color: #da8fff; }
+/* лента: метка буста в шапке карточки */
+.promoTag { display: inline-flex; align-items: center; gap: 2px; margin-left: 4px; color: #8e44ad; font-weight: 600; }
+
+/* ═════════ t681 · карточка как пост канала в Telegram ═════════
+   Пузырь с хвостиком, шапка канала, альбом, реакции-пилюли, «👁 87 · 23 мин» справа,
+   «Прокомментировать ›» внизу, круглая «поделиться» сбоку. Цвета — тема клиента Telegram. */
+.shell {
+  background-color: var(--p-bg);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160' fill='none' stroke='%23000' stroke-opacity='0.045' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M24 18l3 7 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z'/%3E%3Cpath d='M118 22c4 5 7 9 7 14a7 7 0 0 1-14 0c0-3 2-5 3-7 1 3 3 4 4 3z'/%3E%3Cpath d='M70 62c-3-4-10-3-10 3 0 5 10 11 10 11s10-6 10-11c0-6-7-7-10-3z'/%3E%3Cpath d='M128 88h12M128 108h12M130 88c0 7 8 7 8 10s-8 3-8 10M138 88c0 7-8 7-8 10s8 3 8 10'/%3E%3Cpath d='M30 104l4 10 10 4-10 4-4 10-4-10-10-4 10-4z'/%3E%3Ccircle cx='96' cy='140' r='7'/%3E%3Cpath d='M92 20h10M97 15v10'/%3E%3Cpath d='M60 128a8 8 0 1 0 16 0 8 8 0 1 0-16 0M68 124v4l3 2'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+  background-attachment: fixed;
+}
+:global(:root[data-theme='dark']) .shell {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160' fill='none' stroke='%23fff' stroke-opacity='0.06' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M24 18l3 7 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z'/%3E%3Cpath d='M118 22c4 5 7 9 7 14a7 7 0 0 1-14 0c0-3 2-5 3-7 1 3 3 4 4 3z'/%3E%3Cpath d='M70 62c-3-4-10-3-10 3 0 5 10 11 10 11s10-6 10-11c0-6-7-7-10-3z'/%3E%3Cpath d='M128 88h12M128 108h12M130 88c0 7 8 7 8 10s-8 3-8 10M138 88c0 7-8 7-8 10s8 3 8 10'/%3E%3Cpath d='M30 104l4 10 10 4-10 4-4 10-4-10-10-4 10-4z'/%3E%3Ccircle cx='96' cy='140' r='7'/%3E%3Cpath d='M92 20h10M97 15v10'/%3E%3Cpath d='M60 128a8 8 0 1 0 16 0 8 8 0 1 0-16 0M68 124v4l3 2'/%3E%3C/svg%3E");
+}
+
+.postWrap { display: flex; align-items: flex-end; gap: 8px; margin-bottom: 10px; }
+.postWrap > .post {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 12px 0;
+  border-radius: 18px 18px 18px 6px;
+  background: var(--p-card);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+}
+:global(:root[data-theme='dark']) .postWrap > .post { box-shadow: none; }
+.postWrap > .post .postHeadRow { margin: 2px 0 6px; }
+.postWrap > .post .postHead .name { color: var(--p-link, var(--p-accent)); font-size: 15px; line-height: 20px; font-weight: 600; }
+.postWrap > .post .postHead .meta { font-size: 13px; }
+.postWrap > .post .postText { margin: 0 0 6px; font-size: 16px; line-height: 21px; letter-spacing: -0.2px; }
+
+/* медиа — во всю ширину пузыря, как в Telegram */
+.postWrap > .post .media { width: calc(100% + 24px); margin: 0 -12px 8px; border-radius: 0; }
+.postWrap > .post .media .mediaImg { border-radius: 0; }
+.album {
+  display: grid;
+  gap: 2px;
+  width: calc(100% + 24px);
+  margin: 0 -12px 8px;
+  overflow: hidden;
+}
+.album2 { grid-template-columns: 1fr 1fr; aspect-ratio: 1.6; }
+.album3 { grid-template-columns: 1fr 1fr; grid-template-rows: 2fr 1fr; aspect-ratio: 1; }
+.album4 { grid-template-columns: 1fr 1fr 1fr; grid-template-rows: 2fr 1fr; aspect-ratio: 1; }
+.album3 .albumBig { grid-column: 1 / -1; }
+.album4 .albumBig { grid-column: 1 / -1; }
+.albumTile { position: relative; overflow: hidden; background: var(--p-field); isolation: isolate; }
+.albumTile .mediaImg { border-radius: 0; position: absolute; inset: 0; }
+
+/* полоска жизни — тонкая, под текстом */
+.tgLife { height: 2px !important; margin: 4px 0 8px !important; }
+
+/* реакции + время справа, как у Telegram */
+.tgReacts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 2px 0 8px; min-width: 0; }
+.tgReacts .reactPill {
+  height: 30px;
+  padding: 0 10px 0 8px;
+  gap: 5px;
+  border-radius: 15px;
+  background: var(--p-fill);
+  color: var(--p-link, var(--p-accent));
+  font: 600 14px/1 var(--font);
+}
+.tgReacts .reactStack span { font-size: 17px; margin-left: -7px; }
+.tgReacts .reactStack span:first-child { margin-left: 0; }
+.tgReacts .reactPillOn { background: var(--p-accent); color: var(--p-on-accent, #fff); }
+.tgReacts .reactPillNeg { background: color-mix(in srgb, var(--p-danger, #ff3b30) 11%, transparent); color: var(--p-danger, #ff3b30); }
+.tgReacts .reactPillNeg.reactPillOn { background: var(--p-danger, #ff3b30); color: #fff; }
+.tgReacts .reactPillPaid { background: rgba(255, 204, 0, 0.18); color: #a05a00; }
+:global(:root[data-theme='dark']) .tgReacts .reactPillPaid { color: #ffd60a; }
+.tgReacts .timeBtn { height: 30px; padding: 0 10px; gap: 4px; border-radius: 15px; font: 700 14px/1 var(--font); }
+.tgReacts .timeBtnUp { background: #34c759; color: #fff; }
+.tgReacts .timeBtnBurn { width: auto; padding: 0 10px; background: color-mix(in srgb, #ff3b30 12%, transparent); color: #ff3b30; }
+.tgMeta { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding-left: 4px; align-self: flex-end; color: var(--p-sec); font: 400 12px/16px var(--font); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tgMeta .timer { margin: 0; min-width: 0; padding: 0; font: 500 12px/16px var(--font); color: var(--p-sec); text-align: right; }
+.tgMeta .timerLow { color: #ff9f0a; font-weight: 600; }
+.tgViews { display: inline-flex; align-items: center; gap: 3px; }
+
+/* «Прокомментировать ›» */
+.tgComments {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: calc(100% + 24px);
+  min-height: 44px;
+  margin: 0 -12px;
+  padding: 0 12px;
+  border: 0;
+  border-top: 0.5px solid var(--p-line);
+  background: none;
+  color: var(--p-link, var(--p-accent));
+  font: 500 16px/20px var(--font);
+  text-align: left;
+  cursor: pointer;
+}
+.tgComments:active { background: color-mix(in srgb, var(--p-text) 5%, transparent); }
+.tgComments > span { flex: 1; }
+.tgChevron { opacity: 0.8; }
+
+/* круглая «поделиться» сбоку от пузыря */
+.tgShare {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  margin-bottom: 4px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.2);
+  color: #fff;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+:global(:root[data-theme='dark']) .tgShare { background: rgba(255, 255, 255, 0.14); }
+.tgShare:active { transform: scale(0.92); }
+
+/* ── опрос как в Telegram ── */
+.poll { margin: 2px 0 8px; }
+.pollKind { margin-bottom: 6px; color: var(--p-sec); font: 400 13px/18px var(--font); }
+.pollList { display: flex; flex-direction: column; }
+.pollOpt {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  color: var(--p-text);
+  text-align: left;
+  cursor: pointer;
+}
+.pollOpt:disabled { cursor: default; color: var(--p-text); opacity: 1; }
+.pollOpt:not(:last-child) .pollBody { box-shadow: none; }
+.pollRadio { flex: none; width: 22px; height: 22px; margin-top: -1px; border: 1.5px solid var(--p-sec); border-radius: 50%; opacity: 0.6; }
+.pollOpt:not(:disabled):active .pollRadio { border-color: var(--p-accent); opacity: 1; }
+.pollPct { flex: none; width: 36px; margin-top: 1px; font: 700 14px/18px var(--font); text-align: right; font-variant-numeric: tabular-nums; animation: pollIn 0.3s ease both; }
+.pollBody { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
+.pollText { display: inline-flex; align-items: center; gap: 6px; font: 400 16px/20px var(--font); overflow-wrap: anywhere; }
+.pollCheck { display: grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; background: var(--p-accent); color: var(--p-on-accent, #fff); animation: pollIn 0.3s var(--p-spring) both; }
+.pollBar { display: block; height: 4px; border-radius: 2px; background: transparent; }
+.pollBar > i { display: block; height: 100%; border-radius: 2px; background: var(--p-accent); transform-origin: left; animation: pollGrow 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.pollOpt:not(.pollOptMine) .pollBar > i { background: color-mix(in srgb, var(--p-accent) 55%, transparent); }
+.pollTotal { padding-top: 2px; color: var(--p-sec); font: 400 13px/18px var(--font); text-align: center; }
+@keyframes pollGrow { from { transform: scaleX(0); } }
+@keyframes pollIn { from { opacity: 0; transform: scale(0.6); } }
+
+/* редактор опроса и фото в «Новом посте» */
+.photoBtnOn { background: var(--p-fill); color: var(--p-link, var(--p-accent)); }
+.photoPick { flex-wrap: wrap; }
+.photoPrevWrap { position: relative; }
+.photoDel { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border: 2px solid var(--p-card); border-radius: 50%; background: #8e8e93; color: #fff; font: 600 14px/1 var(--font); cursor: pointer; }
+.pollEdit { margin: 4px 0 8px; padding: 4px 12px 8px; border-radius: 12px; background: var(--p-field); }
+.pollEditHead { padding: 8px 0 4px; color: var(--p-sec); font: 400 13px/18px var(--font); text-transform: uppercase; }
+.pollEditRow { display: flex; align-items: center; border-bottom: 0.5px solid var(--p-line); }
+.pollEditInput { flex: 1; min-width: 0; height: 44px; border: 0; background: none; color: var(--p-text); font: 400 16px var(--font); outline: none; }
+.pollEditDel { width: 32px; height: 32px; border: 0; background: none; color: var(--p-danger, #ff3b30); font: 500 22px/1 var(--font); cursor: pointer; }
+.pollEditAdd { height: 44px; border: 0; background: none; color: var(--p-link, var(--p-accent)); font: 400 16px var(--font); cursor: pointer; }
+.pollEditNote { color: var(--p-sec); font: 400 12px/16px var(--font); }
+
+@media (max-width: 370px) {
+  .tgReacts { gap: 5px; }
+  .tgReacts .reactPill { padding: 0 8px 0 7px; }
+  .tgReacts .timeBtn { padding: 0 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pollBar > i, .pollPct, .pollCheck { animation: none; }
+}
+.adminBtn { display: block; width: 100%; height: 46px; margin: 4px 0 24px; border: 1px dashed var(--p-line); border-radius: 12px; background: transparent; color: var(--p-sec); font: 500 15px var(--font); cursor: pointer; }
+@media (max-width: 370px) {
+  .burnLabel { display: none; }
+  .tgReacts .timeBtnBurn { width: 34px; padding: 0; }
 }

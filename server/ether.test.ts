@@ -16,7 +16,7 @@ const DATA = process.env.RESHAPS_ETHER_DATA!
 rmSync(DATA, { recursive: true, force: true })
 mkdirSync(DATA, { recursive: true })
 
-const { etherHooks, publishPost, toggleLike, toggleReaction, addComment, reportPost, unreportPost, deletePost, startTip, startStarReaction, fulfillTip, feed, purgeExpired, hoursLeft, activeChannelPost, onBotAddedToChannel, lastChance, hallOfFame, startBurn, startCredit, applyCredit, creditOf, burnGate, profileView, tickExpireNotices, rememberPick, listChannelPicks, publishFromSource } = await import('./ether/logic.ts')
+const { etherHooks, publishPost, toggleLike, toggleReaction, addComment, reportPost, unreportPost, deletePost, reactionLifeMs, startTip, startStarReaction, fulfillTip, feed, purgeExpired, hoursLeft, activeChannelPost, onBotAddedToChannel, lastChance, hallOfFame, startBurn, startCredit, applyCredit, creditOf, burnGate, profileView, tickExpireNotices, rememberPick, listChannelPicks, publishFromSource } = await import('./ether/logic.ts')
 const { resetEther, ether, flushEther } = await import('./ether/store.ts')
 const { noticesFor, unreadCount, markNoticesRead, resetNoticeQueue } = await import('./ether/notices.ts')
 const { blockedText } = await import('./ether/filter.ts')
@@ -132,6 +132,66 @@ describe('ether', { concurrency: false }, () => {
     assert.equal(activeChannelPost(-1001), undefined)
     const again = publishPost(oa, { text: 'Уже можно', hours: 1, channelId: -1001 })
     assert.equal(again.author.kind, 'channel')
+  })
+
+  test('positive reaction gives +1 min once per user; removing or re-adding changes nothing', () => {
+    resetEther()
+    const t0 = at('2026-11-28T12:00:00+01:00')
+    etherHooks.now = () => t0
+    const p = publishPost(oa, { text: 'Анонимно про реакции', hours: 1, anon: true })
+    const base = ether.posts[0].expiresAt
+    toggleReaction(om, p.id, '❤️', t0)
+    assert.equal(ether.posts[0].expiresAt, base + 60_000)
+    toggleReaction(om, p.id, '❤️', t0 + 1000) // снял
+    assert.equal(ether.posts[0].expiresAt, base + 60_000)
+    toggleReaction(om, p.id, '🔥', t0 + 2000) // поставил другую положительную
+    assert.equal(ether.posts[0].expiresAt, base + 60_000)
+    toggleReaction(om, p.id, '💩', t0 + 30 * 60_000) // негатив не влияет
+    assert.equal(ether.posts[0].expiresAt, base + 60_000)
+    toggleReaction(ol, p.id, '👎', t0 + 30 * 60_000)
+    assert.equal(ether.posts[0].expiresAt, base + 60_000)
+    toggleReaction(ol, p.id, '😂', t0 + 31 * 60_000) // первая положительная Лены
+    assert.equal(ether.posts[0].expiresAt, base + 120_000)
+  })
+
+  test('reaction time cap is +60 min per post', () => {
+    resetEther()
+    const t0 = at('2026-11-28T12:00:00+01:00')
+    etherHooks.now = () => t0
+    const p = publishPost(oa, { text: 'Пост для потолка', hours: 1, anon: true })
+    for (let i = 0; i < 80; i++) toggleReaction({ id: 10_000 + i, name: 'u' + i }, p.id, '🔥', t0)
+    assert.equal(reactionLifeMs(ether.posts[0]), 60 * 60_000)
+  })
+
+  test('channel posts: paid star reaction adds +1 min once', () => {
+    resetEther()
+    etherHooks.now = () => at('2026-11-28T12:00:00+01:00')
+    ether.channels['-1001'] = { id: -1001, title: 'Канал', ownerId: oa.id, connectedAt: 0, botAdmin: true } as never
+    const p = publishPost(oa, { text: 'Канальный пост', hours: 1, channelId: -1001 })
+    fulfillTip(startStarReaction(om, p.id, '🔥').payload)
+    fulfillTip(startStarReaction(om, p.id, '🔥').payload)
+    assert.equal(reactionLifeMs(ether.posts.find((x) => x.id === p.id)!), 60_000)
+  })
+
+  test('burn tiers: -30/-45/-50 min for 10/15/20 stars, once per user, guarded', () => {
+    resetEther()
+    resetNoticeQueue()
+    const t0 = at('2026-11-28T20:00:00+01:00')
+    etherHooks.now = () => t0
+    const p = publishPost(oa, { text: 'можно сжечь глубже', hours: 6, anon: true }, t0 - 30 * 60_000)
+    const before = ether.posts[0].expiresAt
+    const inv = startBurn(om, p.id, t0, 45)
+    assert.equal(inv.stars, 15)
+    assert.equal(inv.minutes, 45)
+    fulfillTip(inv.payload, t0)
+    assert.equal(ether.posts[0].expiresAt, before - 45 * 60_000)
+    assert.throws(() => startBurn(om, p.id, t0, 50), (e: { code?: number }) => e.code === 409)
+    const big = startBurn(ol, p.id, t0, 50)
+    assert.equal(big.stars, 20)
+    fulfillTip(big.payload, t0)
+    assert.equal(ether.posts[0].expiresAt, before - 95 * 60_000)
+    assert.equal(startBurn({ id: 777, name: 'x' }, p.id, t0, 999).minutes, 30) // неизвестный уровень → самый мягкий
+    assert.ok(noticesFor(oa.id).some((n) => n.kind === 'burn' && n.text.includes('45')))
   })
 
   test('undo: unreport restores the post for the reporter; delete only own posts', () => {
@@ -274,7 +334,7 @@ describe('ether', { concurrency: false }, () => {
     server.close()
   })
 
-  test('anonymous posts allow free reactions; channel posts only paid star reactions', async () => {
+  test('anonymous and channel posts allow free reactions; channel posts also have paid star reactions', async () => {
     resetEther()
     etherHooks.now = () => Date.now()
     const anon = publishPost(oa, { text: 'тихо и без имени', hours: 6, anon: true })
@@ -287,15 +347,16 @@ describe('ether', { concurrency: false }, () => {
     assert.equal(list[0].reactions.find((r) => r.emoji === '💩')?.mine, false)
     assert.equal(list[0].liked, true)
     await onBotAddedToChannel({ id: -1002, title: 'Новости', username: 'news', type: 'channel' }, oa.id)
-    const ch = publishPost(oa, { text: 'Канал без бесплатных реакций', hours: 2, channelId: -1002 })
-    assert.throws(() => toggleLike(om, ch.id), (e: { code?: number }) => e.code === 403)
-    assert.throws(() => toggleReaction(om, ch.id, '👎'), (e: { code?: number }) => e.code === 403)
+    const ch = publishPost(oa, { text: 'Канал с бесплатными реакциями', hours: 2, channelId: -1002 })
+    toggleReaction(ol, ch.id, '👎')
     const pay = startStarReaction(om, ch.id, '🔥')
     assert.equal(pay.stars, 5)
     fulfillTip(pay.payload)
     const card = feed(om, 'new', {}).find((p) => p.id === ch.id)
-    assert.equal(card?.reactionMode, 'stars')
-    assert.equal(card?.reactions.find((r) => r.emoji === '🔥')?.mine, true)
+    assert.equal(card?.reactionMode, 'free')
+    assert.equal(card?.reactions.find((r) => r.emoji === '👎')?.count, 1)
+    assert.equal(card?.reactions.find((r) => r.emoji === '🔥')?.mine, false, 'free 🔥 is separate from paid 🔥')
+    assert.equal(card?.paidReactions?.find((r) => r.emoji === '🔥')?.mine, true)
     assert.equal(card?.stars, 5)
     // реакция за звёзды не продлевает жизнь
     assert.equal(card?.extraHours, 0)
@@ -397,7 +458,7 @@ describe('ether', { concurrency: false }, () => {
     fulfillTip(tip.payload, t0)
     addComment(om, p.id, 'держу', false, t0)
     const n = noticesFor(oa.id)
-    assert.ok(n.some((x) => x.kind === 'extend' && x.text.includes('1ч')))
+    assert.ok(n.some((x) => x.kind === 'extend' && x.text.startsWith('Тебя спас') && x.text.includes('+1 ч')))
     assert.ok(n.some((x) => x.kind === 'comment'))
     const dying = publishPost(oa, { text: 'догорает', hours: 1 }, t0 - 55 * 60_000)
     tickExpireNotices(t0)

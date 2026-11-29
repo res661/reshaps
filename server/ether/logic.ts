@@ -10,6 +10,8 @@ import { validPhotoUrl, savePreviewUrlToEther } from './media.ts'
 import { previewPosts } from '../swipe/preview.ts'
 import type { EtherPick } from './types.ts'
 import { pushNotice } from './notices.ts'
+import { pulse } from '../pulse/store.ts'
+import { photoMeta } from './photometa.ts'
 import {
   LIFETIME_HOURS,
   MAX_COMMENT,
@@ -21,11 +23,12 @@ import {
   REPORTS_TO_DELETE,
   REPORT_REASONS,
   FREE_REACTIONS,
+  REACTION_LIFE,
+  BURN_TIERS,
   STAR_REACTIONS,
   STARS_PER_HOUR,
   LAST_CHANCE_MS,
   HALL_MS,
-  BURN_STARS,
   BURN_MS,
   BURN_GUARD_MS,
   REACTION_GOALS,
@@ -34,6 +37,11 @@ import {
   type EtherPost,
   type LifetimeHours,
   type ReportReasonId,
+  PROMO,
+  type PromoTier,
+  MAX_PHOTOS,
+  VIEW_CAP,
+  POLL,
 } from './types.ts'
 
 export const etherHooks = {
@@ -45,9 +53,28 @@ export const etherHooks = {
 
 const now = () => etherHooks.now()
 
-export function expiresOf(p: Pick<EtherPost, 'createdAt' | 'lifetimeHours' | 'extraHours'> & { burnMs?: number }) {
-  return p.createdAt + (p.lifetimeHours + p.extraHours) * 3600_000 - (p.burnMs ?? 0)
+export function expiresOf(p: Pick<EtherPost, 'createdAt' | 'lifetimeHours' | 'extraHours'> & { burnMs?: number; reactMs?: Record<string, number> }) {
+  return p.createdAt + (p.lifetimeHours + p.extraHours) * 3600_000 - (p.burnMs ?? 0) + reactionLifeMs(p)
 }
+
+/** Сколько жизни сейчас добавили/сняли реакции (сумма вкладов). */
+export function reactionLifeMs(p: { reactMs?: Record<string, number> }) {
+  return Object.values(p.reactMs ?? {}).reduce((n, v) => n + v, 0)
+}
+
+/** Первая положительная реакция человека дарит посту минуту (до потолка). Один раз навсегда: снятие не отнимает, повтор не добавляет. */
+export function grantReactionLife(p: EtherPost, userId: number, at = now()) {
+  const key = `u:${userId}`
+  if (p.reactMs?.[key] !== undefined) return 0
+  if (expiresOf(p) <= at) return 0
+  const plus = reactionLifeMs(p)
+  const d = Math.max(0, Math.min(REACTION_LIFE.positiveMs, REACTION_LIFE.maxPlusMs - plus))
+  p.reactMs = { ...(p.reactMs ?? {}), [key]: d }
+  p.expiresAt = expiresOf(p)
+  return d
+}
+
+export const NEGATIVE_FREE = ['👎', '🤡', '💩']
 
 /** Жёстко удаляет истёкшие посты. Вызывать на каждое чтение/запись. */
 export function purgeExpired(at = now()) {
@@ -73,6 +100,67 @@ export function myChannels(ownerId: number): EtherChannel[] {
   return Object.values(ether.channels).filter((c) => c.ownerId === ownerId && c.botAdmin)
 }
 
+/** Фото поста: одно (photo) или альбом (photos), только наши файлы, без повторов, до MAX_PHOTOS. */
+export function albumOf(photo?: unknown, photos?: unknown): string[] {
+  const list = [...(Array.isArray(photos) ? photos : []), ...(photo ? [photo] : [])].map(String)
+  const out: string[] = []
+  for (const u of list) if (validPhotoUrl(u) && !out.includes(u)) out.push(u)
+  return out.slice(0, MAX_PHOTOS)
+}
+
+/** Варианты опроса: 2–10, непустые, без повторов, до 100 символов. */
+export function pollOf(raw: unknown): string[] {
+  const list = (Array.isArray(raw) ? raw : (raw as { options?: unknown })?.options)
+  if (!Array.isArray(list)) throw Object.assign(new Error('bad_poll'), { code: 400 })
+  const out: string[] = []
+  for (const x of list) {
+    const s = String(x ?? '').trim().replace(/\s+/g, ' ').slice(0, POLL.maxLen)
+    if (s && !out.some((o) => o.toLowerCase() === s.toLowerCase())) out.push(s)
+  }
+  if (out.length < POLL.minOptions || out.length > POLL.maxOptions) throw Object.assign(new Error('bad_poll'), { code: 400 })
+  for (const s of out) if (blockedText(s)) throw Object.assign(new Error('blocked'), { code: 400 })
+  return out
+}
+
+/** Голос в опросе: один раз, без смены (как обычный опрос Telegram без «отменить голос»). Анонимно. */
+export function votePoll(me: Owner, postId: string, option: unknown, at = now()) {
+  purgeExpired(at)
+  const p = ether.posts.find((x) => x.id === postId)
+  if (!p || expiresOf(p) <= at) throw Object.assign(new Error('not_found'), { code: 404 })
+  if (!p.poll) throw Object.assign(new Error('no_poll'), { code: 400 })
+  const i = Number(option)
+  if (!Number.isInteger(i) || i < 0 || i >= p.poll.options.length) throw Object.assign(new Error('bad_option'), { code: 400 })
+  if (String(me.id) in p.poll.votes) throw Object.assign(new Error('already_voted'), { code: 409 })
+  p.poll.votes[String(me.id)] = i
+  save()
+  return p
+}
+
+/** Что видит зритель: до голоса — только варианты (автор видит результаты сразу); кто голосовал — никогда. */
+export function pollView(p: EtherPost, viewerId: number) {
+  if (!p.poll) return undefined
+  const mine = p.poll.votes[String(viewerId)]
+  const counts = p.poll.options.map(() => 0)
+  for (const v of Object.values(p.poll.votes)) if (counts[v] != null) counts[v]++
+  const total = counts.reduce((a, b) => a + b, 0)
+  const showResults = mine != null || authorUserId(p) === viewerId
+  return {
+    options: p.poll.options.map((text, i) => ({ text, count: showResults ? counts[i]! : null })),
+    total,
+    mine: mine ?? null,
+    results: showResults,
+  }
+}
+
+/** Просмотр: каждый зритель считается один раз. */
+export function markViewed(p: EtherPost, viewerId: number) {
+  const seen = (p.viewedBy ??= [])
+  if (seen.includes(viewerId)) return false
+  if (seen.length < VIEW_CAP) seen.push(viewerId)
+  p.views = (p.views ?? 0) + 1
+  return true
+}
+
 export function activeChannelPost(channelId: number, at = now()): EtherPost | undefined {
   purgeExpired(at)
   return ether.posts.find((p) => p.author.kind === 'channel' && p.author.channelId === channelId && expiresOf(p) > at)
@@ -80,13 +168,16 @@ export function activeChannelPost(channelId: number, at = now()): EtherPost | un
 
 export function publishPost(
   me: Owner,
-  body: { text: string; hours: number; anon?: boolean; channelId?: number; photo?: string },
+  body: { text: string; hours: number; anon?: boolean; channelId?: number; photo?: string; photos?: unknown; poll?: unknown },
   at = now(),
 ): EtherPost {
   purgeExpired(at)
   const text = String(body.text ?? '').trim().replace(/\s+/g, ' ').slice(0, MAX_TEXT)
-  const photo = body.photo && validPhotoUrl(body.photo) ? body.photo : undefined
-  if (text.length < 1 && !photo) throw Object.assign(new Error('empty'), { code: 400 })
+  const album = albumOf(body.photo, body.photos)
+  const photo = album[0]
+  const photos = album.length > 1 ? album : undefined
+  const pollOptions = body.anon && !body.channelId && body.poll != null ? pollOf(body.poll) : undefined
+  if (text.length < 1 && !photo && !pollOptions) throw Object.assign(new Error('empty'), { code: 400 })
   if (text && blockedText(text)) throw Object.assign(new Error('blocked'), { code: 400 })
   const hours = Number(body.hours) as LifetimeHours
   if (!(LIFETIME_HOURS as readonly number[]).includes(hours)) throw Object.assign(new Error('bad_lifetime'), { code: 400 })
@@ -108,6 +199,7 @@ export function publishPost(
       reports: [],
       comments: [],
       photo,
+      photos,
       reactions: {},
       starReactions: {},
       burnMs: 0,
@@ -137,6 +229,8 @@ export function publishPost(
     reports: [],
     comments: [],
     photo,
+    photos,
+    ...(pollOptions ? { poll: { options: pollOptions, votes: {} } } : {}),
     reactions: {},
     starReactions: {},
     burnMs: 0,
@@ -151,7 +245,6 @@ export function toggleLike(me: Owner, postId: string, at = now()) {
   purgeExpired(at)
   const p = ether.posts.find((x) => x.id === postId)
   if (!p) throw Object.assign(new Error('not_found'), { code: 404 })
-  if (p.author.kind === 'channel') throw Object.assign(new Error('no_free_react'), { code: 403 })
   const i = p.likes.indexOf(me.id)
   if (i >= 0) p.likes.splice(i, 1)
   else p.likes.push(me.id)
@@ -173,7 +266,6 @@ export function toggleReaction(me: Owner, postId: string, emoji: string, at = no
   purgeExpired(at)
   const p = ether.posts.find((x) => x.id === postId)
   if (!p) throw Object.assign(new Error('not_found'), { code: 404 })
-  if (p.author.kind === 'channel') throw Object.assign(new Error('no_free_react'), { code: 403 })
   if (!(FREE_REACTIONS as readonly string[]).includes(emoji)) throw Object.assign(new Error('bad_reaction'), { code: 400 })
   p.reactions = p.reactions ?? {}
   const mine = Object.entries(p.reactions).find(([, ids]) => ids.includes(me.id))?.[0]
@@ -184,6 +276,7 @@ export function toggleReaction(me: Owner, postId: string, emoji: string, at = no
   if (mine !== emoji) {
     p.reactions[emoji] = [...(p.reactions[emoji] ?? []), me.id]
   }
+  if (mine !== emoji && !NEGATIVE_FREE.includes(emoji)) grantReactionLife(p, me.id, at)
   if (emoji === '❤️' || mine === '❤️') {
     p.likes = [...(p.reactions['❤️'] ?? [])]
   }
@@ -314,6 +407,13 @@ export function startTip(me: Owner, postId: string, stars: number, at = now()) {
   }
 }
 
+/** «Тебя спас @name · +1 ч» — для автора, когда его пост продлил другой человек. */
+export function saverNotice(userId: number, hours: number) {
+  const u = pulse.users[String(userId)]
+  const who = u?.username ? `@${u.username}` : u?.name || 'кто-то'
+  return `Тебя спас ${who} · +${hours} ч`
+}
+
 export function fulfillTip(payload: string, at = now()) {
   const tip = ether.tips.find((t) => t.payload === payload)
   if (!tip) throw new Error('payment_not_found')
@@ -321,6 +421,17 @@ export function fulfillTip(payload: string, at = now()) {
   purgeExpired(at)
   const p = ether.posts.find((x) => x.id === tip.postId)
   tip.status = 'paid'
+  if (tip.kind === 'promoall') {
+    const hours = tip.hours ?? PROMO.profile[0].hours
+    for (const x of ether.posts) if (authorUserId(x) === tip.userId && expiresOf(x) > at) applyPromo(x, hours, at)
+    save()
+    return p
+  }
+  if (tip.kind === 'promo') {
+    if (p) applyPromo(p, tip.hours ?? PROMO.post[0].hours, at)
+    save()
+    return p
+  }
   if (tip.kind === 'credit') {
     const hours = Math.floor(tip.stars / STARS_PER_HOUR)
     ether.credits = ether.credits ?? {}
@@ -335,17 +446,19 @@ export function fulfillTip(payload: string, at = now()) {
       const list = p.starReactions[tip.emoji] ?? []
       if (!list.includes(tip.userId)) list.push(tip.userId)
       p.starReactions[tip.emoji] = list
+      grantReactionLife(p, tip.userId, at)
       maybeReactionNotice(p, at)
     } else if (tip.kind === 'burn') {
       const gate = burnGate(p, tip.userId, at)
       if (gate === 'ok') {
-        p.burnMs = (p.burnMs ?? 0) + BURN_MS
+        const minutes = tip.minutes ?? BURN_MS / 60_000
+        p.burnMs = (p.burnMs ?? 0) + minutes * 60_000
         p.burnedBy = [...(p.burnedBy ?? []), tip.userId]
         p.expiresAt = expiresOf(p)
-        pushEvent('burn', p.id, at, { minutes: 30, by: tip.userId })
+        pushEvent('burn', p.id, at, { minutes, by: tip.userId })
         const ownerId = authorUserId(p)
         if (ownerId && ownerId !== tip.userId) {
-          pushNotice(ownerId, 'burn', 'Сожгли 30 мин вашего анонимного поста.', p.id, at)
+          pushNotice(ownerId, 'burn', `Сожгли ${minutes} мин вашего анонимного поста.`, p.id, at)
         }
       }
     } else {
@@ -357,7 +470,7 @@ export function fulfillTip(payload: string, at = now()) {
         pushEvent('extend', p.id, at, { hours: extra, by: tip.userId })
         const ownerId = authorUserId(p)
         if (ownerId && ownerId !== tip.userId) {
-          pushNotice(ownerId, 'extend', `Продлили ваш пост на ${extra}ч.`, p.id, at)
+          pushNotice(ownerId, 'extend', saverNotice(tip.userId, extra), p.id, at)
         }
       } else {
         p.expiresAt = expiresOf(p)
@@ -480,7 +593,56 @@ export function feed(viewer: Owner, sort: FeedSort, people: Record<number, { nam
       : sort === 'final'
         ? [...live].sort((a, b) => expiresOf(a) - expiresOf(b) || b.createdAt - a.createdAt)
         : [...live].sort((a, b) => hotScore(b, at) - hotScore(a, at))
-  return ordered.slice(0, MAX_FEED).map((p) => viewPost(p, viewer.id, people, at))
+  const page = withPromo(ordered, sort, at).slice(0, MAX_FEED)
+  let changed = false
+  for (const p of page) if (markViewed(p, viewer.id)) changed = true
+  if (changed) save()
+  return page.map((p) => viewPost(p, viewer.id, people, at))
+}
+
+/** Бусты: в «Ленте» и «Топе» забущенные посты закреплены сверху (между собой — в обычном порядке). «Тают» не трогаем. */
+export function withPromo(list: EtherPost[], sort: FeedSort, at = now()) {
+  if (sort === 'final') return list
+  const up = list.filter((p) => promoLeft(p, at) > 0)
+  if (!up.length) return list
+  return [...up, ...list.filter((p) => promoLeft(p, at) <= 0)]
+}
+
+export function promoLeft(p: Pick<EtherPost, 'promoUntil'>, at = now()) {
+  return Math.max(0, (p.promoUntil ?? 0) - at)
+}
+
+function promoTier(list: readonly PromoTier[], hours: unknown) {
+  return list.find((t) => t.hours === Number(hours)) ?? list[0]!
+}
+
+/** Буст одного своего поста. */
+export function startPromo(me: Owner, postId: string, hours: unknown, at = now()) {
+  purgeExpired(at)
+  const p = ether.posts.find((x) => x.id === postId)
+  if (!p || expiresOf(p) <= at) throw Object.assign(new Error('not_found'), { code: 404 })
+  if (authorUserId(p) !== me.id) throw Object.assign(new Error('not_author'), { code: 403 })
+  const tier = promoTier(PROMO.post, hours)
+  const payload = `ether_promo:${postId}:${me.id}:${tier.stars}:${tier.hours}:${at.toString(36)}`.slice(0, 128)
+  ether.tips.push({ payload, userId: me.id, postId, stars: tier.stars, status: 'created', at, kind: 'promo', hours: tier.hours })
+  save()
+  return { payload, stars: tier.stars, hours: tier.hours, title: `Буст на ${tier.hours} ч`, description: `Пост закреплён выше в «Ленте» и «Топе» на ${tier.hours} ч. Звёзды идут в Reshaps.` }
+}
+
+/** Буст профиля: все твои живые посты (и те, что выйдут за это время, не трогаем). */
+export function startProfilePromo(me: Owner, hours: unknown, at = now()) {
+  purgeExpired(at)
+  const live = ether.posts.filter((p) => authorUserId(p) === me.id && expiresOf(p) > at)
+  if (!live.length) throw Object.assign(new Error('no_posts'), { code: 409 })
+  const tier = promoTier(PROMO.profile, hours)
+  const payload = `ether_promoall:${me.id}:${tier.stars}:${tier.hours}:${at.toString(36)}`.slice(0, 128)
+  ether.tips.push({ payload, userId: me.id, postId: '', stars: tier.stars, status: 'created', at, kind: 'promoall', hours: tier.hours })
+  save()
+  return { payload, stars: tier.stars, hours: tier.hours, posts: live.length, title: `Буст профиля на ${tier.hours} ч`, description: `Все твои живые посты (${live.length}) — выше в «Ленте» и «Топе» на ${tier.hours} ч.` }
+}
+
+function applyPromo(p: EtherPost, hours: number, at: number) {
+  p.promoUntil = Math.max(p.promoUntil ?? 0, at) + hours * 3600_000
 }
 
 export function viewPost(
@@ -496,6 +658,8 @@ export function viewPost(
     text: p.text,
     createdAt: p.createdAt,
     expiresAt: expiresOf(p),
+    reactLifeMs: reactionLifeMs(p),
+    lifeGiven: p.reactMs?.[`u:${viewerId}`] !== undefined,
     lifetimeHours: p.lifetimeHours,
     extraHours: p.extraHours,
     leftMs: left,
@@ -506,14 +670,22 @@ export function viewPost(
     stars: p.stars,
     reported: p.reports.includes(viewerId),
     photo: p.photo,
+    photoMeta: photoMeta(p.photo),
+    album: p.photos && p.photos.length > 1 ? p.photos.map((src) => ({ src, meta: photoMeta(src) })) : undefined,
+    views: p.views ?? 0,
+    poll: pollView(p, viewerId),
     author: authorView(p, viewerId, people),
     likedBy: likedByFriends(p, viewerId, people),
     comments: commentViews(p, people),
     commentCount: (p.comments ?? []).length,
-    reactionMode: p.author.kind === 'channel' ? 'stars' : 'free',
+    reactionMode: 'free' as const,
     reactions: reactionView(p, viewerId),
+    paidReactions: p.author.kind === 'channel' ? paidReactionView(p, viewerId) : undefined,
     lastBoost: lastBoost(p, people),
     burnMs: p.burnMs ?? 0,
+    saves: savesOf(p),
+    promoLeftMs: promoLeft(p, at),
+    burns: (p.burnedBy ?? []).length,
     canBurn: burnGate(p, viewerId, at) === 'ok',
     burned: (p.burnedBy ?? []).includes(viewerId),
     burnReason: burnGate(p, viewerId, at),
@@ -534,13 +706,15 @@ function personView(id: number, people: Record<number, { name: string; username?
   }
 }
 
+/** Реакции за звёзды — отдельный ряд у постов каналов (бесплатные тоже есть). */
+function paidReactionView(p: EtherPost, viewerId: number) {
+  return STAR_REACTIONS.map((r) => {
+    const ids = p.starReactions?.[r.emoji] ?? []
+    return { emoji: r.emoji, count: ids.length, mine: ids.includes(viewerId), paid: true, stars: r.stars }
+  })
+}
+
 function reactionView(p: EtherPost, viewerId: number) {
-  if (p.author.kind === 'channel') {
-    return STAR_REACTIONS.map((r) => {
-      const ids = p.starReactions?.[r.emoji] ?? []
-      return { emoji: r.emoji, count: ids.length, mine: ids.includes(viewerId), paid: true, stars: r.stars }
-    })
-  }
   const rec = p.reactions ?? {}
   const heart = rec['❤️'] ?? p.likes
   return FREE_REACTIONS.map((emoji) => {
@@ -695,12 +869,17 @@ export function lastChance(
     .map((p) => viewPost(p, viewer.id, people, at))
 }
 
+/** Сколько раз пост спасали звёздами (продления). */
+export function savesOf(p: EtherPost) {
+  return ether.tips.filter((t) => t.postId === p.id && t.status === 'paid' && (t.kind ?? 'boost') === 'boost').length
+}
+
 export function lastBoost(
   p: EtherPost,
   people: Record<number, { name: string; username?: string; photoUrl?: string; colors: [string, string] }>,
 ) {
   const tips = ether.tips
-    .filter((t) => t.postId === p.id && t.status === 'paid' && t.kind !== 'react')
+    .filter((t) => t.postId === p.id && t.status === 'paid' && (t.kind ?? 'boost') === 'boost')
     .sort((a, b) => b.at - a.at)
   const tip = tips[0]
   if (!tip) return undefined
@@ -723,7 +902,12 @@ export function burnGate(p: EtherPost, userId: number, at = now()): 'ok' | 'not_
   return 'ok'
 }
 
-export function startBurn(me: Owner, postId: string, at = now()) {
+export function burnTier(minutes: unknown) {
+  const m = Number(minutes)
+  return BURN_TIERS.find((t) => t.minutes === m) ?? BURN_TIERS[0]
+}
+
+export function startBurn(me: Owner, postId: string, at = now(), minutes: unknown = BURN_TIERS[0].minutes) {
   purgeExpired(at)
   const p = ether.posts.find((x) => x.id === postId)
   if (!p) throw Object.assign(new Error('not_found'), { code: 404 })
@@ -732,15 +916,16 @@ export function startBurn(me: Owner, postId: string, at = now()) {
     const code = gate === 'already' ? 409 : 403
     throw Object.assign(new Error(gate), { code })
   }
-  const payload = `ether_burn:${postId}:${me.id}:${BURN_STARS}:${at.toString(36)}`.slice(0, 128)
-  ether.tips.push({ payload, userId: me.id, postId, stars: BURN_STARS, status: 'created', at, kind: 'burn' })
+  const tier = burnTier(minutes)
+  const payload = `ether_burn:${postId}:${me.id}:${tier.stars}:${tier.minutes}:${at.toString(36)}`.slice(0, 128)
+  ether.tips.push({ payload, userId: me.id, postId, stars: tier.stars, status: 'created', at, kind: 'burn', minutes: tier.minutes })
   save()
   return {
     payload,
-    stars: BURN_STARS,
-    minutes: 30,
-    title: 'Сжечь 30 мин',
-    description: '10⭐ снимают 30 минут жизни анонимного поста. Один раз с человека. Звёзды идут в Reshaps, вывода нет.',
+    stars: tier.stars,
+    minutes: tier.minutes,
+    title: `Сжечь ${tier.minutes} мин`,
+    description: `${tier.stars}⭐ снимают ${tier.minutes} минут жизни анонимного поста. Один раз с человека. Звёзды идут в Reshaps, вывода нет.`,
   }
 }
 
@@ -868,8 +1053,8 @@ export function purchasesOf(userId: number) {
       stars: t.stars,
       postId: t.postId || undefined,
       at: t.at,
-      hours: t.kind === 'burn' ? undefined : Math.floor(t.stars / STARS_PER_HOUR) || undefined,
-      minutes: t.kind === 'burn' ? 30 : undefined,
+      hours: t.kind === 'burn' ? undefined : t.kind === 'promo' || t.kind === 'promoall' ? t.hours : Math.floor(t.stars / STARS_PER_HOUR) || undefined,
+      minutes: t.kind === 'burn' ? (t.minutes ?? 30) : undefined,
     }))
 }
 
@@ -901,6 +1086,9 @@ export function profileView(
     follows: followedChannels(me, at),
     purchases: purchasesOf(me.id),
     spentStars: mineTips.reduce((n, t) => n + t.stars, 0),
+    promo: PROMO,
+    /** буст профиля активен, пока подняты все живые посты */
+    profilePromoLeftMs: posts.length ? Math.min(...posts.map((x) => x.promoLeftMs)) : 0,
   }
 }
 

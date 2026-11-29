@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { leftLabel, compactCount, topReactions, splitReactions, isNegativeReaction, lifeTint, optimisticReact, swipeAction, pickDefault, islandPlacement } from '../src/screens/reshaps/pulse/format.ts'
+import { leftLabel, compactCount, topReactions, splitReactions, isNegativeReaction, lifeTint, optimisticReact, swipeAction, pickDefault, islandPlacement, deepPostId, mediaBox } from '../src/screens/reshaps/pulse/format.ts'
 
 describe('leftLabel', () => {
   test('keeps remaining time on one compact line', () => {
@@ -131,5 +131,21 @@ describe('islandPlacement', () => {
   test('flips below when there is no room on top; shrinks on tiny screens', () => {
     assert.equal(islandPlacement({ left: 150, top: 30, width: 60, height: 26 }, view, size).below, true)
     assert.equal(islandPlacement({ left: 10, top: 300, width: 40, height: 26 }, { width: 200, height: 400 }, size).width, 184)
+  })
+})
+
+describe('v24 client helpers', () => {
+  test('deepPostId: start_param p_… or ?post=…, rejects junk', () => {
+    assert.equal(deepPostId('p_e_mx1hskik_bf77dd', null), 'e:mx1hskik:bf77dd')
+    assert.equal(deepPostId('', 'e_abc_123'), 'e:abc:123')
+    assert.equal(deepPostId('inv_42', null), null)
+    assert.equal(deepPostId(null, '<script>'), null)
+  })
+  test('mediaBox: exact ratio inside 4:5…1.91:1 → cover (no crop); outside → clamped + contain (no empty space thanks to blur)', () => {
+    assert.deepEqual(mediaBox(1), { box: 1, fit: 'cover' })
+    assert.deepEqual(mediaBox(16 / 9), { box: 16 / 9, fit: 'cover' })
+    assert.deepEqual(mediaBox(0.5), { box: 0.8, fit: 'contain' })
+    assert.deepEqual(mediaBox(3), { box: 1.91, fit: 'contain' })
+    assert.equal(mediaBox(undefined).box, 4 / 3)
   })
 })

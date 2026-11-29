@@ -109,3 +109,19 @@ export function islandPlacement(
   const originX = Math.round(Math.max(14, Math.min(w - 14, cx - left)))
   return { left, top, width: w, below, originX }
 }
+
+/** Из start_param (p_<id>) или ?post=<id> достаём id поста («:» в ссылке заменено на «_»). */
+export function deepPostId(start: string | null | undefined, query: string | null | undefined) {
+  const raw = start?.startsWith('p_') ? start.slice(2) : query || ''
+  if (!/^[A-Za-z0-9_:-]{4,64}$/.test(raw)) return null
+  return raw.replace(/_/g, ':')
+}
+
+/** Фото в карточке: рамка 4:5…1.91:1. Внутри — cover без обрезки; за пределами — contain поверх размытой копии. */
+export const MEDIA_MIN = 0.8
+export const MEDIA_MAX = 1.91
+export function mediaBox(ratio: number | undefined) {
+  const r = ratio && Number.isFinite(ratio) && ratio > 0 ? ratio : 4 / 3
+  const box = Math.min(MEDIA_MAX, Math.max(MEDIA_MIN, r))
+  return { box, fit: Math.abs(box - r) < 0.01 ? ('cover' as const) : ('contain' as const) }
+}

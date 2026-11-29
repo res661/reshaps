@@ -23,9 +23,14 @@ export function installEtherHooks() {
   }
 }
 
+/** Все счета Рестайма: продление, реакция, сжигание, запас часов, буст поста и профиля. */
+export function isEtherPayload(p: string) {
+  return /^ether_(tip|react|burn|credit|promo|promoall):/.test(p)
+}
+
 export async function handleEtherUpdate(u: Record<string, unknown>): Promise<boolean> {
   const pre = u.pre_checkout_query as { id: string; from: { id: number }; invoice_payload: string } | undefined
-  if (pre && (pre.invoice_payload.startsWith('ether_tip:') || pre.invoice_payload.startsWith('ether_react:') || pre.invoice_payload.startsWith('ether_burn:') || pre.invoice_payload.startsWith('ether_credit:'))) {
+  if (pre && (isEtherPayload(pre.invoice_payload))) {
     const tip = tipByPayload(pre.invoice_payload)
     const ok = Boolean(tip && tip.status === 'created' && tip.userId === pre.from.id)
     if (!TEST()) await tgSafe('answerPreCheckoutQuery', { pre_checkout_query_id: pre.id, ok, error_message: ok ? undefined : 'Счёт уже недействителен' })
@@ -33,7 +38,7 @@ export async function handleEtherUpdate(u: Record<string, unknown>): Promise<boo
   }
 
   const msg = (u.message ?? u.edited_message) as { chat?: { type: string }; successful_payment?: { invoice_payload: string } } | undefined
-  if (msg?.successful_payment && (msg.successful_payment.invoice_payload.startsWith('ether_tip:') || msg.successful_payment.invoice_payload.startsWith('ether_react:') || msg.successful_payment.invoice_payload.startsWith('ether_burn:') || msg.successful_payment.invoice_payload.startsWith('ether_credit:'))) {
+  if (msg?.successful_payment && (isEtherPayload(msg.successful_payment.invoice_payload))) {
     try {
       fulfillTip(msg.successful_payment.invoice_payload)
     } catch (e) {

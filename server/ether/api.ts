@@ -5,7 +5,7 @@ import { pulse } from '../pulse/store.ts'
 import { ensureUser } from '../pulse/logic.ts'
 import { notifyHooks } from '../pulse/logic.ts'
 import { friendsEnabled, hallEnabled, storiesEnabled } from '../pulse/flag.ts'
-import { BURN_STARS, FREE_REACTIONS, LIFETIME_HOURS, REPORT_REASONS, STAR_REACTIONS, STARS_PER_HOUR, TIP_AMOUNTS } from './types.ts'
+import { BURN_STARS, BURN_TIERS, FREE_REACTIONS, LIFETIME_HOURS, REPORT_REASONS, STAR_REACTIONS, STARS_PER_HOUR, TIP_AMOUNTS } from './types.ts'
 import {
   addComment,
   channelState,
@@ -29,7 +29,16 @@ import {
   creditOf,
   publishFromSource,
   listChannelPicks,
+  viewPost,
+  startPromo,
+  votePoll,
+  startProfilePromo,
+  expiresOf,
+  etherHooks,
 } from './logic.ts'
+import { baseUrl, decodePostId, shareLinks } from './share.ts'
+import { warmPhotoMeta } from './photometa.ts'
+import { adminAction, adminState, isAdmin } from './admin.ts'
 import { noticesFor, unreadCount, markNoticesRead } from './notices.ts'
 import { readRaw, saveEtherPhoto } from './media.ts'
 import { ether } from './store.ts'
@@ -72,6 +81,7 @@ function pack(owner: Owner, sort: 'hot' | 'new' | 'final' = 'new') {
     freeReactions: [...FREE_REACTIONS],
     starReactions: STAR_REACTIONS.map((r) => ({ emoji: r.emoji, stars: r.stars })),
     burnStars: BURN_STARS,
+    burnTiers: BURN_TIERS.map((t) => ({ ...t })),
     events: recentEvents(),
     notices: noticesFor(owner.id),
     unreadNotices: unreadCount(owner.id),
@@ -97,7 +107,7 @@ export async function etherApi(req: IncomingMessage, res: ServerResponse, path: 
       } else if (channelId) {
         return send(res, 400, { error: 'need_source' })
       } else {
-        posted = publishPost(owner, { text: String(body.text ?? ''), hours: Number(body.hours), anon: true, photo: body.photo != null ? String(body.photo) : undefined }).id
+        posted = publishPost(owner, { text: String(body.text ?? ''), hours: Number(body.hours), anon: true, photo: body.photo != null ? String(body.photo) : undefined, photos: body.photos, poll: body.poll }).id
       }
       const sort = parseSort(body.sort)
       return send(res, 200, { ...pack(owner, sort), posted })
@@ -147,7 +157,8 @@ export async function etherApi(req: IncomingMessage, res: ServerResponse, path: 
     if (req.method === 'POST' && path === '/api/ether/photo') {
       const buf = await readRaw(req)
       const url = saveEtherPhoto(buf)
-      return send(res, 200, { url })
+      const meta = await warmPhotoMeta(url)
+      return send(res, 200, { url, meta })
     }
     if (req.method === 'POST' && path === '/api/ether/channel') {
       const chatId = Number(body.chatId)
@@ -156,7 +167,24 @@ export async function etherApi(req: IncomingMessage, res: ServerResponse, path: 
       return send(res, 200, pack(owner))
     }
     if (req.method === 'POST' && path === '/api/ether/burn') {
-      const r = startBurn(owner, String(body.id ?? ''))
+      const r = startBurn(owner, String(body.id ?? ''), undefined, body.minutes)
+      const urlInv = await notifyHooks.invoice(owner.id, r.payload, r.title, r.description, r.stars)
+      return send(res, 200, { url: urlInv, ...r })
+    }
+    // тестовая панель: каждый маршрут проверяет RESHAPS_ADMIN_IDS на сервере
+    if (path === '/api/ether/admin' && req.method === 'GET') return send(res, 200, adminState(owner))
+    if (path === '/api/ether/admin' && req.method === 'POST') return send(res, 200, await adminAction(owner, body))
+    if (req.method === 'POST' && path === '/api/ether/vote') {
+      votePoll(owner, String(body.id ?? ''), body.option)
+      return send(res, 200, pack(owner, parseSort(body.sort)))
+    }
+    if (req.method === 'POST' && path === '/api/ether/promo') {
+      const r = startPromo(owner, String(body.id ?? ''), body.hours)
+      const urlInv = await notifyHooks.invoice(owner.id, r.payload, r.title, r.description, r.stars)
+      return send(res, 200, { url: urlInv, ...r })
+    }
+    if (req.method === 'POST' && path === '/api/ether/promo/profile') {
+      const r = startProfilePromo(owner, body.hours)
       const urlInv = await notifyHooks.invoice(owner.id, r.payload, r.title, r.description, r.stars)
       return send(res, 200, { url: urlInv, ...r })
     }
@@ -170,8 +198,21 @@ export async function etherApi(req: IncomingMessage, res: ServerResponse, path: 
       const sort = parseSort(body.sort)
       return send(res, 200, { ...pack(owner, sort), profile: profileView(owner, people()) })
     }
+    if (req.method === 'GET' && path === '/api/ether/one') {
+      const id = decodePostId(String(url.searchParams.get('id') ?? ''))
+      const p = ether.posts.find((x) => x.id === id)
+      if (!p || expiresOf(p) <= etherHooks.now() || p.reports.includes(owner.id)) return send(res, 200, { post: null, gone: true })
+      return send(res, 200, { post: viewPost(p, owner.id, people()), gone: false })
+    }
+    if (req.method === 'POST' && path === '/api/ether/share') {
+      const id = String(body.id ?? '')
+      const p = ether.posts.find((x) => x.id === id)
+      if (!p) return send(res, 404, { error: 'not_found' })
+      const mine = p.author.kind === 'channel' ? false : p.author.id === owner.id
+      return send(res, 200, { ...shareLinks(id, baseUrl(req)), mine })
+    }
     if (req.method === 'GET' && path === '/api/ether/profile') {
-      return send(res, 200, { ...profileView(owner, people()), addChannel: pack(owner).addChannel, bot: pack(owner).bot })
+      return send(res, 200, { ...profileView(owner, people()), addChannel: pack(owner).addChannel, bot: pack(owner).bot, admin: isAdmin(owner.id) })
     }
     if (req.method === 'GET' && path === '/api/ether/channel-posts') {
       const channelId = Number(url.searchParams.get('channelId'))

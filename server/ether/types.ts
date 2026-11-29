@@ -37,10 +37,45 @@ export const LAST_CHANCE_MS = 10 * 60_000
 export const HALL_MS = 24 * 3600_000
 
 /** Сжигание анонимного поста: 10⭐ = −30 минут, один раз с человека. Не в первые и не в последние 10 минут. */
+/** самый дешёвый уровень — для старых клиентов */
 export const BURN_STARS = 10
 export const BURN_MS = 30 * 60_000
 export const BURN_GUARD_MS = 10 * 60_000
 export const REACTION_GOALS = [3, 10, 25] as const
+
+/**
+ * Время поста: все ручки прототипа здесь.
+ * Плюс-реакция/лайк добавляет время ОДИН раз с человека на пост (снятие не отнимает, повтор не добавляет).
+ * Негативные реакции на время не влияют. Убавляет только сжигание.
+ */
+export const REACTION_LIFE = {
+  /** первая положительная реакция человека на пост */
+  positiveMs: 60_000,
+  /** потолок прибавки от реакций на пост */
+  maxPlusMs: 60 * 60_000,
+} as const
+
+/** Сжигание: один раз с человека, на выбор — дороже значит больнее. */
+/**
+ * t680 · Буст: пост закреплён выше в «Ленте» и «Топе» на N часов.
+ * «Буст профиля» — одна покупка поднимает ВСЕ твои живые посты. Все цены — здесь.
+ */
+export const PROMO = {
+  post: [{ hours: 1, stars: 25 }, { hours: 3, stars: 60 }, { hours: 12, stars: 150 }],
+  profile: [{ hours: 1, stars: 75 }, { hours: 3, stars: 180 }, { hours: 12, stars: 450 }],
+} as const
+export type PromoTier = { hours: number; stars: number }
+
+export const MAX_PHOTOS = 4
+/** опросы как в Telegram */
+export const POLL = { minOptions: 2, maxOptions: 10, maxLen: 100 } as const
+export const VIEW_CAP = 5000
+
+export const BURN_TIERS = [
+  { minutes: 30, stars: 10 },
+  { minutes: 45, stars: 15 },
+  { minutes: 50, stars: 20 },
+] as const
 
 /** Свободные реакции: личные и анонимные посты. Каналам — нельзя. */
 export const FREE_REACTIONS = ['❤️', '🔥', '😂', '👍', '👎', '🤡', '💩'] as const
@@ -89,6 +124,17 @@ export type EtherPost = {
   burnMs?: number
   /** кто уже сжигал этот пост (один раз с человека) */
   burnedBy?: number[]
+  /** буст: до этого момента пост закреплён выше в «Ленте» и «Топе» */
+  promoUntil?: number
+  /** альбом: до 4 фото (первое дублируется в photo для старых клиентов) */
+  photos?: string[]
+  /** опрос (только анонимные посты): варианты и голоса userId → индекс; кто как голосовал, никому не отдаём */
+  poll?: { options: string[]; votes: Record<string, number> }
+  /** просмотры: уникальные зрители (до VIEW_CAP id) и общий счётчик */
+  views?: number
+  viewedBy?: number[]
+  /** подарок времени от реакций: u:<id> → мс; выдаётся один раз и не забирается */
+  reactMs?: Record<string, number>
   /** последний порог реакций, о котором уже уведомили */
   reactionGoal?: number
   expireNotified?: boolean
@@ -110,8 +156,12 @@ export type EtherTip = {
   stars: number
   status: 'created' | 'paid'
   at: number
-  kind?: 'boost' | 'react' | 'burn' | 'credit'
+  kind?: 'boost' | 'react' | 'burn' | 'credit' | 'promo' | 'promoall'
   emoji?: string
+  /** уровень сжигания, минут */
+  minutes?: number
+  /** буст: на сколько часов */
+  hours?: number
 }
 
 export type EtherHall = {
