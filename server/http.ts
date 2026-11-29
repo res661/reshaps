@@ -37,6 +37,7 @@ const TYPES: Record<string, string> = {
   '.json': 'application/json',
   '.ico': 'image/x-icon',
   '.woff2': 'font/woff2',
+  '.webmanifest': 'application/manifest+json',
 }
 
 function send(res: ServerResponse, code: number, body: unknown) {
@@ -303,7 +304,8 @@ function serveStatic(res: ServerResponse, urlPath: string) {
   const ext = extname(file)
   res.writeHead(200, {
     'content-type': TYPES[ext] ?? 'application/octet-stream',
-    'cache-control': ext === '.html' ? 'no-store' : 'public, max-age=31536000, immutable',
+    // хэшированные сборкой файлы — навсегда; иконки/логотип/манифест — на сутки (могут смениться)
+    'cache-control': ext === '.html' ? 'no-store' : clean.startsWith('assets') ? 'public, max-age=31536000, immutable' : 'public, max-age=86400',
   })
   createReadStream(file).pipe(res)
 }

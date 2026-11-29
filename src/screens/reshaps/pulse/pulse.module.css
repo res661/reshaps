@@ -2185,3 +2185,9 @@
   .burnLabel { display: none; }
   .tgReacts .timeBtnBurn { width: 34px; padding: 0; }
 }
+
+/* v25: логотип Reshaps — загрузка и пустая лента */
+.loadLogo { display: block; width: 56px; height: 56px; margin: 8px auto 18px; border-radius: 13px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1); animation: logoPulse 1.6s ease-in-out infinite; }
+.emptyLogo { display: block; width: 64px; height: 64px; margin: 0 auto 12px; border-radius: 15px; }
+@keyframes logoPulse { 50% { transform: scale(0.94); opacity: 0.85; } }
+@media (prefers-reduced-motion: reduce) { .loadLogo { animation: none; } }

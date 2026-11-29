@@ -1,5 +1,5 @@
 /** v24: шеринг поста (сторис / чат / картинка / «спаси меня») и экран друга, пришедшего по ссылке. */
-import { CircleFadingPlus, Download, EyeOff, Hourglass, Link, LifeBuoy, Send, Star } from 'lucide-react'
+import { CircleFadingPlus, Download, EyeOff, Link, LifeBuoy, Send, Star } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { BottomSheet } from '../../../components/BottomSheet.tsx'
 import type { EtherPost } from '../../../lib/etherApi.ts'
@@ -216,7 +216,7 @@ export function LandingSheet({
           <div className={s.landSkel} />
         ) : gone ? (
           <div className={s.goneBox} data-testid="landing-gone">
-            <Hourglass size={44} strokeWidth={1.5} className={s.goneIco} />
+            <img className={s.goneLogo} src="/logo-mark.png" alt="Reshaps" />
             <h2>Пост уже исчез</h2>
             <p>Здесь всё живёт недолго.</p>
             <button type="button" className={s.cta} onClick={onClose}>Открыть ленту</button>
@@ -224,7 +224,7 @@ export function LandingSheet({
         ) : (
           <>
             <div className={`${s.timer} ${s[urg]}`} data-testid="landing-timer">
-              <span className={s.timerLabel}>Исчезнет через</span>
+              <span className={s.timerLabel}><img className={s.landLogo} src="/logo-mark.png" alt="" />Исчезнет через</span>
               <span className={s.timerValue}>{leftLabel(left)}</span>
             </div>
             <div className={s.bar}><i className={s[urg]} style={{ width: `${Math.max(3, Math.min(100, (left / total) * 100))}%` }} /></div>

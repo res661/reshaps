@@ -20,8 +20,8 @@ const { resetEther, ether } = await import('./ether/store.ts')
 const { noticesFor, resetNoticeQueue } = await import('./ether/notices.ts')
 const { pulse } = await import('./pulse/store.ts')
 const { state } = await import('./bot/core.ts')
-const { shareSig, checkSig, shareData, leftRu, plural, urgencyOf, renderShareCard } = await import('./ether/sharecard.ts')
-const { encodePostId, decodePostId, shareLinks, startPayloadReply } = await import('./ether/share.ts')
+const { shareSig, checkSig, shareData, leftRu, plural, urgencyOf, renderShareCard, hasLogo } = await import('./ether/sharecard.ts')
+const { encodePostId, decodePostId, shareLinks, startPayloadReply, defaultOg } = await import('./ether/share.ts')
 const { sniffSize, warmPhotoMeta } = await import('./ether/photometa.ts')
 const { saveEtherPhoto } = await import('./ether/media.ts')
 const { PROMO } = await import('./ether/types.ts')
@@ -113,6 +113,14 @@ describe('v24 share + boosts', { concurrency: false }, () => {
       assert.equal(buf!.readUInt32BE(16), w)
       assert.equal(buf!.readUInt32BE(20), h)
     }
+    assert.ok(hasLogo(), 'official logo drawn on cards')
+  })
+
+  test('default 1200×630 preview with logo exists', () => {
+    const og = defaultOg()
+    assert.ok(og)
+    assert.equal(og!.readUInt32BE(16), 1200)
+    assert.equal(og!.readUInt32BE(20), 630)
   })
 
   test('public routes: bad signature 403, good signature PNG, /p page with og tags + redirect', async () => {

@@ -5,6 +5,8 @@
  * Ссылки подписаны HMAC — перебрать чужие посты по id нельзя.
  */
 import { createHmac } from 'node:crypto'
+import { existsSync, readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { canvasLib } from '../cards/render.ts'
 import { ether } from './store.ts'
 import { etherHooks, expiresOf, savesOf } from './logic.ts'
@@ -182,8 +184,33 @@ function rr(c: any, x: number, y: number, w: number, h: number, r: number, fill:
   c.fill()
 }
 
-/** Значок Рестайма: скруглённый квадрат с четырёхлучевой искрой. */
+/** Логотип Reshaps (server/assets/logo-mark.png), загружается один раз. */
+let logoImg: any = null
+const LOGO_PATH = fileURLToPath(new URL('../assets/logo-mark.png', import.meta.url))
+async function loadLogo(lib: any) {
+  if (logoImg || !existsSync(LOGO_PATH)) return logoImg
+  try {
+    logoImg = await lib.loadImage(readFileSync(LOGO_PATH))
+  } catch {
+    logoImg = null
+  }
+  return logoImg
+}
+
+/** Для тестов: логотип загружен и рисуется на карточках. */
+export const hasLogo = () => !!logoImg
+
+/** Значок Reshaps: настоящий логотип в скруглённом квадрате; запасной вариант — нарисованная искра. */
 function mark(c: any, x: number, y: number, s: number) {
+  if (logoImg) {
+    c.save()
+    c.beginPath()
+    c.roundRect(x, y, s, s, s * 0.225)
+    c.clip()
+    c.drawImage(logoImg, x, y, s, s)
+    c.restore()
+    return
+  }
   const g = c.createLinearGradient(x, y, x + s, y + s)
   g.addColorStop(0, '#5e5ce6')
   g.addColorStop(1, '#0a84ff')
@@ -293,6 +320,7 @@ function timeLabel(d: ShareCardData) {
 export async function renderShareCard(d: ShareCardData, fmt: CardFormat, teaser = false): Promise<Buffer | null> {
   const lib = await canvasLib()
   if (!lib) return null
+  await loadLogo(lib)
   return fmt === 'story' ? story(lib, d, teaser) : preview(lib, d, teaser)
 }
 
@@ -376,9 +404,17 @@ function story(lib: any, d: ShareCardData, teaser: boolean): Buffer {
   c.fillStyle = '#fff'
   c.textAlign = 'center'
   c.fillText(cta, W / 2, by + 70)
+  // подпись с логотипом: [лого] в Telegram · @reshapsbot
   font(c, 34, 500)
+  const sig = 'в Telegram · @reshapsbot'
+  const sw = c.measureText(sig).width
+  const ls = 48
+  const sx0 = W / 2 - (sw + ls + 16) / 2
+  mark(c, sx0, by + 170 - 37, ls)
   c.fillStyle = '#8e8e93'
-  c.fillText('в Telegram · @reshapsbot', W / 2, by + 170)
+  c.textAlign = 'left'
+  c.fillText(sig, sx0 + ls + 16, by + 170)
+  c.textAlign = 'center'
   return cv.toBuffer('image/png')
 }
 

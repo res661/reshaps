@@ -170,6 +170,7 @@ export function Profile({
         <div className={s.pSectionHead}>Мои посты</div>
         {!prof.posts.length ? (
           <div className={`${s.card} ${s.empty}`}>
+            <img className={s.emptyLogo} src="/logo-mark.png" alt="" />
             <p>Пока нет живых постов.</p>
             {onCompose ? <button type="button" className={s.cta} data-testid="profile-compose" onClick={onCompose}>Написать пост</button> : null}
           </div>

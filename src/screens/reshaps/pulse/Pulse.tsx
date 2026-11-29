@@ -285,8 +285,8 @@ export function PulseApp({ nav, friends = false }: { nav: Nav; friends?: boolean
   if (load === 'wait' && !data && !feed) {
     return (
       <div className={s.shell}>
-        <div className={s.page}>
-          <div className={s.skelSeg} />
+        <div className={s.page} data-testid="loading">
+          <img className={s.loadLogo} src="/logo-mark.png" alt="Reshaps" />
           <SkeletonCard i={0} /><SkeletonCard i={1} /><SkeletonCard i={2} />
         </div>
       </div>
@@ -784,7 +784,8 @@ function CometsHome({
           {posts.map((p, i) => <PostCard key={p.id} post={p} enter={enterOf(p.id, i)} starsPerHour={feed.starsPerHour} amounts={feed.tipAmounts} onChange={onChange} sort={sort} flash={flashes[p.id]} follows={feed.follows} bot={feed.bot} burnTiers={feed.burnTiers} />)}
         </div>
       ) : (
-        <div className={`${s.card} ${s.empty}`}>
+        <div className={`${s.card} ${s.empty}`} data-testid="feed-empty">
+          <img className={s.emptyLogo} src="/logo-mark.png" alt="" />
           <p>{sort === 'final' ? 'Сейчас ничего не тает.' : sort === 'hot' ? 'Топ пока пуст.' : 'Пока тихо.'}</p>
           <button type="button" className={s.cta} data-testid="empty-compose" onClick={() => { hapticPress(); onCompose() }}>Написать пост</button>
         </div>

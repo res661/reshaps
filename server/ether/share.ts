@@ -3,6 +3,8 @@
  * диплинк в бота (t.me/<bot>?start=p_<id>) — работает без Main Mini App; startapp — если он включён.
  */
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { existsSync, readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { state } from '../bot/core.ts'
 import { ether } from './store.ts'
 import { checkSig, leftRu, renderShareCard, shareData, shareSig, type CardFormat } from './sharecard.ts'
@@ -51,6 +53,15 @@ function esc(s: string) {
 }
 
 /** Публичные маршруты шеринга. Возвращает true, если запрос обработан. */
+/** Превью по умолчанию: из собранного dist, иначе из public. */
+export function defaultOg(): Buffer | null {
+  for (const rel of ['../../dist/og-default.png', '../../public/og-default.png']) {
+    const f = fileURLToPath(new URL(rel, import.meta.url))
+    if (existsSync(f)) return readFileSync(f)
+  }
+  return null
+}
+
 export function serveShare(req: IncomingMessage, res: ServerResponse, url: URL): boolean {
   const img = url.pathname.match(/^\/s\/([A-Za-z0-9_-]{4,64})\/(story|preview)\.png$/)
   if (img) {
@@ -64,6 +75,12 @@ export function serveShare(req: IncomingMessage, res: ServerResponse, url: URL):
     const data = shareData(p, id)
     void renderShareCard(data, img[2] as CardFormat, url.searchParams.get('t') === '1').then((buf) => {
       if (!buf) {
+        // без canvas: превью по умолчанию 1200×630 с логотипом (public/og-default.png)
+        const og = defaultOg()
+        if (img[2] === 'preview' && og) {
+          res.writeHead(200, { 'content-type': 'image/png', 'content-length': og.length, 'cache-control': 'public, max-age=60' })
+          return res.end(og)
+        }
         res.writeHead(503)
         return res.end()
       }
@@ -92,6 +109,8 @@ export function serveShare(req: IncomingMessage, res: ServerResponse, url: URL):
     const target = links.startapp ?? links.deep
     const html = `<!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/png" sizes="32x32" href="${esc(base)}/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="${esc(base)}/icons/icon-180.png">
 <title>${esc(title)} · Рестайм</title>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Рестайм">
@@ -101,8 +120,8 @@ export function serveShare(req: IncomingMessage, res: ServerResponse, url: URL):
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta http-equiv="refresh" content="1;url=${esc(target)}">
-<style>body{margin:0;background:#f2f2f7;font:500 17px -apple-system,system-ui,Inter,sans-serif;display:grid;place-items:center;min-height:100vh}main{max-width:560px;padding:24px;text-align:center}img{width:100%;border-radius:20px}a{display:inline-block;margin-top:20px;padding:14px 28px;border-radius:12px;background:#007aff;color:#fff;text-decoration:none;font-weight:600}</style>
-</head><body><main><img src="${esc(image)}" alt=""><a href="${esc(target)}">Открыть в Telegram</a></main></body></html>`
+<style>body{margin:0;background:#f2f2f7;font:500 17px -apple-system,system-ui,Inter,sans-serif;display:grid;place-items:center;min-height:100vh}main{max-width:560px;padding:24px;text-align:center}img{width:100%;border-radius:20px}img.logo{width:64px;height:64px;border-radius:15px;margin-bottom:16px}a{display:inline-block;margin-top:20px;padding:14px 28px;border-radius:12px;background:#007aff;color:#fff;text-decoration:none;font-weight:600}</style>
+</head><body><main><img class="logo" src="${esc(base)}/logo-mark.png" alt="Reshaps"><img src="${esc(image)}" alt=""><a href="${esc(target)}">Открыть в Telegram</a></main></body></html>`
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=60' })
     res.end(html)
     return true
