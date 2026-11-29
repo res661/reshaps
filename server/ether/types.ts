@@ -43,7 +43,7 @@ export const BURN_GUARD_MS = 10 * 60_000
 export const REACTION_GOALS = [3, 10, 25] as const
 
 /** Свободные реакции: личные и анонимные посты. Каналам — нельзя. */
-export const FREE_REACTIONS = ['❤️', '👎', '🤡', '💩'] as const
+export const FREE_REACTIONS = ['❤️', '🔥', '😂', '👍', '👎', '🤡', '💩'] as const
 export type FreeReaction = (typeof FREE_REACTIONS)[number]
 
 /** Платные реакции за Stars — только посты каналов. */

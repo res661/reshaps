@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { leftLabel, compactCount, topReactions, splitReactions, isNegativeReaction, lifeTint, optimisticReact, swipeAction, pickDefault } from '../src/screens/reshaps/pulse/format.ts'
+import { leftLabel, compactCount, topReactions, splitReactions, isNegativeReaction, lifeTint, optimisticReact, swipeAction, pickDefault, islandPlacement } from '../src/screens/reshaps/pulse/format.ts'
 
 describe('leftLabel', () => {
   test('keeps remaining time on one compact line', () => {
@@ -107,5 +107,29 @@ describe('pickDefault', () => {
     assert.equal(pickDefault(24, [1, 6, 24], 6), 24)
     assert.equal(pickDefault('x', [1, 6, 24], 6), 6)
     assert.equal(pickDefault(undefined, [5, 15, 50], 5), 5)
+  })
+})
+
+describe('islandPlacement', () => {
+  const view = { width: 360, height: 780 }
+  const size = { width: 212, height: 52 }
+  test('centred above the pill', () => {
+    const p = islandPlacement({ left: 150, top: 400, width: 60, height: 26 }, view, size)
+    assert.equal(p.below, false)
+    assert.equal(p.top, 400 - 8 - 52)
+    assert.equal(p.left, 180 - 106)
+    assert.equal(p.originX, 106)
+  })
+  test('never clips at the left or right edge at 360px', () => {
+    const l = islandPlacement({ left: 16, top: 400, width: 58, height: 26 }, view, size)
+    assert.equal(l.left, 8)
+    assert.ok(l.originX >= 14 && l.originX < 106)
+    const r = islandPlacement({ left: 300, top: 400, width: 50, height: 26 }, view, size)
+    assert.equal(r.left + r.width, 352)
+    assert.ok(r.originX > 106)
+  })
+  test('flips below when there is no room on top; shrinks on tiny screens', () => {
+    assert.equal(islandPlacement({ left: 150, top: 30, width: 60, height: 26 }, view, size).below, true)
+    assert.equal(islandPlacement({ left: 10, top: 300, width: 40, height: 26 }, { width: 200, height: 400 }, size).width, 184)
   })
 })

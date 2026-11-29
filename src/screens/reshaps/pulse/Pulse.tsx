@@ -29,7 +29,8 @@ import { NoticesSheet } from './Notices.tsx'
 import { Profile } from './Profile.tsx'
 import { Dissolve } from './Dissolve.tsx'
 import { Island, MorphSheet } from './Island.tsx'
-import { compactCount, isNegativeReaction, leftLabel, lifeTint, optimisticReact, pickDefault, splitReactions, swipeAction, SWIPE_TRIGGER, topReactions } from './format.ts'
+import { ReactIsland } from './ReactIsland.tsx'
+import { isNegativeReaction, leftLabel, lifeTint, optimisticReact, pickDefault, splitReactions, swipeAction, SWIPE_TRIGGER, topReactions } from './format.ts'
 import { readFeedCache, readPref, writeFeedCache, writePref } from './cache.ts'
 import { Burst, PullIndicator, RollCount, SkeletonCard, reducedMotion, useFlip, usePullToRefresh } from './fx.tsx'
 import s from './pulse.module.css'
@@ -918,21 +919,15 @@ function PostCard({
     }
   }
   const sideOf = (emoji: string): 'pos' | 'neg' | 'all' => (!isAnon ? 'all' : isNegativeReaction(emoji) ? 'neg' : 'pos')
+  /** Тап по пилюле — островок с реакциями этой группы прямо над ней. */
   const tapPill = (side: 'pos' | 'neg' | 'all') => {
     if (longFired.current) {
       longFired.current = false
       return
     }
-    if (!freeReact) {
-      hapticPress()
-      setReactOpen('all')
-      return
-    }
-    const list = side === 'pos' ? sides.positive : side === 'neg' ? sides.negative : reactions
-    const mine = list.find((r) => r.mine && !r.paid)?.emoji
-    void quickReact(mine ?? (side === 'neg' ? '👎' : '❤️'), side)
+    setReactOpen((cur) => (cur === side ? null : side))
   }
-  /** Долгое нажатие — весь выбор реакций, как в Telegram. */
+  /** Долгое нажатие открывает тот же островок. */
   const pressHandlers = (side: 'pos' | 'neg' | 'all') => ({
     onPointerDown: () => {
       longFired.current = false
@@ -1207,37 +1202,25 @@ function PostCard({
         </BottomSheet>
       ) : null}
       {reactOpen ? (
-        <BottomSheet open title={reactOpen === 'neg' ? 'Негативные реакции' : reactOpen === 'pos' ? 'Положительные реакции' : 'Реакции'} onClose={() => setReactOpen(null)}>
-          <div className={s.reactPicker} data-testid="react-picker">
-            {(reactOpen === 'pos' ? sides.positive : reactOpen === 'neg' ? sides.negative : reactions).map((r) => (
-              <button
-                key={r.emoji}
-                type="button"
-                className={`${s.reactPick} ${r.mine ? s.actOn : ''}`}
-                title={r.paid ? `${r.stars}⭐` : undefined}
-                onClick={async () => {
-                  hapticPress()
-                  if (r.paid) {
-                    const inv = await etherApi<{ url: string }>('/api/ether/react', { id: post.id, emoji: r.emoji, paid: true })
-                    const status = await openStarsInvoice(inv.url)
-                    if (status === 'paid') {
-                      hapticSuccess()
-                      onChange(await etherApi<EtherState>(`/api/ether?sort=${sort}`))
-                    }
-                    return
-                  }
-                  const side = reactOpen === 'all' ? 'all' : isNegativeReaction(r.emoji) ? 'neg' : 'pos'
-                  setReactOpen(null)
-                  await quickReact(r.emoji, side)
-                }}
-              >
-                <span className={s.reactEmo}>{r.emoji}</span>
-                {r.count ? compactCount(r.count) : ''}
-                {r.paid ? <span className={s.meta}>{r.stars}⭐</span> : null}
-              </button>
-            ))}
-          </div>
-        </BottomSheet>
+        <ReactIsland
+          anchor={(reactOpen === 'pos' ? posRef.current : reactOpen === 'neg' ? negRef.current : allRef.current) ?? document.body}
+          items={reactOpen === 'pos' ? sides.positive : reactOpen === 'neg' ? sides.negative : reactions}
+          tone={reactOpen}
+          onClose={() => setReactOpen(null)}
+          onPick={async (r) => {
+            const side = reactOpen === 'all' ? 'all' : isNegativeReaction(r.emoji) ? 'neg' : 'pos'
+            if (r.paid) {
+            const inv = await etherApi<{ url: string }>('/api/ether/react', { id: post.id, emoji: r.emoji, paid: true })
+            const status = await openStarsInvoice(inv.url)
+            if (status === 'paid') {
+              hapticSuccess()
+              onChange(await etherApi<EtherState>(`/api/ether?sort=${sort}`))
+            }
+              return
+            }
+            await quickReact(r.emoji, side)
+          }}
+        />
       ) : null}
       {burnOpen ? (
 

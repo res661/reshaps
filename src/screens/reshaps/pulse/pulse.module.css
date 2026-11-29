@@ -1765,3 +1765,82 @@
 .reactPillOn { background: var(--p-accent); color: var(--p-on-accent); }
 .reactPillNeg.reactPillOn { background: var(--p-danger); color: #fff; }
 .reactPill { transition: background-color 0.2s ease, color 0.2s ease; }
+
+/* ───────── v23 · островок реакций над пилюлей ───────── */
+.rIsland {
+  position: fixed;
+  z-index: 80;
+  height: 56px;
+  border-radius: 28px;
+  background: var(--p-card);
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 6px 24px rgba(0, 0, 0, 0.14), 0 1px 3px rgba(0, 0, 0, 0.08);
+  animation: rIslandIn 0.42s cubic-bezier(0.3, 1.36, 0.42, 1) both;
+  will-change: transform, opacity;
+}
+:global(:root[data-theme='dark']) .rIsland { background: #2c2c2e; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5); }
+.rIslandOut { animation: rIslandOut 0.2s cubic-bezier(0.4, 0, 0.7, 0.2) both; }
+@keyframes rIslandIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.32); }
+  45% { opacity: 1; }
+  to { opacity: 1; transform: none; }
+}
+@keyframes rIslandOut {
+  to { opacity: 0; transform: translateY(12px) scale(0.3); }
+}
+.rIslandBelow { animation-name: rIslandInBelow; }
+.rIslandBelow.rIslandOut { animation-name: rIslandOutBelow; }
+@keyframes rIslandInBelow { from { opacity: 0; transform: translateY(-14px) scale(0.32); } to { opacity: 1; transform: none; } }
+@keyframes rIslandOutBelow { to { opacity: 0; transform: translateY(-12px) scale(0.3); } }
+.rIsland .reactPicker {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 6px;
+  gap: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.rIsland .reactPicker::-webkit-scrollbar { display: none; }
+.rItem {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  animation: rItemIn 0.36s cubic-bezier(0.3, 1.6, 0.42, 1) both;
+  -webkit-tap-highlight-color: transparent;
+}
+.rItem:active .rEmo { transform: scale(1.32); }
+.rItemOn { background: var(--p-fill); }
+.rIslandNeg .rItemOn { background: color-mix(in srgb, var(--p-danger) 16%, transparent); }
+.rEmo { font-size: 28px; line-height: 1; transition: transform 0.22s cubic-bezier(0.3, 1.6, 0.42, 1); }
+.rItemPicked .rEmo { animation: rPicked 0.32s cubic-bezier(0.3, 1.6, 0.42, 1) both; }
+.rStars {
+  position: absolute;
+  bottom: -2px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--p-sec);
+  white-space: nowrap;
+}
+@keyframes rItemIn { from { opacity: 0; transform: translateY(8px) scale(0.4); } to { opacity: 1; transform: none; } }
+@keyframes rPicked { 0% { transform: scale(1); } 50% { transform: scale(1.5) translateY(-6px); } 100% { transform: scale(1.2); } }
+@media (prefers-reduced-motion: reduce) {
+  .rIsland, .rIslandOut, .rItem, .rItemPicked .rEmo { animation: none !important; }
+  .rIslandOut { opacity: 0; }
+}
+
+/* узкие экраны: ряд действий не наезжает на таймер */
+@media (max-width: 370px) {
+  .footMain { gap: 2px; }
+  .act { padding: 0 3px; }
+  .actIcon { width: 26px; }
+}

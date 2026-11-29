@@ -91,3 +91,21 @@ export function swipeAction(dx: number, dy: number): 'react' | 'extend' | null {
 export function pickDefault<T>(saved: unknown, allowed: readonly T[], fallback: T): T {
   return allowed.includes(saved as T) ? (saved as T) : fallback
 }
+
+/** Где показать островок реакций: над пилюлей, по центру; у краёв прижимаем внутрь, сверху не влез — под пилюлей. */
+export function islandPlacement(
+  anchor: { left: number; top: number; width: number; height: number },
+  view: { width: number; height: number },
+  size: { width: number; height: number },
+  gap = 8,
+  margin = 8,
+) {
+  const w = Math.min(size.width, view.width - margin * 2)
+  const cx = anchor.left + anchor.width / 2
+  const left = Math.round(Math.max(margin, Math.min(view.width - margin - w, cx - w / 2)))
+  const above = anchor.top - gap - size.height
+  const below = above < margin
+  const top = Math.round(below ? anchor.top + anchor.height + gap : above)
+  const originX = Math.round(Math.max(14, Math.min(w - 14, cx - left)))
+  return { left, top, width: w, below, originX }
+}
