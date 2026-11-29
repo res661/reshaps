@@ -1,5 +1,7 @@
 import { DEMO, demoNotice } from './demo.ts'
 import { useEffect, useRef, useState } from 'react'
+import { isLightColor, launchParams, resolveScheme, type ThemeParams } from './tgTheme.ts'
+export { isLightColor, launchParams, resolveScheme }
 
 export type TelegramColorScheme = 'light' | 'dark'
 
@@ -13,16 +15,6 @@ export type TelegramUser = {
   photo_url?: string
 }
 
-type ThemeParams = {
-  bg_color?: string
-  secondary_bg_color?: string
-  text_color?: string
-  hint_color?: string
-  link_color?: string
-  button_color?: string
-  button_text_color?: string
-  destructive_text_color?: string
-}
 
 type SafeInset = { top: number; bottom: number; left: number; right: number }
 
@@ -50,6 +42,12 @@ type TelegramWebApp = {
     hash?: string
   }
   BackButton: {
+    show: () => void
+    hide: () => void
+    onClick: (cb: () => void) => void
+    offClick: (cb: () => void) => void
+  }
+  SettingsButton?: {
     show: () => void
     hide: () => void
     onClick: (cb: () => void) => void
@@ -114,6 +112,17 @@ const THEME_VARS: Record<keyof ThemeParams, string> = {
   button_color: '--tg-theme-button-color',
   button_text_color: '--tg-theme-button-text-color',
   destructive_text_color: '--tg-theme-destructive-text-color',
+  section_bg_color: '--tg-theme-section-bg-color',
+  accent_text_color: '--tg-theme-accent-text-color',
+  section_separator_color: '--tg-theme-section-separator-color',
+  section_header_text_color: '--tg-theme-section-header-text-color',
+  subtitle_text_color: '--tg-theme-subtitle-text-color',
+  header_bg_color: '--tg-theme-header-bg-color',
+  bottom_bar_bg_color: '--tg-theme-bottom-bar-bg-color',
+}
+
+function systemDark() {
+  return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches
 }
 
 const LIGHT_PREVIEW: Record<string, string> = {
@@ -176,8 +185,8 @@ export function getTelegram(): TelegramWebApp | null {
 
 export function isTelegramEnv(): boolean {
   const tg = getTelegram()
-  if (!tg) return false
-  return Boolean(tg.initData) || (Boolean(tg.platform) && tg.platform !== 'unknown')
+  if (!tg) return Boolean(launchParams().initData)
+  return Boolean(tg.initData) || (Boolean(tg.platform) && tg.platform !== 'unknown') || Boolean(launchParams().initData)
 }
 
 function safe(fn: () => void) {
@@ -226,6 +235,18 @@ function goFullscreen(tg: TelegramWebApp) {
 
 function applyTheme(tg: TelegramWebApp | null) {
   const root = document.documentElement
+  const hash = launchParams()
+  if ((!tg || !isTelegramEnv()) && hash.theme) {
+    // Telegram открыл нас, но скрипт ещё не готов — тема из адреса
+    const scheme = resolveScheme(undefined, undefined, hash.theme, systemDark())
+    root.dataset.theme = scheme
+    root.style.colorScheme = scheme
+    for (const [key, cssVar] of Object.entries(THEME_VARS) as Array<[keyof ThemeParams, string]>) {
+      const value = hash.theme[key]
+      if (value) root.style.setProperty(cssVar, value)
+    }
+    return
+  }
   if (!tg || !isTelegramEnv()) {
     if (wantsLightPreview()) {
       root.dataset.theme = 'light'
@@ -238,18 +259,22 @@ function applyTheme(tg: TelegramWebApp | null) {
       return
     }
     clearThemeVars()
-    root.dataset.theme = 'dark'
-    root.style.colorScheme = 'dark'
+    const sys = new URLSearchParams(window.location.search).get('theme') === 'dark' || systemDark() ? 'dark' : 'light'
+    root.dataset.theme = sys
+    root.style.colorScheme = sys
+    if (sys === 'light') for (const [cssVar, value] of Object.entries(LIGHT_PREVIEW)) root.style.setProperty(cssVar, value)
     return
   }
 
-  const scheme: TelegramColorScheme = tg.colorScheme === 'light' ? 'light' : 'dark'
+  const scheme = resolveScheme(tg.colorScheme, tg.themeParams, hash.theme, systemDark())
   root.dataset.theme = scheme
   root.style.colorScheme = scheme
-  const params = tg.themeParams ?? {}
+  const params = { ...(hash.theme ?? {}), ...(tg.themeParams ?? {}) }
   for (const [key, cssVar] of Object.entries(THEME_VARS) as Array<[keyof ThemeParams, string]>) {
     const value = params[key]
+    // при смене темы старое значение не должно «залипнуть»
     if (value) root.style.setProperty(cssVar, value)
+    else root.style.removeProperty(cssVar)
   }
   syncSafeArea(tg)
   const bg = params.bg_color
@@ -387,6 +412,27 @@ export function useBackButton(enabled: boolean, onBack?: () => void) {
   }, [enabled])
 }
 
+/** Пункт «Настройки» в родном меню ⋯ шапки Telegram (Bot API 7.0+). */
+export function useSettingsButton(onClick: () => void) {
+  const cb = useRef(onClick)
+  cb.current = onClick
+  useEffect(() => {
+    const tg = getTelegram()
+    const btn = tg?.SettingsButton
+    if (!btn || !isTelegramEnv() || !(tg.isVersionAtLeast?.('7.0') ?? true)) return
+    const handler = () => {
+      hapticPress()
+      cb.current()
+    }
+    safe(() => btn.onClick(handler))
+    safe(() => btn.show())
+    return () => {
+      safe(() => btn.offClick(handler))
+      safe(() => btn.hide())
+    }
+  }, [])
+}
+
 type MainButtonOptions = {
   text: string
   visible?: boolean
@@ -498,7 +544,7 @@ export function showPopup(params: {
 }
 
 export function getInitData(): string {
-  return getTelegram()?.initData ?? ''
+  return getTelegram()?.initData || launchParams().initData || ''
 }
 
 /** Поделиться ссылкой: нативное окно Telegram «Переслать», вне Telegram — системное «Поделиться» или копирование */

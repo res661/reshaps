@@ -1,6 +1,7 @@
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { leftLabel, compactCount, topReactions, splitReactions, isNegativeReaction, lifeTint, optimisticReact, swipeAction, pickDefault, islandPlacement, deepPostId, mediaBox } from '../src/screens/reshaps/pulse/format.ts'
+import { leftLabel, compactCount, topReactions, splitReactions, isNegativeReaction, lifeTint, optimisticReact, swipeAction, pickDefault, islandPlacement, deepPostId, mediaBox, menuPlacement } from '../src/screens/reshaps/pulse/format.ts'
+import { isLightColor, launchParams, resolveScheme } from '../src/lib/tgTheme.ts'
 
 describe('leftLabel', () => {
   test('keeps remaining time on one compact line', () => {
@@ -147,5 +148,45 @@ describe('v24 client helpers', () => {
     assert.deepEqual(mediaBox(0.5), { box: 0.8, fit: 'contain' })
     assert.deepEqual(mediaBox(3), { box: 1.91, fit: 'contain' })
     assert.equal(mediaBox(undefined).box, 4 / 3)
+  })
+})
+
+describe('menuPlacement (меню «…» островком)', () => {
+  const view = { width: 390, height: 844 }
+  test('drops below the button, right-aligned to it', () => {
+    const p = menuPlacement({ left: 340, top: 120, width: 32, height: 32 }, view, { width: 248, height: 200 })
+    assert.equal(p.below, true)
+    assert.equal(p.left + p.width, 372)
+    assert.equal(p.top, 158)
+  })
+  test('flips above near the bottom and stays inside safe areas', () => {
+    const p = menuPlacement({ left: 340, top: 760, width: 32, height: 32 }, view, { width: 248, height: 200 }, 90, 34)
+    assert.equal(p.below, false)
+    assert.ok(p.top + 200 <= 760)
+    const q = menuPlacement({ left: 10, top: 100, width: 32, height: 32 }, { width: 390, height: 300 }, { width: 248, height: 260 }, 90, 0)
+    assert.ok(q.top >= 98, 'never under the Telegram header')
+    assert.ok(q.left >= 8)
+  })
+})
+
+describe('Telegram theme follows the client (no forced dark)', () => {
+  test('bg colour decides light/dark, then colorScheme, then hash params, then system', () => {
+    assert.equal(isLightColor('#ffffff'), true)
+    assert.equal(isLightColor('#212121'), false)
+    assert.equal(isLightColor('nope'), null)
+    assert.equal(resolveScheme('dark', { bg_color: '#ffffff' }), 'light')
+    assert.equal(resolveScheme('light', { bg_color: '#18222d' }), 'dark')
+    assert.equal(resolveScheme('light', {}), 'light')
+    assert.equal(resolveScheme(undefined, undefined, { bg_color: '#f0f0f0' }), 'light')
+    assert.equal(resolveScheme(undefined, undefined, undefined, false), 'light')
+    assert.equal(resolveScheme(undefined, undefined, undefined, true), 'dark')
+  })
+  test('launch params from the URL hash', () => {
+    const theme = encodeURIComponent(JSON.stringify({ bg_color: '#ffffff', text_color: '#000000' }))
+    const p = launchParams(`#tgWebAppData=query_id%3D1&tgWebAppVersion=8.0&tgWebAppPlatform=ios&tgWebAppThemeParams=${theme}`)
+    assert.equal(p.platform, 'ios')
+    assert.equal(p.initData, 'query_id=1')
+    assert.equal(p.theme?.bg_color, '#ffffff')
+    assert.deepEqual(launchParams(''), { theme: undefined, initData: undefined, platform: undefined })
   })
 })

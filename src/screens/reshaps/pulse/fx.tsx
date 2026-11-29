@@ -1,5 +1,5 @@
 /** Эффекты Рестайма: числа-«барабаны», частицы, FLIP-перестройка, pull-to-refresh, скелетоны. Всё уважает prefers-reduced-motion. */
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { compactCount } from './format.ts'
 import s from './pulse.module.css'
 
@@ -173,4 +173,73 @@ export function SkeletonCard({ i = 0 }: { i?: number }) {
       <span className={s.skelLine} style={{ width: '100%', height: 3, marginTop: 14 }} />
     </div>
   )
+}
+
+/* ───────── v26 · производительность ───────── */
+
+/** Слабое устройство: мало памяти/ядер или «уменьшить движение». Тогда эффекты проще (без blur/частиц), анимации те же. */
+export function lowEnd(): boolean {
+  if (typeof navigator === 'undefined') return false
+  const nav = navigator as Navigator & { deviceMemory?: number }
+  return reducedMotion() || (nav.deviceMemory !== undefined && nav.deviceMemory <= 4) || (navigator.hardwareConcurrency || 8) <= 4
+}
+
+/** Ставит data-perf="low" на <html> — CSS выключает дорогие слои (blur, тени в анимациях). */
+export function markPerfClass() {
+  if (typeof document === 'undefined') return
+  document.documentElement.dataset.perf = lowEnd() ? 'low' : 'high'
+}
+
+/** Один общий секундный тикер на всё приложение (а не setInterval на каждую карточку). */
+const tickSubs = new Set<() => void>()
+let tickTimer: number | null = null
+function tickLoop() {
+  if (!document.hidden) tickSubs.forEach((fn) => fn())
+}
+function subscribeTick(fn: () => void) {
+  tickSubs.add(fn)
+  if (tickTimer === null) tickTimer = window.setInterval(tickLoop, 1000)
+  return () => {
+    tickSubs.delete(fn)
+    if (!tickSubs.size && tickTimer !== null) {
+      window.clearInterval(tickTimer)
+      tickTimer = null
+    }
+  }
+}
+
+/** Перерисовка раз в секунду — только пока элемент на экране. Карточки вне экрана не тратят кадры. */
+export function useVisibleTick(ref: RefObject<HTMLElement | null>) {
+  const [, setN] = useState(0)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    let unsub: (() => void) | null = null
+    const on = () => {
+      delete el.dataset.off
+      if (!unsub) unsub = subscribeTick(() => setN((n) => (n + 1) % 1_000_000))
+    }
+    const off = () => {
+      el.dataset.off = '1'
+      unsub?.()
+      unsub = null
+    }
+    if (typeof IntersectionObserver === 'undefined') {
+      on()
+      return off
+    }
+    const io = new IntersectionObserver((entries) => (entries.some((e) => e.isIntersecting) ? on() : off()), { rootMargin: '120px 0px' })
+    io.observe(el)
+    return () => {
+      io.disconnect()
+      off()
+    }
+  }, [ref])
+}
+
+/** Стабильная ссылка на обработчик — дети в memo не перерисовываются из-за новых стрелочных функций. */
+export function useEvent<A extends unknown[], R>(fn: (...args: A) => R): (...args: A) => R {
+  const ref = useRef(fn)
+  ref.current = fn
+  return useCallback((...args: A) => ref.current(...args), [])
 }

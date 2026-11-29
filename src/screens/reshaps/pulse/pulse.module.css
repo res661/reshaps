@@ -1611,7 +1611,6 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  margin-top: calc(-1 * var(--safe-top, 0px));
   transition: height 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
 }
 .ptrRing { transition: transform 0.08s linear; }
@@ -2191,3 +2190,154 @@
 .emptyLogo { display: block; width: 64px; height: 64px; margin: 0 auto 12px; border-radius: 15px; }
 @keyframes logoPulse { 50% { transform: scale(0.94); opacity: 0.85; } }
 @media (prefers-reduced-motion: reduce) { .loadLogo { animation: none; } }
+
+/* ═════════ v26 · меню «…» — плавающий островок, как пикер реакций ═════════ */
+.mIsland {
+  position: fixed;
+  z-index: 80;
+  padding: 6px 0;
+  border-radius: 14px;
+  background: var(--p-card);
+  color: var(--p-text);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.16), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  animation: rIslandIn 0.42s cubic-bezier(0.3, 1.36, 0.42, 1) both;
+  will-change: transform, opacity;
+  overflow: hidden;
+}
+:global(:root[data-theme='dark']) .mIsland { background: color-mix(in srgb, var(--p-card) 88%, #fff 12%); box-shadow: 0 10px 34px rgba(0, 0, 0, 0.5); }
+.mIsland.rIslandBelow { animation-name: rIslandInBelow; }
+.mIsland.rIslandOut { animation: rIslandOut 0.19s cubic-bezier(0.4, 0, 0.7, 0.2) both; }
+.mIsland.rIslandBelow.rIslandOut { animation-name: rIslandOutBelow; }
+.mPage { animation: mPageIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes mPageIn { from { opacity: 0; transform: translateX(10px); } }
+.mRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 400 16px/20px var(--font);
+  text-align: left;
+  cursor: pointer;
+  animation: mRowIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  -webkit-tap-highlight-color: transparent;
+}
+.mRow + .mRow { box-shadow: inset 0 0.5px 0 var(--p-line); }
+.mRow:active { background: color-mix(in srgb, var(--p-text) 7%, transparent); }
+@keyframes mRowIn { from { opacity: 0; transform: translateY(-4px); } }
+.mLabel { flex: 1; display: flex; flex-direction: column; }
+.mHint { color: var(--p-sec); font-size: 12px; line-height: 16px; }
+.mIco { display: inline-flex; color: var(--p-text); opacity: 0.85; }
+.mDanger, .mDanger .mIco { color: var(--p-danger, #ff3b30); }
+.mBack { color: var(--p-link, var(--p-accent)); font-weight: 600; gap: 4px; padding-left: 10px; }
+@media (prefers-reduced-motion: reduce) { .mIsland, .mRow, .mPage { animation: none !important; } }
+
+/* ═════════ v26 · цвета карточки — только из темы Telegram (themeParams), светлая и тёмная ═════════ */
+:global(:root) {
+  --p-field: color-mix(in srgb, var(--p-text) 6%, var(--p-card));
+  --p-accent-text: var(--tg-theme-accent-text-color, var(--p-link, var(--p-accent)));
+  --p-sub: var(--tg-theme-subtitle-text-color, var(--p-sec));
+}
+.postWrap > .post { position: relative; color: var(--p-text); }
+.postWrap > .post .postHead .name { color: var(--p-accent-text); }
+.postWrap > .post .postHead .meta { color: var(--p-sub); }
+.tgReacts .reactPill { background: color-mix(in srgb, var(--p-accent-text) 12%, transparent); color: var(--p-accent-text); }
+.tgReacts .timeBtnBurn { background: color-mix(in srgb, var(--p-danger) 12%, transparent); color: var(--p-danger); }
+.tgComments { color: var(--p-accent-text); }
+.life { background: color-mix(in srgb, var(--p-sec) 22%, transparent); }
+.life > i { background: var(--p-accent); }
+/* «поделиться» — полупрозрачный круг поверх обоев, как в Telegram, в обеих темах */
+.tgShare { background: color-mix(in srgb, var(--p-sec) 62%, transparent); color: #fff; }
+:global(:root[data-theme='dark']) .tgShare { background: color-mix(in srgb, var(--p-sec) 34%, transparent); }
+.cardMoreOn { background: color-mix(in srgb, var(--p-text) 8%, transparent); color: var(--p-text); }
+
+/* аноним — серый круг с белым «?», как на карточке для шеринга */
+.anonAv { background: linear-gradient(145deg, #8e8e93, #48484a); color: #fff; font-weight: 700; font-size: 16px; line-height: 1; }
+
+/* ═════════ v26 · пост отдельной страницей + обсуждение ═════════ */
+.postPage { padding-bottom: calc(76px + var(--safe-bottom, 0px)); }
+.thread { margin-top: 6px; }
+.threadHead { margin: 6px 4px 10px; color: var(--p-sub); font: 600 13px/18px var(--font); text-transform: uppercase; letter-spacing: 0.2px; }
+.threadHint { margin: 4px 4px 0; color: var(--p-sec); font: 400 14px/19px var(--font); }
+.cRow { display: flex; align-items: flex-end; gap: 8px; margin-bottom: 8px; animation: cRowIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes cRowIn { from { opacity: 0; transform: translateY(6px); } }
+.cBubble { position: relative; max-width: calc(100% - 48px); padding: 6px 10px 6px; border-radius: 16px 16px 16px 6px; background: var(--p-card); color: var(--p-text); box-shadow: 0 1px 1px rgba(0, 0, 0, 0.06); }
+:global(:root[data-theme='dark']) .cBubble { box-shadow: none; }
+.cName { color: var(--p-accent-text); font: 600 14px/18px var(--font); }
+.cText { margin: 1px 0 0; font: 400 16px/21px var(--font); white-space: pre-wrap; word-break: break-word; }
+.cTime { display: block; margin-top: 1px; color: var(--p-sec); font: 400 11px/14px var(--font); text-align: right; }
+.cBar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px calc(10px + var(--safe-right, 0px)) calc(8px + var(--safe-bottom, 0px)) calc(10px + var(--safe-left, 0px));
+  background: var(--tg-theme-bottom-bar-bg-color, var(--p-card));
+  box-shadow: 0 -0.5px 0 var(--p-line);
+}
+.cBar input {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 14px;
+  border: 0.5px solid var(--p-line);
+  border-radius: 19px;
+  background: var(--tg-theme-bg-color, var(--p-bg));
+  color: var(--p-text);
+  font: 400 16px/20px var(--font);
+  outline: none;
+}
+.cBar input::placeholder { color: var(--p-sec); }
+.cSend { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--p-accent); color: var(--p-on-accent, #fff); cursor: pointer; transition: transform 0.2s var(--p-spring), opacity 0.2s ease; }
+.cSend:disabled { opacity: 0.4; transform: scale(0.9); }
+.cSend:active:not(:disabled) { transform: scale(0.92); }
+
+/* ═════════ v26 · производительность: только transform/opacity, дорогое — по возможности ═════════ */
+/* кольцо продления: вместо анимации box-shadow — псевдоэлемент, анимируется только opacity/transform */
+.cardExtend { animation: none; }
+.cardExtend::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 2px rgba(52, 199, 89, 0.7);
+  pointer-events: none;
+  animation: ringFade 0.95s ease-out both;
+}
+@keyframes ringFade { from { opacity: 1; } to { opacity: 0; } }
+/* тик полоски: только цвет, без анимации теней */
+@keyframes lifeTickUp { 25% { background-color: #34c759; } }
+@keyframes lifeTickDown { 25% { background-color: #ff3b30; } }
+/* карточки вне экрана не крутят бесконечные анимации (data-off ставит useVisibleTick) */
+[data-off] .life > i, [data-off] .life > i::after, [data-off] .loadLogo { animation-play-state: paused; }
+/* слабые телефоны: без блюра под фото и при растворении, без «живых» теней; движения остаются */
+:global(:root[data-perf='low']) .mediaBlur { filter: none; opacity: 0.6; }
+:global(:root[data-perf='low']) .post.dissolving { animation-name: dissolveSweepLite; }
+@keyframes dissolveSweepLite {
+  0% { -webkit-mask-position: 100% 0; mask-position: 100% 0; opacity: 1; transform: none; }
+  100% { -webkit-mask-position: 0% 0; mask-position: 0% 0; opacity: 0.4; transform: translateY(-4px) scale(0.985); }
+}
+:global(:root[data-perf='low']) .lifeRed > i::after { display: none; }
+:global(:root[data-perf='low']) .mIsland, :global(:root[data-perf='low']) .rIsland { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18); }
+.feedMore { height: 1px; }
+
+/* v26 · в полноэкранном режиме лента уходит под шапку Telegram мягко: подложка цвета фона на высоту safe area */
+.shell::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 45;
+  height: calc(var(--safe-top, 0px) + 6px);
+  background: linear-gradient(var(--p-bg) 0, var(--p-bg) calc(100% - 14px), color-mix(in srgb, var(--p-bg) 0%, transparent));
+  pointer-events: none;
+}

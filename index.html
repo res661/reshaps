@@ -38,7 +38,20 @@
             tg.setHeaderColor('secondary_bg_color')
           } catch (e) {}
         }
-        var inTelegram = Boolean(tg && tg.platform && tg.platform !== 'unknown')
+        // параметры запуска из адреса: Telegram кладёт тему туда всегда (на случай, если скрипт не успел)
+        var hashTheme = null
+        try {
+          var hp = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+          if (hp.get('tgWebAppThemeParams')) hashTheme = JSON.parse(hp.get('tgWebAppThemeParams'))
+        } catch (e) {}
+        function lightOf(hex) {
+          var m = /^#?([0-9a-f]{6})$/i.exec((hex || '').trim())
+          if (!m) return null
+          var n = parseInt(m[1], 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255
+          return Math.sqrt(0.299 * r * r + 0.587 * g * g + 0.114 * b * b) > 120
+        }
+        var sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        var inTelegram = Boolean(tg && ((tg.platform && tg.platform !== 'unknown') || tg.initData)) || Boolean(hashTheme)
         if (!inTelegram) {
           var lightPreview = /(?:^|[?&])theme=light(?:&|$)/.test(window.location.search)
           themeVars.forEach(function (name) {
@@ -62,11 +75,19 @@
             root.style.colorScheme = 'light'
             return
           }
-          root.dataset.theme = 'dark'
-          root.style.colorScheme = 'dark'
+          var fallback = /(?:^|[?&])theme=dark(?:&|$)/.test(window.location.search) || sysDark ? 'dark' : 'light'
+          root.dataset.theme = fallback
+          root.style.colorScheme = fallback
           return
         }
-        var scheme = tg.colorScheme === 'light' ? 'light' : 'dark'
+        var params = (tg && tg.themeParams) || hashTheme || {}
+        var byBg = lightOf(params.bg_color)
+        var scheme = byBg !== null ? (byBg ? 'light' : 'dark') : tg && (tg.colorScheme === 'light' || tg.colorScheme === 'dark') ? tg.colorScheme : sysDark ? 'dark' : 'light'
+        if (!tg && hashTheme) {
+          Object.keys(hashTheme).forEach(function (k) {
+            root.style.setProperty('--tg-theme-' + k.replace(/_/g, '-'), hashTheme[k])
+          })
+        }
         root.dataset.theme = scheme
         root.style.colorScheme = scheme
       })()

@@ -20,7 +20,7 @@ const { resetEther, ether } = await import('./ether/store.ts')
 const { noticesFor, resetNoticeQueue } = await import('./ether/notices.ts')
 const { pulse } = await import('./pulse/store.ts')
 const { state } = await import('./bot/core.ts')
-const { shareSig, checkSig, shareData, leftRu, plural, urgencyOf, renderShareCard, hasLogo } = await import('./ether/sharecard.ts')
+const { shareSig, checkSig, shareData, leftRu, plural, urgencyOf, renderShareCard, hasLogo, cardPhotoCount, photoBlockHeight } = await import('./ether/sharecard.ts')
 const { encodePostId, decodePostId, shareLinks, startPayloadReply, defaultOg } = await import('./ether/share.ts')
 const { sniffSize, warmPhotoMeta } = await import('./ether/photometa.ts')
 const { saveEtherPhoto } = await import('./ether/media.ts')
@@ -174,7 +174,7 @@ describe('v24 share + boosts', { concurrency: false }, () => {
     assert.ok(v.paidReactions?.length)
   })
 
-  test('post boost: pins post above others in Лента/Топ for N hours, not in Тают; author only', () => {
+  test('post boost: pins post above others in Лента/Топ for N hours, not in Сгорают; author only', () => {
     resetEther()
     const a = publishPost(author, { text: 'старый', hours: 6 }, T0 - 3 * 3600_000)
     const b = publishPost(friend, { text: 'новый', hours: 6 }, T0 - 60_000)
@@ -190,7 +190,7 @@ describe('v24 share + boosts', { concurrency: false }, () => {
     const v = feed(other, 'new', {})[0]!
     assert.equal(v.promoLeftMs, 3 * 3600_000)
     assert.equal(v.extraHours, 0, 'boost does not extend life')
-    // в «Тают» порядок по времени, буст не влияет
+    // в «Сгорают» порядок по времени, буст не влияет
     const finalOrder = feed(other, 'final', {}).map((x) => x.id)
     assert.deepEqual(finalOrder, withPromo(ether.posts.filter(() => true).sort((x, y) => x.expiresAt - y.expiresAt), 'final', T0).map((x) => x.id))
     // стакается и кончается
@@ -239,6 +239,45 @@ describe('v24 share + boosts', { concurrency: false }, () => {
     assert.equal(v.photo, url, 'anonymous posts can carry a photo')
     assert.equal(v.photoMeta?.h, 600)
     writeFileSync(join(DATA, 'noop'), '')
+  })
+
+  test('share cards include the post photos (single and album) and change size with them', async () => {
+    const { canvasLib } = await import('./cards/render.ts')
+    const lib = await canvasLib()
+    const mk = (w: number, h: number, color: string) => {
+      const cv = lib.createCanvas(w, h)
+      const c = cv.getContext('2d')
+      c.fillStyle = color
+      c.fillRect(0, 0, w, h)
+      return saveEtherPhoto(cv.toBuffer('image/jpeg'))
+    }
+    const a = mk(800, 600, '#ff0000')
+    const b = mk(600, 800, '#00ff00')
+    const c = mk(700, 700, '#0000ff')
+    const one = publishPost(author, { text: 'С фото', hours: 2, photo: a }, T0)
+    const album = publishPost(author, { text: 'Альбом', hours: 2, photos: [a, b, c] }, T0)
+    const d1 = shareData(one, one.id, T0)
+    const d3 = shareData(album, album.id, T0)
+    assert.deepEqual(d1.photos, [a])
+    assert.equal(d3.photos.length, 3)
+    assert.equal(await cardPhotoCount(d3), 3)
+    assert.deepEqual(shareData(undefined, 'x', T0).photos, [], 'gone post has no photos')
+    const plain = await renderShareCard({ ...d1, photos: [] }, 'story')
+    const withPhoto = await renderShareCard(d1, 'story')
+    assert.ok(plain && withPhoto)
+    assert.notDeepEqual(plain, withPhoto, 'photo changes the story card')
+    const prev = await renderShareCard(d3, 'preview')
+    assert.equal(prev!.readUInt32BE(16), 1200)
+    // красный пиксель из фото попал в правую часть превью
+    const img = await lib.loadImage(prev!)
+    const cv = lib.createCanvas(1200, 630)
+    const ctx = cv.getContext('2d')
+    ctx.drawImage(img, 0, 0)
+    const px = ctx.getImageData(900, 200, 1, 1).data
+    assert.ok(px[0] > 200 && px[1] < 80 && px[2] < 80, `photo drawn in preview, got ${px[0]},${px[1]},${px[2]}`)
+    assert.equal(photoBlockHeight([{ width: 800, height: 600 }], 800, 720, 360), 600)
+    assert.equal(photoBlockHeight([{ width: 100, height: 1000 }], 800, 720, 360), 720)
+    assert.equal(photoBlockHeight([], 800, 720, 360), 0)
   })
 
   test('polls: anon only, 2–10 unique options, one anonymous vote, results after voting', () => {

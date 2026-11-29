@@ -9,7 +9,8 @@ import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { canvasLib } from '../cards/render.ts'
 import { ether } from './store.ts'
-import { etherHooks, expiresOf, savesOf } from './logic.ts'
+import { albumOf, etherHooks, expiresOf, savesOf } from './logic.ts'
+import { etherMediaPath } from './media.ts'
 import type { EtherPost } from './types.ts'
 import { pulse } from '../pulse/store.ts'
 
@@ -28,6 +29,8 @@ export type ShareCardData = {
   reactions: number
   topEmojis: string[]
   expired: boolean
+  /** фото поста (/ether-media/...), до 4 штук в карточке; у исчезнувшего — пусто */
+  photos: string[]
 }
 
 const BLUE = '#007aff'
@@ -107,7 +110,7 @@ export function urgencyOf(leftMs: number): ShareCardData['urgency'] {
 /** Данные для карточки. Для анонимного поста — только «Аноним». */
 export function shareData(p: EtherPost | undefined, id: string, at = etherHooks.now()): ShareCardData {
   if (!p) {
-    return { id, text: '', anon: true, author: 'Аноним', where: 'Рестайм', leftMs: 0, life: 0, urgency: 'red', saves: 0, burns: 0, reactions: 0, topEmojis: [], expired: true }
+    return { id, text: '', anon: true, author: 'Аноним', where: 'Рестайм', leftMs: 0, life: 0, urgency: 'red', saves: 0, burns: 0, reactions: 0, topEmojis: [], expired: true, photos: [] }
   }
   const exp = expiresOf(p)
   const leftMs = Math.max(0, exp - at)
@@ -136,6 +139,7 @@ export function shareData(p: EtherPost | undefined, id: string, at = etherHooks.
     reactions,
     topEmojis,
     expired: leftMs <= 0,
+    photos: leftMs <= 0 ? [] : albumOf(p.photo, p.photos).slice(0, 4),
   }
 }
 
@@ -312,6 +316,81 @@ function drawText(c: any, lib: any, d: ShareCardData, x: number, y: number, widt
   return lines.length
 }
 
+/** Загружает фото поста для карточки (по пути на диске, не по сети). Битые пропускаем. */
+async function loadPhotos(lib: any, urls: string[]) {
+  const out: any[] = []
+  for (const u of urls) {
+    const m = u.match(/^\/ether-media\/([A-Za-z0-9._-]+)$/)
+    if (!m) continue
+    const file = etherMediaPath(m[1]!)
+    if (!existsSync(file)) continue
+    try {
+      out.push(await lib.loadImage(readFileSync(file)))
+    } catch {
+      /* пропускаем */
+    }
+  }
+  return out
+}
+
+/** Картинка «cover» в прямоугольнике со скруглением. */
+function cover(c: any, img: any, x: number, y: number, w: number, h: number, r: number, blur = 0) {
+  const iw = img.width || 1
+  const ih = img.height || 1
+  const k = Math.max(w / iw, h / ih)
+  const sw = w / k
+  const sh = h / k
+  c.save()
+  c.beginPath()
+  c.roundRect(x, y, w, h, r)
+  c.clip()
+  if (blur) {
+    try {
+      c.filter = `blur(${blur}px)`
+    } catch {
+      /* без фильтра */
+    }
+  }
+  c.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, x - blur * 2, y - blur * 2, w + blur * 4, h + blur * 4)
+  c.restore()
+  c.filter = 'none'
+}
+
+/** Высота блока фото для ширины w: одно фото — по пропорции (в пределах), альбом — сетка. */
+export function photoBlockHeight(imgs: { width: number; height: number }[], w: number, maxH: number, minH: number) {
+  if (!imgs.length) return 0
+  if (imgs.length === 1) {
+    const a = (imgs[0]!.height || 1) / (imgs[0]!.width || 1)
+    return Math.round(Math.max(minH, Math.min(maxH, w * a)))
+  }
+  if (imgs.length === 2) return Math.round(Math.min(maxH, w * 0.62))
+  return Math.round(Math.min(maxH, w * 0.78))
+}
+
+/** Сетка как альбом Telegram: 1 — целиком, 2 — рядом, 3 — большое слева + два справа, 4 — 2×2. */
+function photoGrid(c: any, imgs: any[], x: number, y: number, w: number, h: number, r: number, gap: number, blur = 0) {
+  const n = imgs.length
+  if (n === 1) return cover(c, imgs[0], x, y, w, h, r, blur)
+  if (n === 2) {
+    const cw = (w - gap) / 2
+    cover(c, imgs[0], x, y, cw, h, r, blur)
+    cover(c, imgs[1], x + cw + gap, y, cw, h, r, blur)
+    return
+  }
+  if (n === 3) {
+    const big = Math.round((w - gap) * 0.62)
+    const sw = w - gap - big
+    const sh = (h - gap) / 2
+    cover(c, imgs[0], x, y, big, h, r, blur)
+    cover(c, imgs[1], x + big + gap, y, sw, sh, r, blur)
+    cover(c, imgs[2], x + big + gap, y + sh + gap, sw, sh, r, blur)
+    return
+  }
+  const cw = (w - gap) / 2
+  const ch = (h - gap) / 2
+  imgs.slice(0, 4).forEach((im, i) => cover(c, im, x + (i % 2) * (cw + gap), y + Math.floor(i / 2) * (ch + gap), cw, ch, r, blur))
+}
+
 function timeLabel(d: ShareCardData) {
   if (d.expired) return 'Пост исчез'
   return `Исчезнет через ${leftRu(d.leftMs)}`
@@ -321,10 +400,17 @@ export async function renderShareCard(d: ShareCardData, fmt: CardFormat, teaser 
   const lib = await canvasLib()
   if (!lib) return null
   await loadLogo(lib)
-  return fmt === 'story' ? story(lib, d, teaser) : preview(lib, d, teaser)
+  const imgs = d.photos?.length ? await loadPhotos(lib, d.photos) : []
+  return fmt === 'story' ? story(lib, d, teaser, imgs) : preview(lib, d, teaser, imgs)
 }
 
-function story(lib: any, d: ShareCardData, teaser: boolean): Buffer {
+/** Для тестов: сколько фото попадёт в карточку. */
+export async function cardPhotoCount(d: ShareCardData) {
+  const lib = await canvasLib()
+  return lib ? (await loadPhotos(lib, d.photos ?? [])).length : 0
+}
+
+function story(lib: any, d: ShareCardData, teaser: boolean, imgs: any[] = []): Buffer {
   const W = 1080
   const H = 1920
   const cv = lib.createCanvas(W, H)
@@ -351,9 +437,15 @@ function story(lib: any, d: ShareCardData, teaser: boolean): Buffer {
   const w = W - 160
   const pad = 72
   const inner = w - pad * 2
+  const wantMedia = photoBlockHeight(imgs, inner, 720, 360)
+  const maxLines = wantMedia ? 4 : 9
+  const hasText = !(wantMedia && d.text === 'Фото')
   font(c, 66, 500)
-  const lines = wrap(c, d.expired ? 'Этот пост уже исчез. Здесь были слова, которых больше нет.' : d.text || ' ', inner, 9).length
-  const textH = 66 + (lines - 1) * 88
+  const lines = hasText ? wrap(c, d.expired ? 'Этот пост уже исчез. Здесь были слова, которых больше нет.' : d.text || ' ', inner, maxLines).length : 0
+  // карточка (до 1240 px) + кнопка и подпись должны уместиться в 1920: фото ужимаем, текст не трогаем
+  const baseH = pad + 112 + 56 + (lines ? 66 + (lines - 1) * 88 : -72) + 72 + 18 + 40 + 60 + 72 + pad
+  const mediaH = wantMedia ? Math.max(300, Math.min(wantMedia, 1240 - baseH - 48)) : 0
+  const textH = (lines ? 66 + (lines - 1) * 88 : -72) + (mediaH ? mediaH + 48 : 0)
   const statsH = 72
   const h = pad + 112 + 56 + textH + 72 + 18 + 40 + 60 + statsH + pad
   const y = Math.round(360 + Math.max(0, (1240 - h) / 2))
@@ -375,8 +467,12 @@ function story(lib: any, d: ShareCardData, teaser: boolean): Buffer {
   c.fillText(d.where, x + pad + 140, cy + 98)
   cy += 112 + 56
 
-  drawText(c, lib, d, x + pad, cy, inner, 66, 88, 9, teaser && !d.expired)
-  cy += textH + 72
+  if (mediaH) {
+    photoGrid(c, imgs, x + pad, cy, inner, mediaH, 28, 8, teaser ? 18 : 0)
+    cy += mediaH + 48
+  }
+  if (lines) drawText(c, lib, d, x + pad, cy, inner, 66, 88, maxLines, teaser && !d.expired)
+  cy += (lines ? 66 + (lines - 1) * 88 : -72) + 72
 
   // полоска жизни
   const col = d.expired ? '#c7c7cc' : tint(d.urgency)
@@ -418,7 +514,7 @@ function story(lib: any, d: ShareCardData, teaser: boolean): Buffer {
   return cv.toBuffer('image/png')
 }
 
-function preview(lib: any, d: ShareCardData, teaser: boolean): Buffer {
+function preview(lib: any, d: ShareCardData, teaser: boolean, imgs: any[] = []): Buffer {
   const W = 1200
   const H = 630
   const cv = lib.createCanvas(W, H)
@@ -449,6 +545,17 @@ function preview(lib: any, d: ShareCardData, teaser: boolean): Buffer {
   font(c, 36, 700)
   c.fillStyle = col
   c.fillText(timeLabel(d), 88, 512)
+
+  // с фото: справа фото/альбом вместо кольца, счётчики — под временем
+  if (imgs.length) {
+    photoGrid(c, imgs, 828, 72, 300, 486, 28, 6, teaser ? 14 : 0)
+    const st = [d.saves ? `⭐ ${d.saves}` : '', d.burns ? `🔥 ${d.burns}` : '', d.reactions ? `${d.topEmojis[0] ?? '❤️'} ${compact(d.reactions)}` : ''].filter(Boolean).join('   ')
+    if (st) {
+      c.fillStyle = '#3a3a3c'
+      rich(c, st, 88, 562, 28, 600)
+    }
+    return cv.toBuffer('image/png')
+  }
 
   // кольцо-таймер
   const cx = 990

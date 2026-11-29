@@ -125,3 +125,25 @@ export function mediaBox(ratio: number | undefined) {
   const box = Math.min(MEDIA_MAX, Math.max(MEDIA_MIN, r))
   return { box, fit: Math.abs(box - r) < 0.01 ? ('cover' as const) : ('contain' as const) }
 }
+
+/** Меню «…» — островок под кнопкой (как контекстное меню Telegram), прижат к её правому краю; не влезает — над ней. */
+export function menuPlacement(
+  anchor: { left: number; top: number; width: number; height: number },
+  view: { width: number; height: number },
+  size: { width: number; height: number },
+  insetTop = 0,
+  insetBottom = 0,
+  gap = 6,
+  margin = 8,
+) {
+  const w = Math.min(size.width, view.width - margin * 2)
+  const right = anchor.left + anchor.width
+  const left = Math.round(Math.max(margin, Math.min(view.width - margin - w, right - w)))
+  const belowTop = anchor.top + anchor.height + gap
+  const fitsBelow = belowTop + size.height <= view.height - margin - insetBottom
+  const aboveTop = anchor.top - gap - size.height
+  const below = fitsBelow || aboveTop < margin + insetTop
+  const top = Math.round(below ? Math.min(belowTop, Math.max(margin + insetTop, view.height - margin - insetBottom - size.height)) : aboveTop)
+  const originX = Math.round(Math.max(14, Math.min(w - 14, right - anchor.width / 2 - left)))
+  return { left, top, width: w, below, originX }
+}

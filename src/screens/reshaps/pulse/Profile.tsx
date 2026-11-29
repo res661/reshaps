@@ -6,7 +6,7 @@ import type { CSSProperties } from 'react'
 import { useToast } from '../../../components/useToast.ts'
 import type { EtherPost, EtherProfile, EtherState } from '../../../lib/etherApi.ts'
 import { etherApi } from '../../../lib/etherApi.ts'
-import { hapticPress, hapticSuccess, openStarsInvoice, openTelegramLink } from '../../../lib/telegram.ts'
+import { hapticPress, hapticSuccess, isTelegramEnv, openStarsInvoice, openTelegramLink } from '../../../lib/telegram.ts'
 import { leftLabel, lifeTint } from './format.ts'
 import { readPref, writePref } from './cache.ts'
 import { ShareSheet } from './Share.tsx'
@@ -45,6 +45,8 @@ export function Profile({
   onFeed: (s: EtherState) => void
   onCompose?: () => void
 }) {
+  // в Telegram «назад» — родная кнопка в шапке (useBackButton в PulseApp); своя — только вне клиента
+  const inTg = isTelegramEnv()
   const { showToast } = useToast()
   const [prof, setProf] = useState<EtherProfile | null>(null)
   const [err, setErr] = useState(false)
@@ -130,7 +132,7 @@ export function Profile({
   if (err || !prof) {
     return (
       <div className={s.page} data-testid="profile">
-        <button type="button" className={s.back} onClick={onBack} aria-label="Назад"><ChevronLeft size={22} /></button>
+        {inTg ? null : <button type="button" className={s.back} onClick={onBack} aria-label="Назад"><ChevronLeft size={22} /></button>}
         <p className={s.hint}>Не получилось загрузить профиль.</p>
       </div>
     )
@@ -144,7 +146,7 @@ export function Profile({
   return (
     <div className={s.page} data-testid="profile">
       <div className={s.profileHead}>
-        <button type="button" className={s.back} onClick={onBack} aria-label="Назад"><ChevronLeft size={22} strokeWidth={1.8} /></button>
+        {inTg ? null : <button type="button" className={s.back} onClick={onBack} aria-label="Назад"><ChevronLeft size={22} strokeWidth={1.8} /></button>}
         <div className={s.profileMe}>
           <Face name={prof.me.name} letter={prof.me.letter} colors={prof.me.colors} photoUrl={prof.me.photoUrl || mePhoto} size="lg" />
           <div>

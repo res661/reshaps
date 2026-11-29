@@ -600,7 +600,7 @@ export function feed(viewer: Owner, sort: FeedSort, people: Record<number, { nam
   return page.map((p) => viewPost(p, viewer.id, people, at))
 }
 
-/** Бусты: в «Ленте» и «Топе» забущенные посты закреплены сверху (между собой — в обычном порядке). «Тают» не трогаем. */
+/** Бусты: в «Ленте» и «Топе» забущенные посты закреплены сверху (между собой — в обычном порядке). «Сгорают» не трогаем. */
 export function withPromo(list: EtherPost[], sort: FeedSort, at = now()) {
   if (sort === 'final') return list
   const up = list.filter((p) => promoLeft(p, at) > 0)
