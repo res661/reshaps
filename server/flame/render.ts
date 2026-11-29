@@ -61,13 +61,45 @@ export async function flamePng(f: Flame, at = Date.now()): Promise<Buffer | null
   c.restore()
 
   const tx = 580
+  if (f.status === 'pending') {
+    // карточка приглашения
+    const inviter = f.members[0]?.name ?? 'Друг'
+    c.fillStyle = 'rgba(255,255,255,0.6)'
+    c.font = `700 26px ${FONT}`
+    c.fillText('ОБЩИЙ ОГОНЁК', tx, 170)
+    c.fillStyle = '#ffffff'
+    c.font = `800 52px ${FONT}`
+    const name = inviter.length > 14 ? inviter.slice(0, 13) + '…' : inviter
+    c.fillText(name, tx, 240)
+    c.font = `700 40px ${FONT}`
+    c.fillText('зовёт тебя', tx, 296)
+    c.fillText('разжечь его вдвоём', tx, 346)
+    c.fillStyle = 'rgba(255,255,255,0.62)'
+    c.font = `600 24px ${FONT}`
+    c.fillText('Одна живая искра на двоих.', tx, 404)
+    c.fillText('Растёт, когда вы оба рядом.', tx, 436)
+    const g = c.createLinearGradient(tx, 0, tx + 330, 0)
+    g.addColorStop(0, mid)
+    g.addColorStop(1, edge)
+    c.fillStyle = g
+    c.beginPath()
+    c.roundRect(tx, 478, 330, 70, 35)
+    c.fill()
+    c.fillStyle = '#1a0f0a'
+    c.font = `800 28px ${FONT}`
+    const label = 'Зажечь огонёк' // ✦ нет в шрифте карточки
+    c.fillText(label, tx + (330 - c.measureText(label).width) / 2, 523)
+    const buf: Buffer = await cv.encode('png')
+    cache.set(key, buf)
+    return buf
+  }
   const streak = streakOf(f, at)
   c.fillStyle = '#ffffff'
   c.font = `800 64px ${FONT}`
-  c.fillText(f.status === 'pending' ? 'Ждём второго' : streak ? `${streak} ${daysWord(streak)}` : visual === 'weak' ? 'Огонёк ослаб' : 'Новый огонёк', tx, 200)
+  c.fillText(streak ? `${streak} ${daysWord(streak)}` : visual === 'weak' ? 'Огонёк ослаб' : 'Новый огонёк', tx, 200)
   c.font = `600 30px ${FONT}`
   c.fillStyle = 'rgba(255,255,255,0.7)'
-  c.fillText(f.status === 'pending' ? 'Общий огонёк' : streak ? 'вместе подряд' : 'Общий огонёк', tx, 246)
+  c.fillText(streak ? 'вместе подряд' : 'Общий огонёк', tx, 246)
   c.fillText(VISUAL_LABEL[visual === 'wait' ? 'small' : visual], tx, 290)
   // участие сегодня
   const today = dayKey(at, f.tz)

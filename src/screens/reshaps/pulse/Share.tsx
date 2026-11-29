@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react'
 import { BottomSheet } from '../../../components/BottomSheet.tsx'
 import type { EtherPost } from '../../../lib/etherApi.ts'
 import { etherApi } from '../../../lib/etherApi.ts'
-import { copyText, hapticPress, hapticSelect, hapticSuccess, openStarsInvoice, saveImage, shareLink, shareStory } from '../../../lib/telegram.ts'
+import { copyText, hapticPress, hapticSelect, hapticSuccess, openStarsInvoice, saveImage, shareStory } from '../../../lib/telegram.ts'
+import { shareViaBot } from '../../../lib/shareViaBot.ts'
 import { leftLabel } from './format.ts'
 import { readPref, writePref } from './cache.ts'
 import s from './share.module.css'
@@ -70,16 +71,26 @@ export function ShareSheet({ post, onClose, toast }: { post: EtherPost; onClose:
     }
     onClose()
   }
+  // в чат — сообщением via @бот (карточка поста + кнопка), голая ссылка у незнакомца не кликается
+  const viaBot = async (mode: 'chat' | 'teaser' | 'invite', text: string) => {
+    let prep: { prepared: string | null; query: string } = { prepared: null, query: '' }
+    try {
+      prep = await etherApi<{ prepared: string | null; query: string }>('/api/ether/prepare', { id: post.id, mode })
+    } catch {
+      /* нет связи — уйдём в t.me/share/url */
+    }
+    return shareViaBot({ ...prep, link: page, text })
+  }
   const toChat = () => {
     if (!info) return
     hapticPress()
-    void shareLink(page, teaser ? 'Открой, пока не исчез ⏳' : info.shareText)
+    void viaBot(teaser ? 'teaser' : 'chat', teaser ? 'Открой, пока не исчез ⏳' : info.shareText)
     onClose()
   }
   const invite = () => {
     if (!info) return
     hapticPress()
-    void shareLink(page, info.inviteText)
+    void viaBot('invite', info.inviteText)
     onClose()
   }
   const save = async () => {

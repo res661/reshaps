@@ -37,6 +37,7 @@ import {
   etherHooks,
 } from './logic.ts'
 import { baseUrl, decodePostId, shareLinks } from './share.ts'
+import { preparePostShare } from './inline.ts'
 import { warmPhotoMeta } from './photometa.ts'
 import { adminAction, adminState, isAdmin } from './admin.ts'
 import { noticesFor, unreadCount, markNoticesRead } from './notices.ts'
@@ -203,6 +204,13 @@ export async function etherApi(req: IncomingMessage, res: ServerResponse, path: 
       const p = ether.posts.find((x) => x.id === id)
       if (!p || expiresOf(p) <= etherHooks.now() || p.reports.includes(owner.id)) return send(res, 200, { post: null, gone: true })
       return send(res, 200, { post: viewPost(p, owner.id, people()), gone: false })
+    }
+    if (req.method === 'POST' && path === '/api/ether/prepare') {
+      // «Отправить в чат» / «Попросить спасти» сообщением via @бот (карточка + кнопка), а не голой ссылкой
+      const id = String(body.id ?? '')
+      if (!ether.posts.some((x) => x.id === id)) return send(res, 404, { error: 'not_found' })
+      const mode = body.mode === 'invite' ? 'invite' : body.mode === 'teaser' ? 'teaser' : 'chat'
+      return send(res, 200, await preparePostShare(owner.id, id, baseUrl(req), mode))
     }
     if (req.method === 'POST' && path === '/api/ether/share') {
       const id = String(body.id ?? '')

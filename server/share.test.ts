@@ -27,6 +27,7 @@ const { saveEtherPhoto } = await import('./ether/media.ts')
 const { PROMO } = await import('./ether/types.ts')
 const { isEtherPayload } = await import('./ether/bot.ts')
 const { startHttp } = await import('./http.ts')
+const { postShareResult, postQuery, handlePostInline } = await import('./ether/inline.ts')
 const { votePoll, pollOf, albumOf } = await import('./ether/logic.ts')
 const { adminAction, adminState, isAdmin, isTestPost, TEST_ID_BASE } = await import('./ether/admin.ts')
 const { expiresOf } = await import('./ether/logic.ts')
@@ -374,5 +375,29 @@ describe('v24 share + boosts', { concurrency: false }, () => {
   test('admin HTTP route requires signed initData and admin id', async () => {
     const res = await fetch(`http://127.0.0.1:${PORT}/api/ether/admin`)
     assert.equal(res.status, 401)
+  })
+
+  test('Restime share to chat goes via bot: JPEG card + button, inline query p_/pt_/ps_', async () => {
+    const author = { id: 777001, name: 'Автор' } as any
+    const p = publishPost(author, { text: 'Поделюсь через бота', hours: 2 }, T0)
+    const enc = encodePostId(p.id)
+    const base = 'https://example.trycloudflare.com'
+    const r = postShareResult(p.id, base, 'invite') as { type: string; photo_url: string; reply_markup: { inline_keyboard: { text: string; url: string }[][] } }
+    assert.equal(r.type, 'photo')
+    assert.match(r.photo_url, new RegExp(`^${base}/sj/${enc}/preview\\.jpg\\?k=`))
+    assert.match(r.reply_markup.inline_keyboard[0]![0]!.url, new RegExp(`^https://t\\.me/.+start=p_${enc}$`))
+    assert.equal(postShareResult(p.id, 'http://localhost', 'chat').type, 'article')
+    assert.equal(postQuery(p.id, 'teaser'), `pt_${enc}`)
+    assert.equal(await handlePostInline({ id: 'q', query: `ps_${enc}` }, base), true)
+    assert.equal(await handlePostInline({ id: 'q', query: '' }, base), false)
+    // JPEG отдаётся только с подписью
+    const path = new URL(r.photo_url).pathname + new URL(r.photo_url).search
+    const ok = await fetch(`http://127.0.0.1:${PORT}${path}`)
+    assert.equal(ok.status, 200)
+    assert.equal(ok.headers.get('content-type'), 'image/jpeg')
+    const jpg = Buffer.from(await ok.arrayBuffer())
+    assert.equal(jpg[0], 0xff)
+    assert.equal(jpg[1], 0xd8)
+    assert.equal((await fetch(`http://127.0.0.1:${PORT}/sj/${enc}/preview.jpg?k=nope`)).status, 403)
   })
 })

@@ -18,6 +18,8 @@ const { handleEtherUpdate, installEtherHooks } = await import('./ether/bot.ts')
 const { channelsEnabled } = await import('./pulse/flag.ts')
 const { handleFlameUpdate, installFlameHooks } = await import('./flame/bot.ts')
 const { flushFlame } = await import('./flame/store.ts')
+const { handlePostInline } = await import('./ether/inline.ts')
+const { baseUrl } = await import('./ether/share.ts')
 
 const PORT = Number(process.env.PORT ?? 3100)
 state.webappUrl = process.env.WEBAPP_URL ?? ''
@@ -115,6 +117,8 @@ async function poll() {
             console.log(`[upd] ${kind} flame ${Date.now() - t0}ms`)
             continue
           }
+          // инлайн-запрос p_/pt_/ps_<id>: карточка поста Рестайма via @бот (остальные запросы — как раньше)
+          if ((u as any).inline_query && (await handlePostInline((u as any).inline_query, baseUrl()))) continue
           // в макете чужие кнопки по-прежнему не обрабатываем (раньше их апдейты вообще не приходили)
           if (DESIGN && (u as any).callback_query) continue
           if (channelsEnabled()) await handleSwipeUpdate(u as any)

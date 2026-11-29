@@ -8,7 +8,9 @@ process.env.RESHAPS_FLAME_NOSAVE = '1'
 const L = await import('./flame/logic.ts')
 const { resetFlame, flameDb } = await import('./flame/store.ts')
 const { widgetHtml, widgetState } = await import('./flame/widget.ts')
-const { chatAction, handleFlameUpdate } = await import('./flame/bot.ts')
+const { chatAction, handleFlameUpdate, flameInviteResult } = await import('./flame/bot.ts')
+const { state } = await import('./bot/core.ts')
+const { photoResult, articleResult } = await import('./share/inline.ts')
 
 const A = 101
 const B = 202
@@ -256,5 +258,26 @@ describe('Общий огонёк', () => {
     assert.equal(f.widgets[String(B)]!.mid, 7)
     assert.equal(await handleFlameUpdate({ callback_query: { id: '2', from: { id: A }, data: 'other' } }), false, 'чужие кнопки не трогаем')
     assert.equal(await handleFlameUpdate({ message: { chat: { type: 'private', id: A }, text: '/start p_abc' } }), false, 'чужие /start не трогаем')
+  })
+
+  test('приглашение уходит via @бот: картинка JPEG + кнопка на t.me/<бот>?start=f_<код>', async () => {
+    state.botUsername = 'reshapsbot'
+    state.webappUrl = 'https://example.trycloudflare.com/'
+    const f = L.createFlame(A, 'Аня')
+    const r = flameInviteResult(f) as ReturnType<typeof photoResult>
+    assert.equal(r.type, 'photo')
+    assert.match(r.photo_url, /^https:\/\/example\.trycloudflare\.com\/flame-img\/\w+\/\d+\.jpg$/)
+    assert.equal(r.thumbnail_url, r.photo_url)
+    assert.match(r.caption, /Аня зовёт тебя разжечь общий огонёк/)
+    const btn = r.reply_markup.inline_keyboard[0]![0]!
+    assert.equal(btn.url, `https://t.me/reshapsbot?start=f_${f.code}`)
+    assert.match(btn.text, /Зажечь огонёк/)
+    state.webappUrl = ''
+    const a = flameInviteResult(f) as ReturnType<typeof articleResult>
+    assert.equal(a.type, 'article', 'без публичного https — текст с кнопкой')
+    assert.equal(a.reply_markup.inline_keyboard[0]![0]!.url, btn.url)
+    // инлайн-режим: @reshapsbot f_<код> забирает модуль огонька, прочие запросы — нет
+    assert.equal(await handleFlameUpdate({ inline_query: { id: 'q1', from: { id: B }, query: `f_${f.code}` } }), true)
+    assert.equal(await handleFlameUpdate({ inline_query: { id: 'q2', from: { id: B }, query: '' } }), false)
   })
 })

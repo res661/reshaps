@@ -24,6 +24,7 @@ import { setInitPhoto } from './initPhoto.ts'
 import { etherApi } from './ether/api.ts'
 import { serveShare } from './ether/share.ts'
 import { flameApi, serveFlameImg } from './flame/api.ts'
+import { serveShareJpg } from './ether/inline.ts'
 
 const DIST = resolve('dist')
 const TYPES: Record<string, string> = {
@@ -346,6 +347,7 @@ export function startHttp(port: number) {
     if (url.pathname.startsWith('/swipe-media/')) return serveSwipeMedia(res, url.pathname)
     if (url.pathname.startsWith('/ether-media/')) return serveEtherMedia(res, url.pathname)
     if (url.pathname.startsWith('/flame-img/')) return void serveFlameImg(res, url.pathname)
+    if (url.pathname.startsWith('/sj/') && serveShareJpg(res, url)) return
     const av = url.pathname.match(/^\/avatar\/(u|c)\/(-?\d+)$/)
     if (av) return serveAvatar(res, av[1] as AvatarKind, Number(av[2]))
     // макет: чужие API выключены, свайп живой

@@ -9,6 +9,7 @@ import { FlameError, daysWord, flameHooks, myFlames, partnerOf, requireMember, s
 import { flameDb, saveFlame } from './store.ts'
 import type { ChatWidget, Flame } from './types.ts'
 import { widgetHtml, widgetState } from './widget.ts'
+import { answerInline, articleResult, escHtml, photoResult, savePrepared } from '../share/inline.ts'
 
 const TEST = () => process.env.RESHAPS_FLAME_TEST === '1' || process.env.RESHAPS_PULSE_TEST === '1' || process.env.RESHAPS_ETHER_TEST === '1'
 /** В тестах в Telegram не ходим */
@@ -109,8 +110,9 @@ export async function sendFlameChat(uid: number, flameId?: string): Promise<Kind
       console.warn(`[flame] ${kind} failed:`, m)
       // чат недоступен (бот заблокирован и т.п.) — другие форматы не помогут
       if (/: 403 |chat not found|bot was blocked|user is deactivated/i.test(m)) return null
-      // формат не поддержан / отклонён — пробуем следующий, этот час не трогаем
-      broken[kind] = Date.now() + 3600_000
+      // формат не поддержан / отклонён — пробуем следующий, этот час не трогаем.
+      // INPUT_MEDIA_WIDGET_NOT_ALLOWED — политика Telegram (с 13.11.2026 обычным ботам виджеты в проде закрыты): проверяем раз в 12 ч
+      broken[kind] = Date.now() + (/WIDGET_NOT_ALLOWED/.test(m) ? 12 * 3600_000 : 3600_000)
     }
   }
   const msg = await tgSafe<{ message_id: number }>('sendMessage', { chat_id: uid, text: caption(f, uid), parse_mode: 'HTML', reply_markup: keyboard(f) })
@@ -131,13 +133,23 @@ async function editAs(w: ChatWidget, f: Flame, uid: number) {
   return tg('editMessageMedia', { chat_id: w.chat, message_id: w.mid, media: { type: 'photo', media: imgUrl(f), caption: caption(f, uid), parse_mode: 'HTML' }, reply_markup: keyboard(f) })
 }
 
-async function safeEdit(w: ChatWidget, f: Flame, uid: number) {
-  if (TEST()) return
+/** Правки одного сообщения идут по очереди, иначе Telegram отменяет предыдущую («canceled by new edit message request») */
+const editChain = new Map<string, Promise<void>>()
+function safeEdit(w: ChatWidget, f: Flame, uid: number): Promise<void> {
+  if (TEST()) return Promise.resolve()
+  const key = `${w.chat}:${w.mid}`
+  const next = (editChain.get(key) ?? Promise.resolve()).then(() => doEdit(w, f, uid))
+  editChain.set(key, next)
+  void next.finally(() => editChain.get(key) === next && editChain.delete(key))
+  return next
+}
+
+async function doEdit(w: ChatWidget, f: Flame, uid: number) {
   try {
     await editAs(w, f, uid)
   } catch (e) {
     const m = (e as Error).message
-    if (/not modified/i.test(m)) return
+    if (/not modified|canceled by new edit/i.test(m)) return
     console.warn('[flame] edit', m)
     // устаревшее/удалённое сообщение больше не обновляем
     if (/not found|can't be edited|message to edit/i.test(m) && f.widgets[String(uid)]?.mid === w.mid) {
@@ -157,6 +169,26 @@ function scheduleSync(id: string) {
     if (!f) return
     for (const [uid, w] of Object.entries(f.widgets)) void safeEdit(w, f, Number(uid))
   }, 700))
+}
+
+// ---------- приглашение via @бот ----------
+
+export function inviteUrl(code: string) {
+  return `https://t.me/${state.botUsername || 'reshapsbot'}?start=f_${code}`
+}
+
+/** Карточка приглашения: картинка огонька + текст + кнопка. Одна и та же для shareMessage и инлайн-режима. */
+export function flameInviteResult(f: Flame) {
+  const inviter = f.members[0]?.name ?? 'Друг'
+  const button = { text: 'Зажечь огонёк ✦', url: inviteUrl(f.code) }
+  const caption = `<b>${escHtml(inviter)} зовёт тебя разжечь общий огонёк</b>\nОдна живая искра на двоих — она растёт, когда вы оба заглядываете к ней.`
+  const base = app()
+  if (!/^https:\/\//.test(base)) return articleResult(`f_${f.code}`, 'Общий огонёк', caption, button, `${inviter} зовёт разжечь его вдвоём`)
+  return photoResult(`f_${f.code}`, `${base}/flame-img/${f.id}/${f.rev}.jpg`, { w: 1000, h: 640 }, caption, button, 'Общий огонёк')
+}
+
+export async function prepareFlameInvite(uid: number, f: Flame) {
+  return { prepared: await savePrepared(uid, flameInviteResult(f)), query: `f_${f.code}` }
 }
 
 // ---------- нажатия из чата ----------
@@ -212,6 +244,15 @@ export async function handleFlameUpdate(u: Record<string, unknown>): Promise<boo
         }
       } else if (m[1] !== 'r') void safeEdit(w, f, uid) // старое сообщение: обновим и его
     }
+    return true
+  }
+
+  const iq = u.inline_query as { id: string; query?: string } | undefined
+  const fq = iq ? String(iq.query ?? '').trim().match(/^f_(\w{4,16})$/) : null
+  if (iq && fq) {
+    const id = flameDb.codes[fq[1]!]
+    const f = id ? flameDb.flames[id] : undefined
+    await answerInline(iq.id, f && f.status === 'pending' ? [flameInviteResult(f)] : [])
     return true
   }
 

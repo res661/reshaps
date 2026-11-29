@@ -7,7 +7,8 @@ import {
 } from './logic.ts'
 import { flamePng } from './render.ts'
 import { flameDb } from './store.ts'
-import { sendFlameChat } from './bot.ts'
+import { prepareFlameInvite, sendFlameChat } from './bot.ts'
+import { toJpeg } from '../share/inline.ts'
 
 function send(res: ServerResponse, code: number, body: unknown) {
   res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
@@ -56,6 +57,12 @@ export async function flameApi(req: IncomingMessage, res: ServerResponse, path: 
       case '/api/flame/notify':
         setNotify(id, uid, Boolean(body.on))
         return send(res, 200, view(id))
+      case '/api/flame/prepare': {
+        // приглашение сообщением via @бот: картинка + кнопка «Зажечь огонёк ✦»
+        const f = requireMember(id, uid)
+        if (f.status !== 'pending') return send(res, 409, { error: 'not_pending' })
+        return send(res, 200, { ...(await prepareFlameInvite(uid, f)), link: inviteLink(f.code) })
+      }
       case '/api/flame/chat': {
         requireMember(id, uid)
         const kind = await sendFlameChat(uid, id)
@@ -71,13 +78,15 @@ export async function flameApi(req: IncomingMessage, res: ServerResponse, path: 
 
 /** /flame-img/<id>/<rev>.png — картинка для запасного формата сообщения. rev в пути сбивает кэш Telegram. */
 export async function serveFlameImg(res: ServerResponse, pathname: string) {
-  const m = pathname.match(/^\/flame-img\/(\w{4,16})\/\d+\.png$/)
+  const m = pathname.match(/^\/flame-img\/(\w{4,16})\/\d+\.(png|jpg)$/)
   const f = m ? flameDb.flames[m[1]!] : undefined
-  const buf = f ? await flamePng(f) : null
+  const png = f ? await flamePng(f) : null
+  const jpg = m?.[2] === 'jpg'
+  const buf = jpg ? await toJpeg(png) : png
   if (!buf) {
     res.writeHead(404)
     return res.end()
   }
-  res.writeHead(200, { 'content-type': 'image/png', 'content-length': buf.length, 'cache-control': 'public, max-age=300' })
+  res.writeHead(200, { 'content-type': jpg ? 'image/jpeg' : 'image/png', 'content-length': buf.length, 'cache-control': 'public, max-age=300' })
   res.end(buf)
 }

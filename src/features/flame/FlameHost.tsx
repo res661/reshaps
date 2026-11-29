@@ -4,7 +4,8 @@
  */
 import { Bell, BellOff, Gift, Leaf, Link2, MessageCircle, Moon, Send, Sparkles, Zap } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { getTelegram, hapticImpact, hapticNotification, hapticSelect, openTelegramLink, useBackButton } from '../../lib/telegram.ts'
+import { getTelegram, hapticImpact, hapticNotification, hapticSelect, useBackButton } from '../../lib/telegram.ts'
+import { shareViaBot } from '../../lib/shareViaBot.ts'
 import { FlameApiError, flameApi, idemKey, onOpenFlame, type FlameResp, type FlameRoute, type FlameView, type InviteInfo, type Mood } from './api.ts'
 import { MILESTONES, VISUAL_LABEL, daysWord } from './art.ts'
 import { FlameArt } from './FlameArt.tsx'
@@ -327,11 +328,19 @@ function FlamePage({ id, go }: { id: string; go: Go }) {
       flash('Не получилось отправить в чат')
     }
   }
-  const invite = () => {
+  const invite = async () => {
     if (!link) return
     hapticImpact('light')
     const text = 'Давай разожжём общий огонёк — одна живая искра на двоих ✦'
-    openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`)
+    // сообщение via @бот с картинкой и кнопкой: ссылка от незнакомца в Telegram не кликается, кнопка — всегда
+    let prep: { prepared: string | null; query: string } = { prepared: null, query: v?.code ? `f_${v.code}` : '' }
+    try {
+      prep = await flameApi<{ prepared: string | null; query: string }>('prepare', { id })
+    } catch {
+      /* без подготовленного сообщения — инлайн-режим */
+    }
+    const r = await shareViaBot({ ...prep, link, text })
+    if (r === 'sent') flash('Приглашение отправлено')
   }
   const copy = async () => {
     if (!link) return
@@ -353,8 +362,8 @@ function FlamePage({ id, go }: { id: string; go: Go }) {
         <p className={s.kicker}>Шаг 2 из 2</p>
         <h1 className={s.title}>Огонёк ждёт второго</h1>
         <p className={s.lead}>Отправь личную ссылку тому, с кем хочешь его разжечь. Как только человек присоединится, искра станет пламенем — здесь это видно сразу.</p>
-        <button type="button" className={s.cta} onClick={invite} data-testid="flame-invite-send"><Send size={18} strokeWidth={2.2} />Отправить приглашение</button>
-        <button type="button" className={s.linkRow} onClick={() => void copy()}><Link2 size={16} /><span>{link?.replace('https://', '')}</span></button>
+        <button type="button" className={s.cta} onClick={() => void invite()} data-testid="flame-invite-send"><Send size={18} strokeWidth={2.2} />Отправить приглашение</button>
+        <button type="button" className={s.linkRow} onClick={() => void copy()} data-testid="flame-copy"><Link2 size={16} /><span>{link?.replace('https://', '')}</span></button>
         {note ? <div className={s.note} role="status">{note}</div> : null}
       </div>
     )
