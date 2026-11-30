@@ -1,0 +1,37 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--r-pill);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.accent {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.danger {
+  background: var(--danger);
+  color: #ffffff;
+}
+
+.neutral {
+  background: var(--press);
+  color: var(--hint);
+}
+
+.dot {
+  min-width: 8px;
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border-radius: 50%;
+}

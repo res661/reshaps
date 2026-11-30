@@ -1,0 +1,41 @@
+{
+  "name": "reshaps",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "BUILD — живой объект для Telegram Mini App",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n server,web -c cyan,green \"npm:dev:server\" \"npm:dev:web\"",
+    "dev:server": "node --watch --experimental-strip-types --no-warnings server/index.ts",
+    "dev:web": "vite",
+    "start": "node --experimental-strip-types --no-warnings server/index.ts",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "smoke": "node scripts/smoke.mjs",
+    "check:initdata": "node scripts/check-initdata.mjs",
+    "visual": "node scripts/visual-globe.mjs",
+    "visual:build": "node scripts/visual-build.mjs"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "lucide-react": "^1.81.0",
+    "maplibre-gl": "^6.20.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "socket.io": "^4.8.4",
+    "socket.io-client": "^4.8.4"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "concurrently": "^10.0.7",
+    "playwright-core": "^1.65.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0"
+  }
+}

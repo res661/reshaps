@@ -1,0 +1,12 @@
+node_modules
+dist
+.npm-cache
+screenshots
+.edge-profile
+.edge.pid
+*.local
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db

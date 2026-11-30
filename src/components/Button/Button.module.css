@@ -1,0 +1,70 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 20px;
+  border-radius: var(--r-btn);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1;
+  text-align: center;
+  -webkit-user-select: none;
+  user-select: none;
+  transition:
+    transform var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease),
+    filter var(--dur-fast) var(--ease),
+    opacity var(--dur-fast) var(--ease);
+}
+
+.button:active:not(:disabled) {
+  transform: scale(0.97);
+  filter: brightness(0.92);
+}
+
+.button:disabled {
+  opacity: 0.4;
+}
+
+.block {
+  width: 100%;
+}
+
+.lg {
+  height: 52px;
+}
+
+.label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.secondary {
+  background: var(--card);
+  color: var(--text);
+}
+
+.ghost {
+  background: transparent;
+  color: var(--link);
+}
+
+.ghost:active:not(:disabled) {
+  background: var(--press);
+  filter: none;
+}
+
+.danger {
+  background: var(--danger);
+  color: #ffffff;
+}

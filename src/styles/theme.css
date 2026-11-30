@@ -1,0 +1,238 @@
+/* ============================================================================
+   reshaps · theme.css
+   Единственный источник дизайн-токенов. Компоненты не задают цвета напрямую:
+   только var(--*). Цвета Telegram подставляются в --tg-theme-* на :root,
+   фолбэки рассчитаны на тёмную тему. Светлая тема включается автоматически,
+   потому что Telegram сам меняет значения переменных.
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* --- Поверхности и текст (только переменные Telegram) ------------------- */
+  --bg: var(--tg-theme-bg-color, #181818);
+  --card: var(--tg-theme-secondary-bg-color, #232323);
+  --text: var(--tg-theme-text-color, #ffffff);
+  --hint: var(--tg-theme-hint-color, #8a8a8e);
+  --link: var(--tg-theme-link-color, #3a8bfd);
+  --accent: var(--tg-theme-button-color, #3a8bfd);
+  --on-accent: var(--tg-theme-button-text-color, #ffffff);
+  --danger: var(--tg-theme-destructive-text-color, #ff453a);
+
+  /* --- Статусы (фиксированные) ------------------------------------------- */
+  --success: #34c759;
+  --warning: #ff9f0a;
+
+  /* --- Плитки иконок (фиксированные, яркие) ------------------------------ */
+  --tile-blue: #2f7cf6;
+  --tile-red: #ff3b4e;
+  --tile-purple: #6c5ce7;
+  --tile-green: #2ecc71;
+  --tile-orange: #ff9500;
+  --tile-cyan: #32ade6;
+  --tile-pink: #ff5fa2;
+  --tile-slate: #6b7a99;
+
+  /* --- Производные (сами подстраиваются под тему) ------------------------ */
+  --separator: var(--tg-theme-section-separator-color, rgba(255, 255, 255, 0.06));
+  --press: rgba(255, 255, 255, 0.05);
+  --press: color-mix(in srgb, var(--text) 5%, transparent);
+  --skeleton: rgba(255, 255, 255, 0.08);
+  --skeleton: color-mix(in srgb, var(--text) 8%, transparent);
+  --switch-off: color-mix(in srgb, var(--text) 22%, transparent);
+  --elevated: #2f2f31;
+  --elevated: color-mix(in srgb, var(--card) 84%, var(--text) 16%);
+  --tag-bg: color-mix(in srgb, var(--accent) 16%, transparent);
+  --backdrop: rgba(0, 0, 0, 0.52);
+
+  /* --- Сетка и радиусы ---------------------------------------------------- */
+  --page-x: 12px;
+  --gap: 12px;
+  --r-card: 18px;
+  --r-btn: 13px;
+  --r-tile: 10px;
+  --r-pill: 999px;
+  --cell-h: 56px;
+
+  /* --- Безопасные зоны ---------------------------------------------------- */
+  --safe-top: max(
+    var(--tg-safe-area-inset-top, 0px),
+    var(--tg-content-safe-area-inset-top, 0px),
+    env(safe-area-inset-top, 0px)
+  );
+  --safe-bottom: max(
+    var(--tg-safe-area-inset-bottom, 0px),
+    var(--tg-content-safe-area-inset-bottom, 0px),
+    env(safe-area-inset-bottom, 0px)
+  );
+
+  /* --- Движение ----------------------------------------------------------- */
+  --dur: 200ms;
+  --dur-fast: 150ms;
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  /* --- Типографика -------------------------------------------------------- */
+  --font:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display',
+    'Segoe UI', Roboto, sans-serif;
+}
+
+/* Светлая тема: нужна только для браузерного превью.
+   Внутри Telegram светлую тему отдают сами --tg-theme-* переменные. */
+html[data-preview-theme='light'] {
+  color-scheme: light;
+  --bg: #f2f2f7;
+  --card: #ffffff;
+  --text: #000000;
+  --hint: #8a8a8e;
+  --link: #007aff;
+  --accent: #007aff;
+  --on-accent: #ffffff;
+  --danger: #ff3b30;
+  --separator: rgba(60, 60, 67, 0.12);
+  --backdrop: rgba(0, 0, 0, 0.4);
+}
+
+html[data-tg-theme='light'],
+html[data-preview-theme='light'] {
+  color-scheme: light;
+}
+
+html[data-tg-theme='dark'],
+html[data-preview-theme='dark'] {
+  color-scheme: dark;
+}
+
+html[data-tg-theme='light'] {
+  --separator: var(--tg-theme-section-separator-color, rgba(60, 60, 67, 0.12));
+}
+
+/* ============================================================================
+   Сброс и база
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scrollbar-color: auto;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 16px/1.3 var(--font);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+#root {
+  min-height: 100vh;
+  min-height: 100dvh;
+  max-width: 430px;
+  margin: 0 auto;
+}
+
+/* Аккуратная рамка колонки только на десктопе, без тени. */
+@media (min-width: 600px) {
+  #root {
+    border-inline: 1px solid var(--separator);
+  }
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+button {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+a {
+  color: var(--link);
+}
+
+img,
+svg {
+  display: block;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+button:focus-visible,
+a:focus-visible,
+[role='button']:focus-visible,
+[role='switch']:focus-visible,
+[role='checkbox']:focus-visible,
+[role='radio']:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Утилита для подписей, доступных только скринридеру. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

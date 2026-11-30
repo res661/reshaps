@@ -1,0 +1,91 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: var(--backdrop);
+  opacity: 0;
+  transition: opacity var(--dur) var(--ease);
+}
+
+.shown .backdrop {
+  opacity: 1;
+}
+
+.sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 430px;
+  max-height: 88dvh;
+  padding-bottom: var(--safe-bottom);
+  border-radius: 20px 20px 0 0;
+  background: var(--card);
+  outline: none;
+  transform: translateY(100%);
+  transition: transform 220ms var(--ease);
+}
+
+.shown .sheet {
+  transform: translateY(0);
+}
+
+.closing .sheet {
+  transform: translateY(100%);
+  transition: transform 220ms var(--ease);
+}
+
+.handleArea {
+  flex: none;
+  padding: 8px 16px 0;
+  touch-action: none;
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.handle {
+  display: block;
+  width: 36px;
+  height: 4px;
+  margin: 0 auto 12px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--text) 22%, transparent);
+}
+
+.title {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text);
+}
+
+.description {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--hint);
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  padding: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.footer {
+  flex: none;
+  padding: 4px 16px 16px;
+  background: var(--card);
+}

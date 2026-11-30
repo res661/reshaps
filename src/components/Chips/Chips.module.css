@@ -1,0 +1,55 @@
+.row {
+  --chip-bg: var(--card);
+
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.raised {
+  --chip-bg: var(--elevated);
+}
+
+.row::-webkit-scrollbar {
+  display: none;
+}
+
+.bleed {
+  margin-inline: calc(var(--page-x) * -1);
+  padding-inline: var(--page-x);
+  scroll-padding-inline: var(--page-x);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--chip-bg);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease),
+    transform var(--dur-fast) var(--ease);
+}
+
+.chip:active {
+  transform: scale(0.97);
+}
+
+.active {
+  background: var(--accent);
+  color: var(--on-accent);
+}

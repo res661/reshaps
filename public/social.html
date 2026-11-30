@@ -1,0 +1,2478 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+  />
+  <meta name="theme-color" content="#050814" />
+  <title>Reshaps — социальный глобус</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.9.0/dist/maplibre-gl.css"
+  />
+  <style>
+    /* ============================================================
+       Reshaps — social 3D globe MVP
+       Движение: только transform / opacity, easing cubic-bezier(.22,1,.36,1).
+       Никаких анимаций top/left/width/height.
+       ============================================================ */
+    :root {
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --bg: #020617;
+      --bg-2: #050814;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --dim: #64748b;
+      --accent: #3b82f6;
+      --accent-2: #8b5cf6;
+      --cyan: #67e8f9;
+      --green: #22c55e;
+      --gold: #fbbf24;
+      --danger: #fb7185;
+      --line: rgba(148, 163, 184, 0.16);
+      --glass: rgba(10, 18, 34, 0.62);
+      --safe-top: max(env(safe-area-inset-top, 0px), var(--tg-content-safe-area-inset-top, 0px));
+      --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px));
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 38%, #07152b 0%, #020617 58%, #01030a 100%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+        Roboto, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -webkit-user-select: none;
+      user-select: none;
+      overscroll-behavior: none;
+    }
+
+    button {
+      border: 0;
+      margin: 0;
+      padding: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:active {
+      transform: scale(0.96);
+    }
+
+    #app {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      isolation: isolate;
+    }
+
+    #map {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background: #020617;
+    }
+
+    #stars {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      opacity: 1;
+      transition: opacity 700ms var(--ease);
+    }
+
+    #stars.hidden {
+      opacity: 0;
+    }
+
+    #ui {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    #ui > * {
+      pointer-events: auto;
+    }
+
+    .glass {
+      background: linear-gradient(180deg, rgba(30, 41, 59, 0.62), rgba(5, 12, 26, 0.78));
+      border: 1px solid var(--line);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.42);
+      -webkit-backdrop-filter: blur(24px) saturate(1.3);
+      backdrop-filter: blur(24px) saturate(1.3);
+    }
+
+    /* ---------- HUD ---------- */
+    .hud {
+      position: absolute;
+      top: calc(var(--safe-top) + 48px);
+      left: 12px;
+      right: 12px;
+      z-index: 8;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      opacity: 0;
+      transform: translate3d(0, -10px, 0);
+      transition: transform 500ms var(--ease), opacity 400ms var(--ease);
+      pointer-events: none;
+    }
+
+    .hud.show {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 40px;
+      min-width: 0;
+      padding: 0 13px;
+      border-radius: 999px;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      pointer-events: auto;
+      transition: opacity 200ms var(--ease);
+    }
+
+    .pill:active {
+      opacity: 0.8;
+    }
+
+    .pill .muted {
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .pill .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.8);
+      flex: none;
+    }
+
+    .stars-pill b {
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    /* ---------- Onboarding / city picker ---------- */
+    .onboarding {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: calc(var(--safe-bottom) + 10px);
+      z-index: 12;
+      max-height: 64vh;
+      padding: 18px 16px 16px;
+      border-radius: 30px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+      transition: transform 550ms var(--ease), opacity 320ms var(--ease);
+    }
+
+    .onboarding.hide {
+      opacity: 0;
+      transform: translate3d(0, 118%, 0);
+      pointer-events: none;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 14px;
+      background: radial-gradient(circle at 35% 30%, #60a5fa, #2563eb 55%, #4c1d95);
+      box-shadow: 0 0 24px rgba(59, 130, 246, 0.45);
+      font-size: 20px;
+    }
+
+    .brand-row h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .brand-row p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .onboarding-close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      color: var(--muted);
+      background: rgba(148, 163, 184, 0.12);
+      font-size: 15px;
+    }
+
+    .onboarding-close.visible {
+      display: inline-flex;
+    }
+
+    .onb-hint {
+      margin: 14px 0 10px;
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--muted);
+    }
+
+    .chips {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      margin-bottom: 12px;
+      scrollbar-width: none;
+    }
+
+    .chips::-webkit-scrollbar {
+      display: none;
+    }
+
+    .chip {
+      flex: none;
+      height: 34px;
+      padding: 0 13px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.12);
+      border: 1px solid rgba(148, 163, 184, 0.08);
+      color: #e2e8f0;
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .chip.active {
+      background: rgba(59, 130, 246, 0.22);
+      border-color: rgba(96, 165, 250, 0.35);
+      color: #bfdbfe;
+    }
+
+    .search {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 46px;
+      padding: 0 12px;
+      border-radius: 15px;
+      background: rgba(2, 6, 23, 0.56);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    .search-icon {
+      color: var(--muted);
+      font-size: 18px;
+    }
+
+    .search input {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      border: 0;
+      outline: none;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      font-size: 15px;
+    }
+
+    .search input::placeholder {
+      color: var(--dim);
+    }
+
+    .search-clear {
+      display: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .search-clear.visible {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .city-results {
+      display: none;
+      flex-direction: column;
+      margin-top: 8px;
+    }
+
+    .city-results.visible {
+      display: flex;
+    }
+
+    .city-result {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 46px;
+      border-top: 1px solid rgba(148, 163, 184, 0.08);
+      text-align: left;
+    }
+
+    .city-result:first-child {
+      border-top: 0;
+    }
+
+    .city-result-icon {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: rgba(59, 130, 246, 0.18);
+      color: #93c5fd;
+      font-size: 15px;
+    }
+
+    .city-result-text {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .city-result-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .city-result-meta {
+      overflow: hidden;
+      font-size: 12px;
+      color: var(--muted);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* ---------- City game stage ---------- */
+    .city-stage {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 500ms var(--ease);
+    }
+
+    .city-stage.show {
+      opacity: 1;
+    }
+
+    .spotlight {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 124px;
+      height: 124px;
+      pointer-events: auto;
+      will-change: transform;
+    }
+
+    .spotlight::before {
+      content: "";
+      position: absolute;
+      inset: -18px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(59, 130, 246, 0.28), transparent 65%);
+      animation: spot-pulse 2.8s var(--ease) infinite;
+      pointer-events: none;
+    }
+
+    .spot-ring {
+      position: absolute;
+      inset: 0;
+      transform: rotate(-90deg);
+    }
+
+    .spot-ring circle {
+      fill: none;
+      stroke-width: 3;
+    }
+
+    .spot-ring .ring-bg {
+      stroke: rgba(96, 165, 250, 0.55);
+      stroke-width: 2;
+      filter: drop-shadow(0 0 6px rgba(96, 165, 250, 0.45));
+    }
+
+    .spot-segments {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .ring-seg {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 3px;
+      height: 3px;
+      margin: -1.5px 0 0 -1.5px;
+      border-radius: 50%;
+      background: #60a5fa;
+      box-shadow: 0 0 5px rgba(96, 165, 250, 0.8);
+      opacity: 0.12;
+      transition: opacity 420ms var(--ease);
+    }
+
+    .spot-core {
+      position: absolute;
+      inset: 16px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: radial-gradient(circle at 40% 30%, rgba(59, 130, 246, 0.38), rgba(2, 6, 23, 0.78));
+      border: 1px solid rgba(147, 197, 253, 0.35);
+      box-shadow: 0 0 32px rgba(59, 130, 246, 0.32), inset 0 0 20px rgba(59, 130, 246, 0.2);
+      font-size: 28px;
+    }
+
+    .spot-title {
+      position: absolute;
+      left: 50%;
+      top: 27px;
+      transform: translate3d(-50%, 0, 0);
+      z-index: 2;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #93c5fd;
+      text-transform: uppercase;
+      white-space: nowrap;
+      opacity: 0.9;
+    }
+
+    .spot-timer {
+      position: absolute;
+      left: 50%;
+      bottom: 14px;
+      transform: translate3d(-50%, 0, 0);
+      font-size: 10px;
+      font-variant-numeric: tabular-nums;
+      color: #bfdbfe;
+      white-space: nowrap;
+    }
+
+    .avatar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      display: grid;
+      place-items: center;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #1e293b, #0f172a);
+      border: 2px solid rgba(139, 92, 246, 0.85);
+      color: #e2e8f0;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
+      pointer-events: auto;
+      will-change: transform;
+      transition: transform 200ms var(--ease), opacity 200ms var(--ease);
+    }
+
+    .avatar.friend {
+      border-color: rgba(34, 197, 94, 0.9);
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.08), 0 8px 24px rgba(0, 0, 0, 0.38);
+    }
+
+    .avatar:active {
+      transform: scale(0.9);
+    }
+
+    .avatar .rofl {
+      position: absolute;
+      top: -18px;
+      right: -12px;
+      pointer-events: none;
+      font-size: 22px;
+      animation: rofl 1.8s var(--ease) forwards;
+    }
+
+    /* ---------- Dock ---------- */
+    .dock {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: calc(var(--safe-bottom) + 10px);
+      z-index: 10;
+      display: grid;
+      grid-template-columns: 1fr 76px 1fr;
+      align-items: center;
+      padding: 8px;
+      border-radius: 26px;
+      opacity: 0;
+      transform: translate3d(0, 26px, 0);
+      transition: transform 500ms var(--ease), opacity 360ms var(--ease);
+      pointer-events: none;
+    }
+
+    .dock.show {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+      pointer-events: auto;
+    }
+
+    .dock-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      height: 52px;
+      border-radius: 18px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 600;
+      transition: opacity 200ms var(--ease);
+    }
+
+    .dock-btn .dock-icon {
+      font-size: 19px;
+      line-height: 1;
+    }
+
+    .dock-btn:active {
+      opacity: 0.7;
+    }
+
+    .dock-center {
+      display: grid;
+      place-items: center;
+      width: 62px;
+      height: 62px;
+      margin: -13px auto 0;
+      border-radius: 50%;
+      background: linear-gradient(140deg, #3b82f6, #8b5cf6);
+      color: #fff;
+      font-size: 26px;
+      box-shadow: 0 0 34px rgba(59, 130, 246, 0.55), 0 12px 30px rgba(0, 0, 0, 0.35);
+      transition: transform 200ms var(--ease), opacity 200ms var(--ease);
+    }
+
+    .dock-center:active {
+      transform: scale(0.92);
+    }
+
+    /* ---------- Impulse menu ---------- */
+    .impulse-menu {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: calc(var(--safe-bottom) + 92px);
+      z-index: 11;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 10px;
+      border-radius: 24px;
+      opacity: 0;
+      transform: translate3d(0, 16px, 0) scale(0.96);
+      transition: transform 300ms var(--ease), opacity 220ms var(--ease);
+      pointer-events: none;
+    }
+
+    .impulse-menu.open {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+      pointer-events: auto;
+    }
+
+    .impulse-action {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 46px;
+      padding: 0 12px;
+      border-radius: 16px;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      text-align: left;
+      background: rgba(148, 163, 184, 0.07);
+    }
+
+    .impulse-action:active {
+      opacity: 0.75;
+    }
+
+    /* ---------- Sheets ---------- */
+    .sheet-wrap {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      pointer-events: none;
+    }
+
+    .sheet-wrap.open {
+      pointer-events: auto;
+    }
+
+    .sheet-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(1, 3, 10, 0.62);
+      opacity: 0;
+      transition: opacity 300ms var(--ease);
+      -webkit-backdrop-filter: blur(3px);
+      backdrop-filter: blur(3px);
+    }
+
+    .sheet-wrap.open .sheet-backdrop {
+      opacity: 1;
+    }
+
+    .sheet {
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      bottom: calc(var(--safe-bottom) + 8px);
+      max-height: 84vh;
+      padding: 8px 16px 18px;
+      border-radius: 30px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      opacity: 0;
+      transform: translate3d(0, 112%, 0);
+      transition: transform 500ms var(--ease), opacity 280ms var(--ease);
+    }
+
+    .sheet-wrap.open .sheet {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+
+    .sheet-handle {
+      width: 38px;
+      height: 4px;
+      margin: 2px auto 14px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.35);
+    }
+
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .sheet-head h2 {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .sheet-close {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .sheet-sub {
+      margin: 6px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .sheet-sub b {
+      color: var(--gold);
+    }
+
+    .fineprint {
+      margin: 14px 0 0;
+      font-size: 10px;
+      line-height: 1.45;
+      color: var(--dim);
+      text-align: center;
+    }
+
+    .fineprint a {
+      color: var(--muted);
+    }
+
+    /* ---------- Shop ---------- */
+    .shop-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .shop-card {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 7px;
+      min-height: 154px;
+      padding: 12px;
+      border-radius: 20px;
+      background: linear-gradient(160deg, rgba(30, 41, 59, 0.72), rgba(2, 6, 23, 0.8));
+      border: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    .shop-icon {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: rgba(59, 130, 246, 0.16);
+      font-size: 19px;
+    }
+
+    .shop-name {
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .shop-desc {
+      flex: 1;
+      font-size: 11px;
+      line-height: 1.35;
+      color: var(--muted);
+    }
+
+    .shop-buy {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 34px;
+      border-radius: 12px;
+      background: rgba(59, 130, 246, 0.18);
+      color: #bfdbfe;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .shop-buy:active {
+      opacity: 0.75;
+    }
+
+    /* ---------- Profile ---------- */
+    .profile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 6px 0 0;
+      text-align: center;
+    }
+
+    .profile-avatar {
+      display: grid;
+      place-items: center;
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      border: 3px solid rgba(139, 92, 246, 0.8);
+      background: linear-gradient(145deg, #1e293b, #0f172a);
+      font-size: 26px;
+      font-weight: 700;
+    }
+
+    .profile-avatar.friend {
+      border-color: rgba(34, 197, 94, 0.9);
+    }
+
+    .profile-name {
+      margin: 12px 0 0;
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .profile-status {
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .profile-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+      margin-top: 20px;
+    }
+
+    .profile-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      height: 48px;
+      border-radius: 15px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .profile-btn.primary {
+      background: linear-gradient(140deg, #3b82f6, #8b5cf6);
+      color: #fff;
+    }
+
+    .profile-btn.secondary {
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--text);
+    }
+
+    /* ---------- Feed ---------- */
+    .feed-block {
+      margin-top: 16px;
+    }
+
+    .feed-label {
+      margin: 0 0 8px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--dim);
+      text-transform: uppercase;
+    }
+
+    .timer-row,
+    .online-row,
+    .event-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 48px;
+      border-top: 1px solid rgba(148, 163, 184, 0.08);
+      font-size: 13px;
+    }
+
+    .timer-row:first-of-type,
+    .online-row:first-of-type,
+    .event-row:first-of-type {
+      border-top: 0;
+    }
+
+    .timer-icon,
+    .online-icon,
+    .event-icon {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: rgba(139, 92, 246, 0.16);
+      font-size: 15px;
+    }
+
+    .timer-main,
+    .online-main,
+    .event-main {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .timer-title,
+    .online-name,
+    .event-title {
+      display: block;
+      overflow: hidden;
+      font-weight: 600;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .timer-meta,
+    .online-meta,
+    .event-meta {
+      display: block;
+      overflow: hidden;
+      font-size: 11px;
+      color: var(--muted);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .timer-time {
+      flex: none;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: #93c5fd;
+    }
+
+    .online-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.8);
+    }
+
+    /* ---------- Toast ---------- */
+    .toast {
+      position: fixed;
+      left: 50%;
+      top: calc(var(--safe-top) + 104px);
+      z-index: 60;
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      width: max-content;
+      max-width: calc(100vw - 32px);
+      padding: 10px 14px;
+      border-radius: 16px;
+      opacity: 0;
+      transform: translate3d(-50%, -12px, 0);
+      transition: transform 350ms var(--ease), opacity 260ms var(--ease);
+      pointer-events: none;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate3d(-50%, 0, 0);
+    }
+
+    .toast-icon {
+      margin-top: 1px;
+      font-size: 15px;
+    }
+
+    .toast-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .toast-title {
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .toast-text {
+      font-size: 11px;
+      line-height: 1.3;
+      color: var(--muted);
+    }
+
+    /* ---------- Loader ---------- */
+    .loader {
+      position: absolute;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 42%, #07152b 0%, #020617 65%);
+      transition: opacity 500ms var(--ease);
+    }
+
+    .loader.hide {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .loader-brand {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+
+    .loader-sub {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .spinner {
+      width: 24px;
+      height: 24px;
+      margin-top: 22px;
+      border-radius: 50%;
+      border: 2px solid rgba(148, 163, 184, 0.22);
+      border-top-color: #60a5fa;
+      animation: spin 800ms linear infinite;
+    }
+
+    .beam-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 9;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .beam {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 2px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(147, 197, 253, 0), rgba(147, 197, 253, 0.95));
+      box-shadow: 0 0 12px rgba(96, 165, 250, 0.9);
+      transform-origin: 0 50%;
+      opacity: 0;
+      transition: transform 520ms var(--ease), opacity 220ms var(--ease);
+    }
+
+    .beam.go {
+      opacity: 1;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    @keyframes spot-pulse {
+      0% {
+        transform: scale(0.86);
+        opacity: 0.7;
+      }
+      70% {
+        transform: scale(1.18);
+        opacity: 0;
+      }
+      100% {
+        transform: scale(1.18);
+        opacity: 0;
+      }
+    }
+
+    @keyframes rofl {
+      0% {
+        transform: translate3d(0, 8px, 0) scale(0.6);
+        opacity: 0;
+      }
+      22% {
+        transform: translate3d(0, -18px, 0) scale(1.12);
+        opacity: 1;
+      }
+      75% {
+        transform: translate3d(0, -22px, 0) scale(1);
+        opacity: 1;
+      }
+      100% {
+        transform: translate3d(0, -30px, 0) scale(0.8);
+        opacity: 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div id="map"></div>
+    <canvas id="stars" aria-hidden="true"></canvas>
+
+    <div id="ui">
+      <div id="hud" class="hud">
+        <button class="pill glass" id="cityPill" type="button" aria-label="Сменить город">
+          <span>📍</span>
+          <span id="cityName">Орбита</span>
+          <span class="dot" aria-hidden="true"></span>
+          <span class="muted" id="cityOnline">128 онлайн</span>
+        </button>
+        <button class="pill glass stars-pill" id="starsPill" type="button" aria-label="Магазин звёзд">
+          ⭐️ <b id="starBalance">150</b>
+        </button>
+      </div>
+
+      <div id="cityStage" class="city-stage">
+        <div id="spotlight" class="spotlight">
+          <svg class="spot-ring" viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="ring-bg" cx="60" cy="60" r="55"></circle>
+          </svg>
+          <div id="spotSegments" class="spot-segments" aria-hidden="true"></div>
+          <div class="spot-core">⚡</div>
+          <div class="spot-title">Прожектор</div>
+          <div class="spot-timer" id="spotTimer">01:30</div>
+        </div>
+        <div id="avatars"></div>
+      </div>
+
+      <section id="onboarding" class="onboarding glass">
+        <button id="onboardingClose" class="onboarding-close" type="button" aria-label="Закрыть">✕</button>
+        <div class="brand-row">
+          <div class="brand-mark">◉</div>
+          <div>
+            <h1>Reshaps</h1>
+            <p>Социальный глобус</p>
+          </div>
+        </div>
+        <p class="onb-hint">Найди свой город — там уже собираются люди</p>
+        <div class="chips" id="cityChips"></div>
+        <div class="search">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input
+            id="citySearch"
+            type="text"
+            placeholder="Город или посёлок"
+            autocomplete="off"
+            spellcheck="false"
+            enterkeyhint="search"
+            aria-label="Поиск города"
+          />
+          <button id="searchClear" class="search-clear" type="button" aria-label="Очистить">✕</button>
+        </div>
+        <div id="cityResults" class="city-results"></div>
+      </section>
+
+      <div id="impulseMenu" class="impulse-menu glass">
+        <button class="impulse-action" type="button" data-action="capture">🎯 Захватить Прожектор</button>
+        <button class="impulse-action" type="button" data-action="ray">🌐 Луч в случайный город</button>
+        <button class="impulse-action" type="button" data-action="bonfire">🔥 Зажечь Костёр</button>
+      </div>
+
+      <nav id="dock" class="dock glass" aria-label="Навигация">
+        <button id="orbitBtn" class="dock-btn" type="button">
+          <span class="dock-icon">🌍</span>
+          <span id="orbitLabel">Орбита</span>
+        </button>
+        <button id="impulseBtn" class="dock-center" type="button" aria-label="Импульс">⚡</button>
+        <button id="feedBtn" class="dock-btn" type="button">
+          <span class="dock-icon">🔥</span>
+          <span>Движ</span>
+        </button>
+      </nav>
+    </div>
+
+    <div id="beamLayer" class="beam-layer"></div>
+
+    <div id="shopSheet" class="sheet-wrap">
+      <div class="sheet-backdrop" data-close="shopSheet"></div>
+      <section class="sheet glass">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head">
+          <h2>Магазин</h2>
+          <button class="sheet-close" type="button" data-close="shopSheet" aria-label="Закрыть">✕</button>
+        </div>
+        <p class="sheet-sub">Баланс: ⭐️ <b id="shopBalance">150</b></p>
+        <div id="shopItems" class="shop-grid"></div>
+        <p class="fineprint">
+          Демо: Telegram Stars не списываются по-настоящему.<br />
+          Карта: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>
+          · © <a href="https://carto.com/attributions" target="_blank" rel="noreferrer">CARTO</a>
+          · поиск Nominatim
+        </p>
+      </section>
+    </div>
+
+    <div id="feedSheet" class="sheet-wrap">
+      <div class="sheet-backdrop" data-close="feedSheet"></div>
+      <section class="sheet glass">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head">
+          <h2>Движ</h2>
+          <button class="sheet-close" type="button" data-close="feedSheet" aria-label="Закрыть">✕</button>
+        </div>
+        <p class="sheet-sub">Таймеры, люди и события города</p>
+        <div id="feedContent"></div>
+      </section>
+    </div>
+
+    <div id="playerSheet" class="sheet-wrap">
+      <div class="sheet-backdrop" data-close="playerSheet"></div>
+      <section class="sheet glass">
+        <div class="sheet-handle"></div>
+        <div id="playerContent"></div>
+      </section>
+    </div>
+
+    <div id="toast" class="toast glass" role="status" aria-live="polite">
+      <span id="toastIcon" class="toast-icon">✓</span>
+      <span class="toast-copy">
+        <b id="toastTitle" class="toast-title"></b>
+        <span id="toastText" class="toast-text"></span>
+      </span>
+    </div>
+
+    <div id="loader" class="loader">
+      <div class="loader-brand">Reshaps</div>
+      <div class="loader-sub">Социальный глобус</div>
+      <div class="spinner"></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.9.0/dist/maplibre-gl.js"></script>
+  <script>
+    (() => {
+      "use strict";
+
+      const $ = (selector) => document.querySelector(selector);
+      const $$ = (selector) => Array.from(document.querySelectorAll(selector));
+      const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+      const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+
+      const CITIES = [
+        { id: "moscow", name: "Москва", country: "Россия", lat: 55.7558, lng: 37.6173, online: 1840 },
+        { id: "almaty", name: "Алматы", country: "Казахстан", lat: 43.2389, lng: 76.8897, online: 620 },
+        { id: "warsaw", name: "Варшава", country: "Польша", lat: 52.2297, lng: 21.0122, online: 128 },
+        { id: "tokyo", name: "Токио", country: "Япония", lat: 35.6762, lng: 139.6503, online: 980 },
+        { id: "newyork", name: "Нью-Йорк", country: "США", lat: 40.7128, lng: -74.006, online: 1540 },
+        { id: "dubai", name: "Дубай", country: "ОАЭ", lat: 25.2048, lng: 55.2708, online: 410 },
+        { id: "london", name: "Лондон", country: "Великобритания", lat: 51.5074, lng: -0.1278, online: 760 },
+        { id: "paris", name: "Париж", country: "Франция", lat: 48.8566, lng: 2.3522, online: 540 },
+        { id: "berlin", name: "Берлин", country: "Германия", lat: 52.52, lng: 13.405, online: 320 },
+        { id: "istanbul", name: "Стамбул", country: "Турция", lat: 41.0082, lng: 28.9784, online: 680 },
+        { id: "kyiv", name: "Киев", country: "Украина", lat: 50.4501, lng: 30.5234, online: 450 },
+        { id: "seoul", name: "Сеул", country: "Корея", lat: 37.5665, lng: 126.978, online: 720 },
+        { id: "singapore", name: "Сингапур", country: "Сингапур", lat: 1.3521, lng: 103.8198, online: 390 },
+        { id: "sydney", name: "Сидней", country: "Австралия", lat: -33.8688, lng: 151.2093, online: 280 },
+        { id: "saopaulo", name: "Сан-Паулу", country: "Бразилия", lat: -23.5505, lng: -46.6333, online: 350 },
+        { id: "cairo", name: "Каир", country: "Египет", lat: 30.0444, lng: 31.2357, online: 260 },
+        { id: "mumbai", name: "Мумбаи", country: "Индия", lat: 19.076, lng: 72.8777, online: 800 },
+        { id: "losangeles", name: "Лос-Анджелес", country: "США", lat: 34.0522, lng: -118.2437, online: 430 },
+        { id: "mexico", name: "Мехико", country: "Мексика", lat: 19.4326, lng: -99.1332, online: 310 },
+        { id: "toronto", name: "Торонто", country: "Канада", lat: 43.6532, lng: -79.3832, online: 240 },
+        { id: "amsterdam", name: "Амстердам", country: "Нидерланды", lat: 52.3676, lng: 4.9041, online: 190 },
+        { id: "barcelona", name: "Барселона", country: "Испания", lat: 41.3874, lng: 2.1686, online: 210 },
+        { id: "bangkok", name: "Бангкок", country: "Таиланд", lat: 13.7563, lng: 100.5018, online: 470 },
+        { id: "buenosaires", name: "Буэнос-Айрес", country: "Аргентина", lat: -34.6037, lng: -58.3816, online: 230 }
+      ];
+
+      const SHORT_COUNTRY_NAMES = {
+        "Демократическая Республика Конго": "ДР Конго",
+        "Демократическая Республика Конго (Киншаса)": "ДР Конго",
+        "Соединённые Штаты Америки": "США",
+        "Соединенные Штаты Америки": "США",
+        "Объединённые Арабские Эмираты": "ОАЭ",
+        "Объединенные Арабские Эмираты": "ОАЭ",
+        "Папуа — Новая Гвинея": "Папуа — Н. Гвинея",
+        "Южно-Африканская Республика": "ЮАР"
+      };
+
+      const FEATURED = ["moscow", "almaty", "warsaw", "tokyo", "newyork", "dubai"];
+      const ARC_PAIRS = [
+        ["moscow", "almaty"],
+        ["warsaw", "berlin"],
+        ["newyork", "london"],
+        ["tokyo", "seoul"],
+        ["dubai", "istanbul"],
+        ["paris", "london"],
+        ["moscow", "warsaw"]
+      ];
+      const PLAYER_NAMES = [
+        "Аня", "Марк", "Лера", "Тимур", "Соня", "Никита", "Мила", "Артём",
+        "Кира", "Даниил", "Ева", "Рома", "Алиса"
+      ];
+      const SHOP_ITEMS = [
+        { id: "shield", icon: "🛡", name: "Щит на Прожектор", desc: "Защити свой Прожектор на 10 минут.", price: 15 },
+        { id: "teleport", icon: "🌀", name: "Телепорт", desc: "Мгновенно в любой город мира.", price: 25 },
+        { id: "meteor", icon: "☄️", name: "Метеорит", desc: "Сбрось метеорит на соперника.", price: 30 },
+        { id: "storm", icon: "🌩", name: "Грозовая туча", desc: "Накрой друга тучей на 5 минут.", price: 20 }
+      ];
+
+      const state = {
+        view: "orbit",
+        city: null,
+        stars: 150,
+        online: 128,
+        players: [],
+        spotlightEnd: 0,
+        selectedPlayer: null,
+        shield: false,
+        events: [
+          "Аня захватила Прожектор в Варшаве",
+          "Марк отправил импульс в Токио",
+          "Лера зажгла Костёр в Алматы"
+        ],
+        bridges: [
+          { title: "Мост Москва — Алматы", left: Date.now() + 1000 * 60 * 4 + 32000 },
+          { title: "Прожектор Варшавы", left: Date.now() + 1000 * 58 }
+        ]
+      };
+
+      const haptic = {
+        tap() { try { tg?.HapticFeedback?.impactOccurred("light"); } catch (e) {} },
+        select() { try { tg?.HapticFeedback?.selectionChanged(); } catch (e) {} },
+        success() { try { tg?.HapticFeedback?.notificationOccurred("success"); } catch (e) {} },
+        error() { try { tg?.HapticFeedback?.notificationOccurred("error"); } catch (e) {} },
+        medium() { try { tg?.HapticFeedback?.impactOccurred("medium"); } catch (e) {} }
+      };
+
+      function initTelegram() {
+        if (!tg) return;
+        try {
+          tg.ready();
+          tg.expand();
+          tg.disableVerticalSwipes?.();
+          if (!tg.isVersionAtLeast || tg.isVersionAtLeast("8.0")) {
+            tg.requestFullscreen?.();
+          }
+          tg.setHeaderColor("#050814");
+          tg.setBackgroundColor("#050814");
+          tg.onEvent("viewportChanged", () => map?.resize());
+        } catch (e) {
+          // Старый клиент — просто работаем в обычном WebView.
+        }
+      }
+
+      /* ---------- Star field ---------- */
+      const starCanvas = $("#stars");
+      const starCtx = starCanvas.getContext("2d");
+      let starW = 0;
+      let starH = 0;
+      let starDpr = 1;
+      let stars = [];
+      let starActive = true;
+
+      function resizeStars() {
+        starDpr = Math.min(window.devicePixelRatio || 1, 2);
+        starW = window.innerWidth;
+        starH = window.innerHeight;
+        starCanvas.width = Math.floor(starW * starDpr);
+        starCanvas.height = Math.floor(starH * starDpr);
+        starCanvas.style.width = starW + "px";
+        starCanvas.style.height = starH + "px";
+        starCtx.setTransform(starDpr, 0, 0, starDpr, 0, 0);
+        stars = Array.from({ length: 120 }, (_, i) => ({
+          x: Math.random() * starW,
+          y: Math.random() * starH,
+          radius: Math.random() * 1.5 + 0.4,
+          phase: Math.random() * Math.PI * 2,
+          speed: 0.4 + Math.random() * 1.2,
+          depth: 0.3 + Math.random() * 0.7,
+          twinkle: Math.random() > 0.7
+        }));
+      }
+
+      function drawStars(ts) {
+        if (!starCtx) return;
+        starCtx.clearRect(0, 0, starW, starH);
+
+        if (starActive) {
+          const center = map ? map.getCenter() : { lng: 20, lat: 20 };
+          const ox = -(center.lng / 360) * 46;
+          const oy = -(center.lat / 180) * 26;
+
+          for (const star of stars) {
+            const x = (star.x + ox * star.depth + starW) % starW;
+            const y = (star.y + oy * star.depth + starH) % starH;
+            const twinkle = star.twinkle
+              ? 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(ts * 0.001 * star.speed + star.phase))
+              : 0.7;
+            starCtx.beginPath();
+            starCtx.arc(x, y, star.radius, 0, Math.PI * 2);
+            starCtx.fillStyle = `rgba(226, 232, 240, ${twinkle})`;
+            starCtx.fill();
+            if (star.radius > 1.2) {
+              starCtx.beginPath();
+              starCtx.arc(x, y, star.radius * 3.2, 0, Math.PI * 2);
+              starCtx.fillStyle = `rgba(147, 197, 253, ${twinkle * 0.08})`;
+              starCtx.fill();
+            }
+          }
+
+          // Мягко вырезаем планету: звёзды остаются только в космосе.
+          const cx = starW * 0.5;
+          const cy = starH * 0.5;
+          const hole = Math.min(starW, starH) * 0.43;
+          const gradient = starCtx.createRadialGradient(cx, cy, hole * 0.86, cx, cy, hole * 1.12);
+          gradient.addColorStop(0, "rgba(0, 0, 0, 1)");
+          gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
+          starCtx.globalCompositeOperation = "destination-out";
+          starCtx.beginPath();
+          starCtx.arc(cx, cy, hole * 1.12, 0, Math.PI * 2);
+          starCtx.fillStyle = gradient;
+          starCtx.fill();
+          starCtx.globalCompositeOperation = "source-over";
+        }
+
+        requestAnimationFrame(drawStars);
+      }
+
+      /* ---------- Globe / map ---------- */
+      let map = null;
+      let pulseSource = null;
+      let lastPulseTime = 0;
+      let layoutQueued = false;
+      let playerElements = new Map();
+      let autoRotate = true;
+      let rotateLast = 0;
+
+      const HIDDEN_LAYERS = new Set([
+        "landcover", "park_national_park", "park_nature_reserve", "landuse_residential", "landuse",
+        "water", "water_shadow",
+        "boundary_county", "boundary_state", "boundary_country_outline", "boundary_country_inner",
+        "aeroway-runway", "aeroway-taxiway", "rail", "rail_dash", "building", "building-top",
+        "road_path", "road_path_areas", "road_service_case", "road_service_fill",
+        "poi_stadium", "poi_park", "waterway_label", "watername_lake", "watername_lake_pois",
+        "watername_lake_line", "watername_ocean", "watername_sea",
+        "roadname_minor", "roadname_sec", "roadname_pri", "roadname_major", "housenumber",
+        "place_hamlet", "place_suburbs", "place_state", "place_continent",
+        "place_country_1", "place_country_2"
+      ]);
+      const HIDDEN_PREFIXES = ["tunnel_", "bridge_path", "bridge_service_", "place_"];
+
+      function hideNoise(m) {
+        const style = m.getStyle();
+        for (const layer of style.layers || []) {
+          if (HIDDEN_LAYERS.has(layer.id) || HIDDEN_PREFIXES.some((p) => layer.id.startsWith(p))) {
+            try { m.setLayoutProperty(layer.id, "visibility", "none"); } catch (e) {}
+          }
+        }
+        try { m.setLayerZoomRange("place_villages", 12, 16); } catch (e) {}
+      }
+
+      function initMap() {
+        if (!window.maplibregl) {
+          $("#loader").innerHTML = '<div class="loader-brand">Ошибка</div><div class="loader-sub">Не удалось загрузить карту</div>';
+          return;
+        }
+
+        map = new maplibregl.Map({
+          container: "map",
+          style: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json",
+          center: [20, 20],
+          zoom: 0.95,
+          minZoom: 0.9,
+          maxZoom: 17,
+          pitch: 0,
+          bearing: 0,
+          maxPitch: 60,
+          dragRotate: true,
+          attributionControl: false,
+          fadeDuration: 150,
+          pixelRatio: Math.min(window.devicePixelRatio || 1, 2)
+        });
+
+        map.on("load", onMapLoad);
+        map.on("movestart", (event) => {
+          if (event?.originalEvent) autoRotate = false;
+        });
+        map.on("move", () => {
+          scheduleLayout();
+          updateOrbitLayers();
+        });
+        map.on("zoom", () => {
+          scheduleLayout();
+          updateOrbitLayers();
+        });
+        map.on("error", (event) => {
+          if (event?.error) console.warn("[map]", event.error.message || event.error);
+        });
+      }
+
+      function onMapLoad() {
+        map.setProjection({ type: "globe" });
+        try {
+          map.setSky({ "atmosphere-blend": 1 });
+        } catch (e) {}
+
+        map.setPaintProperty("background", "background-color", "#040B18");
+        hideNoise(map);
+        addArcs();
+        loadCountries();
+        addActiveCities();
+
+        $("#loader").classList.add("hide");
+        $("#hud").classList.add("show");
+        showOnboarding(false);
+        layoutCity();
+        updateOrbitLayers();
+        requestAnimationFrame(rotateGlobe);
+      }
+
+      function rotateGlobe(ts) {
+        if (
+          autoRotate &&
+          map &&
+          state.view === "orbit" &&
+          map.getZoom() < 1.8 &&
+          !document.hidden
+        ) {
+          if (ts - rotateLast > 65) {
+            rotateLast = ts;
+            const center = map.getCenter();
+            map.setCenter([center.lng + 0.035, center.lat]);
+          }
+        }
+        requestAnimationFrame(rotateGlobe);
+      }
+
+      async function loadCountries() {
+        let data = null;
+        try {
+          const response = await fetch("data/countries.geojson");
+          if (response.ok) data = await response.json();
+        } catch (e) {}
+        if (!data) {
+          try {
+            const response = await fetch("https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson");
+            if (response.ok) data = await response.json();
+          } catch (e) {}
+        }
+        if (!data || !map.getStyle()) return;
+
+        const style = map.getStyle();
+        const beforeId = (style.layers || []).find((layer) => layer.id !== "background")?.id;
+
+        try {
+          map.addSource("countries", { type: "geojson", data });
+          map.addLayer({
+            id: "land-base",
+            type: "fill",
+            source: "countries",
+            paint: { "fill-color": "#1C253A", "fill-opacity": 1 }
+          }, beforeId);
+          map.addLayer({
+            id: "country-borders",
+            type: "line",
+            source: "countries",
+            maxzoom: 6,
+            paint: {
+              "line-color": "#3B4D6B",
+              "line-width": ["interpolate", ["linear"], ["zoom"], 1, 0.5, 5, 0.9],
+              "line-opacity": 0.85
+            }
+          }, beforeId);
+
+          const points = (data.features || [])
+            .map((feature) => {
+              const p = feature.properties || {};
+              const lng = Number(p.LABEL_X);
+              const lat = Number(p.LABEL_Y);
+              const name = SHORT_COUNTRY_NAMES[String(p.NAME_RU || p.NAME || "").trim()] ||
+                String(p.NAME_RU || p.NAME || "").trim();
+              const rank = Number(p.LABELRANK);
+              if (!Number.isFinite(lng) || !Number.isFinite(lat) || !name || rank > 2) return null;
+              return {
+                type: "Feature",
+                geometry: { type: "Point", coordinates: [lng, lat] },
+                properties: { name, rank }
+              };
+            })
+            .filter(Boolean);
+
+          map.addSource("country-label-points", {
+            type: "geojson",
+            data: { type: "FeatureCollection", features: points }
+          });
+          map.addLayer({
+            id: "country-labels",
+            type: "symbol",
+            source: "country-label-points",
+            maxzoom: 2.4,
+            layout: {
+              "text-field": ["get", "name"],
+              "text-font": ["Noto Sans Regular"],
+              "text-size": ["interpolate", ["linear"], ["zoom"], 1, 10, 2.4, 12],
+              "text-max-width": 6,
+              "text-padding": 3,
+              "text-allow-overlap": false,
+              "symbol-sort-key": ["get", "rank"]
+            },
+            paint: {
+              "text-color": "#c7d2fe",
+              "text-halo-color": "#020617",
+              "text-halo-width": 1.2,
+              "text-opacity": 0.9
+            }
+          });
+        } catch (e) {
+          console.warn("[labels]", e);
+        }
+      }
+
+      function addActiveCities() {
+        const features = CITIES.slice(0, 12).map((city) => ({
+          type: "Feature",
+          geometry: { type: "Point", coordinates: [city.lng, city.lat] },
+          properties: { name: city.name }
+        }));
+        map.addSource("active-cities", {
+          type: "geojson",
+          data: { type: "FeatureCollection", features }
+        });
+        map.addLayer({
+          id: "active-city-labels",
+          type: "symbol",
+          source: "active-cities",
+          maxzoom: 4.5,
+          layout: {
+            "text-field": ["get", "name"],
+            "text-font": ["Noto Sans Regular"],
+            "text-size": 10.5,
+            "text-offset": [0, -0.9],
+            "text-anchor": "bottom",
+            "text-allow-overlap": false
+          },
+          paint: {
+            "text-color": "#93c5fd",
+            "text-halo-color": "#020617",
+            "text-halo-width": 1.1,
+            "text-opacity": 0.9
+          }
+        });
+        map.addLayer({
+          id: "active-city-dots",
+          type: "circle",
+          source: "active-cities",
+          maxzoom: 4.5,
+          paint: {
+            "circle-radius": 2.4,
+            "circle-color": "#60a5fa",
+            "circle-opacity": 0.8
+          }
+        });
+      }
+
+      function greatCircle(a, b, steps) {
+        const toRad = Math.PI / 180;
+        const toDeg = 180 / Math.PI;
+        const lat1 = a.lat * toRad;
+        const lon1 = a.lng * toRad;
+        const lat2 = b.lat * toRad;
+        const lon2 = b.lng * toRad;
+        const d = 2 * Math.asin(Math.sqrt(
+          Math.sin((lat2 - lat1) / 2) ** 2 +
+          Math.cos(lat1) * Math.cos(lat2) * Math.sin((lon2 - lon1) / 2) ** 2
+        ));
+        if (!d) return [[a.lng, a.lat], [b.lng, b.lat]];
+        const points = [];
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const A = Math.sin((1 - t) * d) / Math.sin(d);
+          const B = Math.sin(t * d) / Math.sin(d);
+          const x = A * Math.cos(lat1) * Math.cos(lon1) + B * Math.cos(lat2) * Math.cos(lon2);
+          const y = A * Math.cos(lat1) * Math.sin(lon1) + B * Math.cos(lat2) * Math.sin(lon2);
+          const z = A * Math.sin(lat1) + B * Math.sin(lat2);
+          points.push([Math.atan2(y, x) * toDeg, Math.atan2(z, Math.sqrt(x * x + y * y)) * toDeg]);
+        }
+        return points;
+      }
+
+      let arcCoords = [];
+      function addArcs() {
+        const features = [];
+        arcCoords = [];
+        for (const [aId, bId] of ARC_PAIRS) {
+          const a = CITIES.find((c) => c.id === aId);
+          const b = CITIES.find((c) => c.id === bId);
+          if (!a || !b) continue;
+          const coords = greatCircle(a, b, 56);
+          arcCoords.push(coords);
+          features.push({
+            type: "Feature",
+            properties: { id: `${aId}-${bId}` },
+            geometry: { type: "LineString", coordinates: coords }
+          });
+        }
+
+        map.addSource("arcs", {
+          type: "geojson",
+          data: { type: "FeatureCollection", features }
+        });
+        map.addLayer({
+          id: "arc-glow",
+          type: "line",
+          source: "arcs",
+          layout: { "line-cap": "round" },
+          paint: {
+            "line-color": "#3b82f6",
+            "line-width": 7,
+            "line-opacity": 0.14,
+            "line-blur": 7
+          }
+        });
+        map.addLayer({
+          id: "arc-core",
+          type: "line",
+          source: "arcs",
+          layout: { "line-cap": "round" },
+          paint: {
+            "line-color": "#93c5fd",
+            "line-width": 1.2,
+            "line-opacity": 0.55
+          }
+        });
+
+        map.addSource("arc-pulses", {
+          type: "geojson",
+          data: { type: "FeatureCollection", features: [] }
+        });
+        map.addLayer({
+          id: "arc-pulses",
+          type: "circle",
+          source: "arc-pulses",
+          paint: {
+            "circle-radius": 3.2,
+            "circle-color": "#dbeafe",
+            "circle-blur": 0.8,
+            "circle-opacity": 0.95
+          }
+        });
+
+        pulseSource = map.getSource("arc-pulses");
+        requestAnimationFrame(animatePulses);
+      }
+
+      function animatePulses(ts) {
+        if (pulseSource && ts - lastPulseTime > 55 && map && map.getZoom() < 5.5) {
+          lastPulseTime = ts;
+          const features = [];
+          arcCoords.forEach((coords, arcIndex) => {
+            for (let p = 0; p < 3; p++) {
+              const progress = ((ts / 7000) + arcIndex * 0.19 + p / 3) % 1;
+              const index = Math.min(coords.length - 1, Math.floor(progress * (coords.length - 1)));
+              features.push({
+                type: "Feature",
+                geometry: { type: "Point", coordinates: coords[index] },
+                properties: {}
+              });
+            }
+          });
+          pulseSource.setData({ type: "FeatureCollection", features });
+        }
+        requestAnimationFrame(animatePulses);
+      }
+
+      function updateOrbitLayers() {
+        if (!map) return;
+        const orbit = map.getZoom() < 5.4;
+        for (const id of ["arc-glow", "arc-core", "arc-pulses", "active-city-labels", "active-city-dots"]) {
+          try {
+            map.setLayoutProperty(id, "visibility", orbit ? "visible" : "none");
+          } catch (e) {}
+        }
+        const starsVisible = state.view === "orbit" && map.getZoom() < 1.2;
+        starCanvas.classList.toggle("hidden", !starsVisible);
+        starActive = starsVisible;
+        if (state.view === "orbit") $("#cityStage").classList.remove("show");
+      }
+
+      function scheduleLayout() {
+        if (layoutQueued) return;
+        layoutQueued = true;
+        requestAnimationFrame(() => {
+          layoutQueued = false;
+          layoutCity();
+        });
+      }
+
+      /* ---------- City stage ---------- */
+      const ringSegments = [];
+      (function createRingSegments() {
+        const container = $("#spotSegments");
+        for (let index = 0; index < 24; index += 1) {
+          const dot = document.createElement("span");
+          dot.className = "ring-seg";
+          dot.style.transform = `rotate(${index * 15}deg) translate3d(0, -54px, 0)`;
+          container.appendChild(dot);
+          ringSegments.push(dot);
+        }
+      })();
+
+      function initials(name) {
+        return name.trim().split(/\s+/).slice(0, 2).map((p) => p.charAt(0).toUpperCase()).join("");
+      }
+
+      function buildPlayers() {
+        const avatars = $("#avatars");
+        avatars.innerHTML = "";
+        playerElements = new Map();
+        state.players = PLAYER_NAMES.map((name, index) => ({
+          id: `p${index}`,
+          name,
+          friend: index % 3 === 0,
+          online: index !== 4,
+          angle: (index / PLAYER_NAMES.length) * Math.PI * 2 - Math.PI / 2,
+          radius: 136 + (index % 2) * 10,
+          emoji: index % 3 === 0 ? "🟢" : "🟣"
+        }));
+
+        for (const player of state.players) {
+          const el = document.createElement("button");
+          el.type = "button";
+          el.className = "avatar" + (player.friend ? " friend" : "");
+          el.setAttribute("aria-label", player.name);
+          el.textContent = initials(player.name);
+          el.dataset.player = player.id;
+          el.addEventListener("click", (event) => {
+            event.stopPropagation();
+            haptic.select();
+            openPlayer(player);
+          });
+          avatars.appendChild(el);
+          playerElements.set(player.id, el);
+        }
+      }
+
+      function layoutCity() {
+        if (!map || !state.city || state.view !== "city") return;
+        const zoom = map.getZoom();
+        const point = map.project([state.city.lng, state.city.lat]);
+        const spotlight = $("#spotlight");
+        spotlight.style.transform = `translate3d(${point.x}px, ${point.y}px, 0) translate(-50%, -50%)`;
+
+        for (const player of state.players) {
+          const el = playerElements.get(player.id);
+          if (!el) continue;
+          const x = point.x + Math.cos(player.angle) * player.radius;
+          const y = point.y + Math.sin(player.angle) * (player.radius * 0.6);
+          el.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+        }
+
+        const stage = $("#cityStage");
+        stage.classList.toggle("show", state.view === "city" && zoom > 7.2);
+      }
+
+      function updateSpotlight() {
+        if (!state.spotlightEnd) return;
+        const left = Math.max(0, state.spotlightEnd - Date.now());
+        const total = 90_000;
+        const progress = Math.max(0, Math.min(1, left / total));
+        const activeSegments = Math.ceil(progress * ringSegments.length);
+        ringSegments.forEach((dot, index) => {
+          dot.style.opacity = index < activeSegments ? "1" : "0.12";
+        });
+        const seconds = Math.ceil(left / 1000);
+        $("#spotTimer").textContent = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+        if (left <= 0) {
+          state.spotlightEnd = Date.now() + total;
+        }
+      }
+
+      setInterval(updateSpotlight, 250);
+
+      /* ---------- Onboarding ---------- */
+      const onboarding = $("#onboarding");
+      const citySearch = $("#citySearch");
+      const cityResults = $("#cityResults");
+      const searchClear = $("#searchClear");
+      const onboardingClose = $("#onboardingClose");
+      let searchTimer = null;
+      let searchAbort = null;
+      let searchRequestId = 0;
+
+      function renderChips() {
+        const chips = $("#cityChips");
+        chips.innerHTML = "";
+        for (const id of FEATURED) {
+          const city = CITIES.find((c) => c.id === id);
+          if (!city) continue;
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "chip" + (state.city && state.city.id === city.id ? " active" : "");
+          button.textContent = city.name;
+          button.addEventListener("click", () => {
+            haptic.select();
+            selectCity(city);
+          });
+          chips.appendChild(button);
+        }
+      }
+
+      function localCityMatches(query) {
+        const normalized = query.trim().toLowerCase();
+        if (!normalized) return [];
+        return CITIES.filter((city) => {
+          const haystack = `${city.name} ${city.country}`.toLowerCase();
+          return haystack.includes(normalized);
+        }).slice(0, 8);
+      }
+
+      function renderCityButtons(matches) {
+        cityResults.innerHTML = "";
+        for (const city of matches) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "city-result";
+          const meta = [city.country, city.region, `${Number(city.online || 0).toLocaleString("ru-RU")} онлайн`]
+            .filter(Boolean)
+            .join(" · ");
+          button.innerHTML = `
+            <span class="city-result-icon">📍</span>
+            <span class="city-result-text">
+              <span class="city-result-name">${city.name}</span>
+              <span class="city-result-meta">${meta}</span>
+            </span>
+          `;
+          button.addEventListener("click", () => {
+            haptic.success();
+            selectCity(city);
+          });
+          cityResults.appendChild(button);
+        }
+        cityResults.classList.toggle("visible", matches.length > 0);
+      }
+
+      function renderCityResults(query) {
+        const normalized = query.trim().toLowerCase();
+        if (!normalized) {
+          cityResults.classList.remove("visible");
+          cityResults.innerHTML = "";
+          return;
+        }
+        renderCityButtons(localCityMatches(query));
+      }
+
+      function hashString(value) {
+        let hash = 0;
+        for (let i = 0; i < value.length; i += 1) {
+          hash = (hash * 31 + value.charCodeAt(i)) | 0;
+        }
+        return Math.abs(hash);
+      }
+
+      async function searchRemoteCities(query, requestId) {
+        const controller = new AbortController();
+        searchAbort = controller;
+        try {
+          const url = "https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&accept-language=ru&featureType=settlement&q=" + encodeURIComponent(query);
+          const response = await fetch(url, {
+            signal: controller.signal,
+            headers: { Accept: "application/json" }
+          });
+          if (!response.ok) return;
+          const data = await response.json();
+          if (requestId !== searchRequestId) return;
+          const local = localCityMatches(query);
+          const known = new Set(local.map((city) => `${city.name}|${city.country}`));
+          const remote = (Array.isArray(data) ? data : [])
+            .map((item) => {
+              const name = String(item.name || (item.display_name || "").split(",")[0] || "").trim();
+              const lat = Number(item.lat);
+              const lng = Number(item.lon);
+              if (!name || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+              const region = item.address?.state || item.address?.county || item.address?.region || "";
+              return {
+                id: `osm-${item.place_id || name}`,
+                name,
+                country: item.address?.country || "",
+                region,
+                lat,
+                lng,
+                online: 40 + (hashString(name + region) % 260)
+              };
+            })
+            .filter(Boolean)
+            .filter((city) => {
+              const key = `${city.name}|${city.region || city.country}`;
+              if (known.has(key)) return false;
+              known.add(key);
+              return true;
+            });
+
+          const combined = [...local, ...remote].slice(0, 8);
+          if (requestId === searchRequestId) renderCityButtons(combined);
+        } catch (error) {
+          if (error?.name !== "AbortError") console.warn("[search]", error);
+        }
+      }
+
+      function showOnboarding(picker) {
+        onboarding.classList.remove("hide");
+        $("#dock").classList.remove("show");
+        onboardingClose.classList.toggle("visible", Boolean(picker && state.city));
+        renderChips();
+        if (state.city) {
+          citySearch.placeholder = "Сменить город";
+        }
+        resetSearchRequest();
+        citySearch.value = "";
+        renderCityResults("");
+      }
+
+      function hideOnboarding() {
+        onboarding.classList.add("hide");
+      }
+
+      function selectCity(city) {
+        resetSearchRequest();
+        autoRotate = false;
+        state.city = city;
+        state.online = city.online;
+        state.view = "city";
+        state.spotlightEnd = Date.now() + 90_000;
+        state.events.unshift(`Ты прилетел в ${city.name}`);
+        updateHud();
+        hideOnboarding();
+        $("#dock").classList.add("show");
+        $("#orbitLabel").textContent = "Орбита";
+        $("#stars").classList.add("hidden");
+        starActive = false;
+        buildPlayers();
+
+        map.flyTo({
+          center: [city.lng, city.lat],
+          zoom: 11.5,
+          pitch: 48,
+          bearing: -12,
+          duration: 2600,
+          curve: 1.5,
+          essential: true
+        });
+
+        setTimeout(() => {
+          layoutCity();
+          $("#cityStage").classList.add("show");
+        }, 1_550);
+
+        setTimeout(() => {
+          layoutCity();
+          updateOrbitLayers();
+        }, 2_700);
+      }
+
+      function goOrbit() {
+        if (state.view === "orbit") {
+          if (state.city) selectCity(state.city);
+          else showOnboarding(false);
+          return;
+        }
+        autoRotate = false;
+        state.view = "orbit";
+        $("#cityStage").classList.remove("show");
+        $("#stars").classList.remove("hidden");
+        starActive = true;
+        $("#dock").classList.add("show");
+        $("#orbitLabel").textContent = state.city ? "Город" : "Орбита";
+        map.flyTo({
+          center: [20, 20],
+          zoom: 0.95,
+          pitch: 0,
+          bearing: 0,
+          duration: 2000,
+          essential: true
+        });
+        updateOrbitLayers();
+        setTimeout(() => {
+          if (state.view === "orbit") autoRotate = true;
+        }, 2200);
+      }
+
+      function updateHud() {
+        const cityName = $("#cityName");
+        const cityOnline = $("#cityOnline");
+        if (state.view === "orbit" && !state.city) {
+          cityName.textContent = "Орбита";
+          cityOnline.textContent = "1 248 онлайн";
+        } else if (state.city) {
+          cityName.textContent = state.city.name;
+          cityOnline.textContent = `${state.online.toLocaleString("ru-RU")} онлайн`;
+        }
+        $("#starBalance").textContent = String(state.stars);
+        $("#shopBalance").textContent = String(state.stars);
+      }
+
+      /* ---------- Toast ---------- */
+      let toastTimer = null;
+      function showToast(title, text, type) {
+        const toast = $("#toast");
+        $("#toastTitle").textContent = title;
+        $("#toastText").textContent = text || "";
+        $("#toastIcon").textContent = type === "error" ? "!" : type === "warn" ? "!" : "✓";
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("show"), 2400);
+      }
+
+      /* ---------- Sheets ---------- */
+      function closeSheets() {
+        $$(".sheet-wrap").forEach((sheet) => sheet.classList.remove("open"));
+      }
+
+      function openSheet(id) {
+        closeSheets();
+        const sheet = document.getElementById(id);
+        if (sheet) sheet.classList.add("open");
+        haptic.tap();
+      }
+
+      $$("[data-close]").forEach((button) => {
+        button.addEventListener("click", () => {
+          haptic.tap();
+          closeSheets();
+        });
+      });
+
+      /* ---------- Shop ---------- */
+      function renderShop() {
+        const grid = $("#shopItems");
+        grid.innerHTML = "";
+        for (const item of SHOP_ITEMS) {
+          const card = document.createElement("article");
+          card.className = "shop-card";
+          card.innerHTML = `
+            <span class="shop-icon">${item.icon}</span>
+            <span class="shop-name">${item.name}</span>
+            <span class="shop-desc">${item.desc}</span>
+            <button class="shop-buy" type="button" data-buy="${item.id}">⭐️ ${item.price}</button>
+          `;
+          grid.appendChild(card);
+        }
+        grid.querySelectorAll("[data-buy]").forEach((button) => {
+          button.addEventListener("click", () => buyItem(button.dataset.buy));
+        });
+      }
+
+      function buyItem(id) {
+        const item = SHOP_ITEMS.find((entry) => entry.id === id);
+        if (!item) return;
+        if (state.stars < item.price) {
+          haptic.error();
+          showToast("Не хватает звёзд", `Нужно ещё ${item.price - state.stars} ⭐️`, "error");
+          return;
+        }
+        state.stars -= item.price;
+        state.shield = item.id === "shield" ? true : state.shield;
+        state.events.unshift(`Куплено: ${item.name}`);
+        updateHud();
+        haptic.success();
+        showToast("Куплено", `${item.name} · −${item.price} ⭐️`);
+        renderFeed();
+      }
+
+      $("#starsPill").addEventListener("click", () => {
+        haptic.tap();
+        renderShop();
+        openSheet("shopSheet");
+      });
+
+      /* ---------- Feed ---------- */
+      function renderFeed() {
+        const content = $("#feedContent");
+        if (!content) return;
+        const timerRows = state.bridges.map((bridge) => {
+          const left = Math.max(0, bridge.left - Date.now());
+          return `
+            <div class="timer-row">
+              <span class="timer-icon">⏳</span>
+              <span class="timer-main">
+                <span class="timer-title">${bridge.title}</span>
+                <span class="timer-meta">активный мост</span>
+              </span>
+              <span class="timer-time" data-timer="${bridge.left}">${formatTime(left)}</span>
+            </div>
+          `;
+        }).join("");
+
+        const onlineRows = state.players.slice(0, 6).map((player) => `
+          <div class="online-row">
+            <span class="online-icon">${player.emoji}</span>
+            <span class="online-main">
+              <span class="online-name">${player.name}</span>
+              <span class="online-meta">${player.friend ? "друг" : "рандом"} · ${state.city ? state.city.name : "Орбита"}</span>
+            </span>
+            <span class="online-dot"></span>
+          </div>
+        `).join("");
+
+        const eventRows = state.events.slice(0, 8).map((event) => `
+          <div class="event-row">
+            <span class="event-icon">⚡</span>
+            <span class="event-main">
+              <span class="event-title">${event}</span>
+              <span class="event-meta">только что</span>
+            </span>
+          </div>
+        `).join("");
+
+        content.innerHTML = `
+          <div class="feed-block"><p class="feed-label">Таймеры</p>${timerRows}</div>
+          <div class="feed-block"><p class="feed-label">Онлайн</p>${onlineRows}</div>
+          <div class="feed-block"><p class="feed-label">Лента</p>${eventRows}</div>
+        `;
+      }
+
+      function formatTime(ms) {
+        const seconds = Math.max(0, Math.ceil(ms / 1000));
+        return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+      }
+
+      function tickFeed() {
+        $$("#feedContent [data-timer]").forEach((el) => {
+          const end = Number(el.dataset.timer);
+          el.textContent = formatTime(end - Date.now());
+        });
+      }
+
+      setInterval(tickFeed, 1000);
+
+      $("#feedBtn").addEventListener("click", () => {
+        haptic.tap();
+        renderFeed();
+        openSheet("feedSheet");
+      });
+
+      /* ---------- Player profile ---------- */
+      function openPlayer(player) {
+        state.selectedPlayer = player;
+        const content = $("#playerContent");
+        content.innerHTML = `
+          <div class="profile">
+            <div class="profile-avatar ${player.friend ? "friend" : ""}">${initials(player.name)}</div>
+            <h2 class="profile-name">${player.name}</h2>
+            <p class="profile-status">${player.friend ? "друг" : "рандом"} · ${player.online ? "онлайн" : "офлайн"}</p>
+            <div class="profile-actions">
+              <button class="profile-btn primary" type="button" data-player-action="impulse">⚡ Кинуть импульс</button>
+              <button class="profile-btn secondary" type="button" data-player-action="rofl">🌩 Рофл-эффект</button>
+            </div>
+          </div>
+        `;
+        content.querySelector('[data-player-action="impulse"]').addEventListener("click", () => {
+          closeSheets();
+          sendImpulse(player);
+        });
+        content.querySelector('[data-player-action="rofl"]').addEventListener("click", () => {
+          closeSheets();
+          applyRofl(player);
+        });
+        openSheet("playerSheet");
+      }
+
+      function sendImpulse(player) {
+        const avatar = playerElements.get(player.id);
+        const spotlight = $("#spotlight");
+        if (!avatar || !spotlight) return;
+        const a = avatar.getBoundingClientRect();
+        const s = spotlight.getBoundingClientRect();
+        const x1 = a.left + a.width / 2;
+        const y1 = a.top + a.height / 2;
+        const x2 = s.left + s.width / 2;
+        const y2 = s.top + s.height / 2;
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        const angle = Math.atan2(dy, dx) * (180 / Math.PI);
+
+        const beam = document.createElement("div");
+        beam.className = "beam";
+        beam.style.width = `${distance}px`;
+        beam.style.transform = `translate3d(${x1}px, ${y1}px, 0) rotate(${angle}deg) scaleX(0)`;
+        $("#beamLayer").appendChild(beam);
+        requestAnimationFrame(() => {
+          beam.classList.add("go");
+          beam.style.transform = `translate3d(${x1}px, ${y1}px, 0) rotate(${angle}deg) scaleX(1)`;
+        });
+        setTimeout(() => beam.remove(), 900);
+
+        state.events.unshift(`${player.name} отправил импульс в Прожектор`);
+        haptic.success();
+        showToast("Импульс отправлен", `${player.name} → Прожектор`);
+        renderFeed();
+      }
+
+      function applyRofl(player) {
+        const avatar = playerElements.get(player.id);
+        if (!avatar) return;
+        const effect = document.createElement("span");
+        effect.className = "rofl";
+        effect.textContent = Math.random() > 0.5 ? "🌩" : "❄️";
+        avatar.appendChild(effect);
+        setTimeout(() => effect.remove(), 1800);
+        state.events.unshift(`Рофл-эффект на ${player.name}`);
+        haptic.success();
+        showToast("Рофл", `Эффект на ${player.name}`);
+        renderFeed();
+      }
+
+      /* ---------- Impulse menu ---------- */
+      const impulseMenu = $("#impulseMenu");
+      $("#impulseBtn").addEventListener("click", () => {
+        haptic.tap();
+        impulseMenu.classList.toggle("open");
+      });
+
+      impulseMenu.querySelectorAll("[data-action]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const action = button.dataset.action;
+          impulseMenu.classList.remove("open");
+          if (action === "capture") {
+            state.spotlightEnd = Date.now() + 90_000;
+            updateSpotlight();
+            state.events.unshift("Ты захватил Прожектор");
+            haptic.success();
+            showToast("Прожектор твой", "Таймер перезапущен");
+          } else if (action === "ray") {
+            const random = CITIES.find((c) => c.id !== state.city?.id) || CITIES[0];
+            state.events.unshift(`Луч ушёл в ${random.name}`);
+            haptic.success();
+            showToast("Луч отправлен", `Город: ${random.name}`);
+            flashRay(random);
+          } else if (action === "bonfire") {
+            state.events.unshift("Костёр зажжён");
+            haptic.success();
+            showToast("Костёр", "Событие добавлено в ленту");
+          }
+          renderFeed();
+        });
+      });
+
+      function flashRay(city) {
+        if (!map || !state.city) return;
+        try {
+          const coords = greatCircle(state.city, city, 48);
+          const id = "ray-" + Date.now();
+          map.addSource(id, {
+            type: "geojson",
+            data: {
+              type: "Feature",
+              properties: {},
+              geometry: { type: "LineString", coordinates: coords }
+            }
+          });
+          map.addLayer({
+            id,
+            type: "line",
+            source: id,
+            paint: { "line-color": "#a78bfa", "line-width": 2, "line-opacity": 0.9 }
+          });
+          setTimeout(() => {
+            try { map.removeLayer(id); map.removeSource(id); } catch (e) {}
+          }, 2600);
+        } catch (e) {}
+      }
+
+      /* ---------- Search ---------- */
+      function resetSearchRequest() {
+        clearTimeout(searchTimer);
+        searchAbort?.abort();
+        searchAbort = null;
+        searchRequestId += 1;
+      }
+
+      citySearch.addEventListener("input", () => {
+        const value = citySearch.value;
+        searchClear.classList.toggle("visible", value.length > 0);
+        renderCityResults(value);
+        clearTimeout(searchTimer);
+        searchAbort?.abort();
+        searchRequestId += 1;
+        const query = value.trim();
+        if (query.length < 3) return;
+        const requestId = searchRequestId;
+        searchTimer = setTimeout(() => searchRemoteCities(query, requestId), 650);
+      });
+      citySearch.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          resetSearchRequest();
+          citySearch.value = "";
+          searchClear.classList.remove("visible");
+          renderCityResults("");
+          citySearch.blur();
+        }
+      });
+      searchClear.addEventListener("click", () => {
+        resetSearchRequest();
+        citySearch.value = "";
+        searchClear.classList.remove("visible");
+        renderCityResults("");
+        citySearch.focus();
+      });
+
+      onboardingClose.addEventListener("click", () => {
+        haptic.tap();
+        hideOnboarding();
+        if (state.city) {
+          $("#dock").classList.add("show");
+        }
+      });
+
+      $("#cityPill").addEventListener("click", () => {
+        haptic.tap();
+        showOnboarding(true);
+      });
+
+      $("#orbitBtn").addEventListener("click", () => {
+        haptic.tap();
+        goOrbit();
+      });
+
+      /* ---------- Init ---------- */
+      function start() {
+        initTelegram();
+        resizeStars();
+        requestAnimationFrame(drawStars);
+        renderShop();
+        buildPlayers();
+        updateHud();
+        updateSpotlight();
+        initMap();
+      }
+
+      window.addEventListener("resize", () => {
+        resizeStars();
+        map?.resize();
+      });
+
+      start();
+    })();
+  </script>
+</body>
+</html>

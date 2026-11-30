@@ -1,0 +1,8 @@
+.card {
+  background: var(--card);
+  border-radius: var(--r-card);
+}
+
+.padded {
+  padding: 16px;
+}

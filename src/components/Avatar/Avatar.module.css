@@ -1,0 +1,42 @@
+.avatar {
+  --avatar-color: var(--tile-purple);
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--avatar-color);
+  color: #ffffff;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.avatar[data-color='blue'] {
+  --avatar-color: var(--tile-blue);
+}
+.avatar[data-color='green'] {
+  --avatar-color: var(--tile-green);
+}
+.avatar[data-color='orange'] {
+  --avatar-color: var(--tile-orange);
+}
+.avatar[data-color='pink'] {
+  --avatar-color: var(--tile-pink);
+}
+.avatar[data-color='cyan'] {
+  --avatar-color: var(--tile-cyan);
+}
+.avatar[data-color='red'] {
+  --avatar-color: var(--tile-red);
+}
+.avatar[data-color='slate'] {
+  --avatar-color: var(--tile-slate);
+}
+
+.image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

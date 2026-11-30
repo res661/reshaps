@@ -1,0 +1,56 @@
+.tile {
+  --tile-color: var(--tile-blue);
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-tile);
+  background: var(--tile-color);
+  color: #ffffff;
+}
+
+.tile[data-size='sm'] {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+
+.tile[data-size='lg'] {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+
+.tile[data-size='xl'] {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+}
+
+.tile[data-color='blue'] {
+  --tile-color: var(--tile-blue);
+}
+.tile[data-color='red'] {
+  --tile-color: var(--tile-red);
+}
+.tile[data-color='purple'] {
+  --tile-color: var(--tile-purple);
+}
+.tile[data-color='green'] {
+  --tile-color: var(--tile-green);
+}
+.tile[data-color='orange'] {
+  --tile-color: var(--tile-orange);
+}
+.tile[data-color='cyan'] {
+  --tile-color: var(--tile-cyan);
+}
+.tile[data-color='pink'] {
+  --tile-color: var(--tile-pink);
+}
+.tile[data-color='slate'] {
+  --tile-color: var(--tile-slate);
+}

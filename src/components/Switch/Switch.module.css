@@ -1,0 +1,36 @@
+.switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  width: 51px;
+  height: 31px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--switch-off);
+  transition: background-color var(--dur) var(--ease);
+}
+
+.switch:disabled {
+  opacity: 0.4;
+}
+
+.knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform var(--dur) var(--ease);
+}
+
+.on {
+  background: var(--accent);
+}
+
+.on .knob {
+  transform: translateX(20px);
+}
