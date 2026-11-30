@@ -9,12 +9,12 @@
   <meta name="theme-color" content="#F8F7F4" />
   <title>Reshaps — Одесса</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@phosphor-icons/web" defer></script>
   <link
     rel="stylesheet"
     href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.css"
+    media="print"
+    onload="this.media='all'"
   />
   <style>
     :root {
@@ -5684,9 +5684,11 @@
 
   <audio id="friendPreviewAudio" preload="none"></audio>
 
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/bodymovin/5.12.2/lottie.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lottie-web@5.12.2/build/player/lottie.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js"></script>
   <script>
     (() => {
       "use strict";
@@ -6288,6 +6290,7 @@
       let bootApplied = false;
       let bootExisting = null;
       let bootQueryStarted = false;
+      let pendingHomeRestore = false;
       let globalEventEnds = Date.now() + (1 * 3600 + 42 * 60 + 18) * 1000;
       let eventConnected = false;
       let eventTimer = null;
@@ -6705,6 +6708,7 @@
 
         bootMapLoaded = true;
         applyBootState();
+        if (pendingHomeRestore) completeHomeRestore();
       }
 
       function setPaint(layerId, property, value) {
@@ -7959,6 +7963,26 @@
         restoreActiveShopEffect(row);
       }
 
+      function completeHomeRestore() {
+        if (!pendingHomeRestore || !map || !homeCity) return;
+        pendingHomeRestore = false;
+        try {
+          map.jumpTo({
+            center: homeCity.center,
+            zoom: CITY_VIEW.zoom,
+            pitch: CITY_VIEW.pitch,
+            bearing: CITY_VIEW.bearing
+          });
+          focusCityView(homeCity);
+          ensureSelfMarker();
+          updateHud();
+          updateMarkersVisibility();
+          applyShopEffectsToSelf();
+        } catch (error) {
+          console.warn("Apply home map:", error);
+        }
+      }
+
       function restoreExistingPlayer(row) {
         const city = cityForSavedPlayer(row);
         if (!city) {
@@ -7974,21 +7998,15 @@
           lng: Number(row.lng),
           lat: Number(row.lat)
         };
+        pendingHomeRestore = true;
         addCityCluster(city, cityClusters.length);
         unlockAppAfterHome();
         showScreen("map");
         hideBootOverlay();
-        map.jumpTo({
-          center: city.center,
-          zoom: CITY_VIEW.zoom,
-          pitch: CITY_VIEW.pitch,
-          bearing: CITY_VIEW.bearing
-        });
-        focusCityView(city);
-        ensureSelfMarker();
+        if (map && typeof map.isStyleLoaded === "function" && map.isStyleLoaded()) {
+          completeHomeRestore();
+        }
         updateHud();
-        updateMarkersVisibility();
-        applyShopEffectsToSelf();
         schedulePlayerSync();
       }
 
@@ -8128,7 +8146,7 @@
       }
 
       function applyBootState() {
-        if (bootApplied || !bootResolved || !bootMapLoaded) return;
+        if (bootApplied || !bootResolved) return;
         bootApplied = true;
         const existing = bootExisting;
         const hasSavedCity =
@@ -8166,7 +8184,7 @@
             .eq("id", MY_TG_ID)
             .maybeSingle();
           const timeout = new Promise((_, reject) => {
-            window.setTimeout(() => reject(new Error("timeout")), 6000);
+            window.setTimeout(() => reject(new Error("timeout")), 4000);
           });
           const result = await Promise.race([query, timeout]);
           if (result && !result.error) bootExisting = result.data || null;
@@ -10571,7 +10589,20 @@
       window.setInterval(updateShopActiveTimers, 1000);
 
       initTelegram();
-      initMap();
+      try {
+        initMap();
+      } catch (error) {
+        console.warn("Map init:", error);
+        bootMapLoaded = true;
+        applyBootState();
+      }
+      window.setTimeout(() => {
+        bootMapLoaded = true;
+        applyBootState();
+        if (pendingHomeRestore && map && map.isStyleLoaded?.()) {
+          completeHomeRestore();
+        }
+      }, 4000);
       lockAppUntilHome();
       initSupabaseRealtime();
       bootstrapApp();
