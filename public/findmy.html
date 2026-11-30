@@ -533,6 +533,329 @@
       display: flex;
     }
 
+    .boot-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      background:
+        radial-gradient(circle at 50% 36%, rgba(255, 255, 255, 0.96), rgba(246, 248, 251, 0.98) 58%, #eef4fb);
+      color: #1c1c1e;
+      opacity: 1;
+      pointer-events: auto;
+      transition: opacity 0.4s ease, visibility 0.4s ease;
+    }
+
+    .boot-overlay.is-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .boot-mark {
+      display: grid;
+      place-items: center;
+      width: 68px;
+      height: 68px;
+      border-radius: 22px;
+      background: linear-gradient(145deg, #ffb45c, #ff5a7e 58%, #bf7cff);
+      color: #ffffff;
+      font-size: 34px;
+      box-shadow:
+        0 18px 42px rgba(255, 120, 110, 0.28),
+        inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    }
+
+    .boot-overlay strong {
+      margin-top: 5px;
+      font-size: 23px;
+      font-weight: 850;
+      letter-spacing: -0.045em;
+    }
+
+    .boot-overlay > span {
+      color: #8e8e93;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .boot-spinner {
+      width: 21px;
+      height: 21px;
+      margin-top: 7px;
+      border-radius: 50%;
+      border: 2px solid rgba(28, 28, 30, 0.1);
+      border-top-color: #1c1c1e;
+      animation: boot-spin 0.8s linear infinite;
+    }
+
+    @keyframes boot-spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .city-screen {
+      overflow-x: hidden;
+      overscroll-behavior-x: none;
+      touch-action: pan-y;
+    }
+
+    .onboarding-card {
+      width: 100%;
+      padding: 18px;
+      border-radius: 32px;
+      background: #ffffff;
+      box-shadow:
+        0 18px 46px rgba(0, 0, 0, 0.07),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      overflow-x: hidden;
+    }
+
+    .onboarding-hero {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .onboarding-avatar {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      border: 3px solid #ffffff;
+      background: linear-gradient(145deg, #ffb45c, #ff5a7e 64%, #bf7cff);
+      box-shadow:
+        0 10px 24px rgba(255, 120, 100, 0.22),
+        0 0 0 5px rgba(255, 180, 90, 0.12);
+      color: #ffffff;
+      font-size: 22px;
+      font-weight: 800;
+      background-size: cover;
+      background-position: center;
+    }
+
+    .onboarding-avatar.has-photo {
+      color: transparent;
+    }
+
+    .onboarding-hero-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+    }
+
+    .onboarding-hero-copy > span {
+      color: #8e8e93;
+      font-size: 9px;
+      font-weight: 750;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .onboarding-hero-copy h1 {
+      margin: 0;
+      overflow: hidden;
+      color: #1c1c1e;
+      font-size: 27px;
+      font-weight: 850;
+      letter-spacing: -0.045em;
+      line-height: 1.02;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .onboarding-hero-copy p {
+      margin: 3px 0 0;
+      color: #8e8e93;
+      font-size: 11px;
+      font-weight: 550;
+    }
+
+    .city-screen.onboarding-mode .city-head {
+      display: none;
+    }
+
+    .city-screen:not(.onboarding-mode) .onboarding-only {
+      display: none;
+    }
+
+    .onboarding-step {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin: 15px 1px 8px;
+    }
+
+    .onboarding-step-number {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #1c1c1e;
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    .onboarding-step div {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .onboarding-step strong {
+      color: #1c1c1e;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+    }
+
+    .onboarding-step small {
+      overflow: hidden;
+      color: #8e8e93;
+      font-size: 9px;
+      font-weight: 550;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .onboarding-city-choice {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      max-width: 100%;
+      margin-top: 7px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(52, 199, 89, 0.1);
+      color: #1f9d47;
+      font-size: 11px;
+      font-weight: 750;
+    }
+
+    .onboarding-city-choice[hidden] {
+      display: none;
+    }
+
+    .onboarding-gender-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 9px;
+    }
+
+    .onboarding-gender {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 52px;
+      border-radius: 16px;
+      border: 1.5px solid rgba(0, 0, 0, 0.055);
+      background: #f5f5f7;
+      color: #3c3c43;
+      font-size: 13px;
+      font-weight: 750;
+      transition:
+        background 0.22s ease,
+        border-color 0.22s ease,
+        transform 0.16s ease;
+    }
+
+    .onboarding-gender i {
+      font-size: 19px;
+    }
+
+    .onboarding-gender[data-onboarding-gender="male"].selected {
+      border-color: rgba(10, 132, 255, 0.5);
+      background: rgba(10, 132, 255, 0.1);
+      color: #0a6fd8;
+      box-shadow: 0 0 0 4px rgba(10, 132, 255, 0.07);
+    }
+
+    .onboarding-gender[data-onboarding-gender="female"].selected {
+      border-color: rgba(255, 55, 95, 0.45);
+      background: rgba(255, 55, 95, 0.09);
+      color: #d92c50;
+      box-shadow: 0 0 0 4px rgba(255, 55, 95, 0.07);
+    }
+
+    .onboarding-gender:active {
+      transform: scale(0.97);
+    }
+
+    .onboarding-age-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      padding: 0 14px;
+      height: 50px;
+      border-radius: 16px;
+      background: #f5f5f7;
+      color: #3c3c43;
+      font-size: 12px;
+      font-weight: 750;
+    }
+
+    .onboarding-age-row select {
+      max-width: 150px;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: #1c1c1e;
+      font: inherit;
+      font-size: 17px;
+      font-weight: 800;
+      text-align: right;
+    }
+
+    .onboarding-login {
+      width: 100%;
+      height: 50px;
+      margin-top: 5px;
+      border-radius: 16px;
+      background: #0a84ff;
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+      transition:
+        opacity 0.2s ease,
+        transform 0.16s ease;
+    }
+
+    .onboarding-login:disabled {
+      opacity: 0.32;
+      pointer-events: none;
+    }
+
+    .onboarding-login:not(:disabled):active {
+      transform: scale(0.98);
+    }
+
+    .onboarding-hint {
+      margin: 9px 4px 2px;
+      color: #8e8e93;
+      font-size: 9px;
+      font-weight: 550;
+      line-height: 1.35;
+      text-align: center;
+    }
+
     .screen-head {
       display: flex;
       align-items: flex-start;
@@ -4891,6 +5214,14 @@
 </head>
 <body>
   <div id="map" aria-label="Карта Одессы"></div>
+  <div class="boot-overlay" id="bootOverlay" aria-live="polite">
+    <div class="boot-mark" aria-hidden="true">
+      <i class="ph-duotone ph-globe-hemisphere-west"></i>
+    </div>
+    <strong>Reshaps</strong>
+    <span id="bootStatus">Загружаем твою карту…</span>
+    <div class="boot-spinner" aria-hidden="true"></div>
+  </div>
   <div class="cloud-cover" id="cloudCover" aria-hidden="true">
     <span></span><span></span><span></span><span></span>
   </div>
@@ -4966,32 +5297,82 @@
   </nav>
 
   <section class="app-screen city-screen" id="cityScreen" aria-hidden="true">
-    <div class="screen-head">
-      <div>
-        <h1 class="screen-title">Выбери свой город</h1>
-        <p class="screen-sub">Найди свой город — от мегаполиса до деревни</p>
+    <div class="onboarding-card" id="onboardingCard">
+      <div class="onboarding-hero onboarding-only">
+        <div class="onboarding-avatar" id="onboardingAvatar">
+          <span id="onboardingInitial">?</span>
+        </div>
+        <div class="onboarding-hero-copy">
+          <span>Первый вход</span>
+          <h1 id="onboardingHello">Привет!</h1>
+          <p>Соберём твою карту за три шага</p>
+        </div>
       </div>
-    </div>
-    <label class="picker-search">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="11" cy="11" r="7"></circle>
-        <path d="M20 20l-3.2-3.2"></path>
-      </svg>
-      <input
-        id="citySearch"
-        type="text"
-        placeholder="Город или посёлок"
-        autocomplete="off"
-        spellcheck="false"
-        enterkeyhint="search"
-        aria-label="Поиск города"
-      />
-    </label>
-    <div class="picker-results" id="cityResults"></div>
-    <div class="city-search-skeleton" id="citySkeleton" hidden aria-hidden="true">
-      <div class="skeleton-result"></div>
-      <div class="skeleton-result"></div>
-      <div class="skeleton-result"></div>
+
+      <div class="screen-head city-head">
+        <div>
+          <h1 class="screen-title" id="cityScreenTitle">Выбери свой город</h1>
+          <p class="screen-sub">Найди свой город — от мегаполиса до деревни</p>
+        </div>
+      </div>
+
+      <div class="onboarding-step onboarding-only">
+        <span class="onboarding-step-number">1</span>
+        <div><strong>Твой город</strong><small>От мегаполиса до деревни</small></div>
+      </div>
+      <label class="picker-search">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="M20 20l-3.2-3.2"></path>
+        </svg>
+        <input
+          id="citySearch"
+          type="text"
+          placeholder="Город или посёлок"
+          autocomplete="off"
+          spellcheck="false"
+          enterkeyhint="search"
+          aria-label="Поиск города"
+        />
+      </label>
+      <div class="onboarding-city-choice" id="onboardingCityChoice" hidden></div>
+      <div class="picker-results" id="cityResults"></div>
+      <div class="city-search-skeleton" id="citySkeleton" hidden aria-hidden="true">
+        <div class="skeleton-result"></div>
+        <div class="skeleton-result"></div>
+        <div class="skeleton-result"></div>
+      </div>
+
+      <div class="onboarding-step onboarding-only">
+        <span class="onboarding-step-number">2</span>
+        <div><strong>Твой пол</strong><small>Цвет ауры на карте</small></div>
+      </div>
+      <div class="onboarding-gender-row onboarding-only">
+        <button class="onboarding-gender" type="button" data-onboarding-gender="male">
+          <i class="ph-duotone ph-gender-male" aria-hidden="true"></i>
+          <span>Парень</span>
+        </button>
+        <button class="onboarding-gender" type="button" data-onboarding-gender="female">
+          <i class="ph-duotone ph-gender-female" aria-hidden="true"></i>
+          <span>Девушка</span>
+        </button>
+      </div>
+
+      <div class="onboarding-step onboarding-only">
+        <span class="onboarding-step-number">3</span>
+        <div><strong>Твой возраст</strong><small>Покажем его в профиле</small></div>
+      </div>
+      <label class="onboarding-age-row onboarding-only">
+        <span>Возраст</span>
+        <select id="onboardAge" aria-label="Возраст">
+          <option value="">Выбери</option>
+        </select>
+      </label>
+
+      <button class="onboarding-login onboarding-only" id="onboardLogin" type="button" disabled>
+        Войти на карту
+      </button>
+      <p class="onboarding-hint onboarding-only">Имя и фото берём из Telegram. Всё можно изменить позже в Профиле.</p>
     </div>
   </section>
 
@@ -5761,10 +6142,10 @@
       let bonfireTimer = null;
       let homePillReturning = false;
       const MY_PROFILE = {
-        name: MY_FIRST_NAME || "Александра",
-        age: 24,
-        gender: "female",
-        status: "Ищу компанию на вечерний кофе",
+        name: MY_FIRST_NAME || "Игрок",
+        age: null,
+        gender: null,
+        status: "",
         photoUrl: MY_PHOTO
       };
       let userAura = "#ff9f0a";
@@ -5898,6 +6279,15 @@
       let dynamicToastTimer = null;
       const incomingSignalIds = new Set();
       let freezeRubCleanup = null;
+      let onboardingActive = false;
+      let onboardingCity = null;
+      let onboardingGender = null;
+      let onboardingAge = null;
+      let bootResolved = false;
+      let bootMapLoaded = false;
+      let bootApplied = false;
+      let bootExisting = null;
+      let bootQueryStarted = false;
       let globalEventEnds = Date.now() + (1 * 3600 + 42 * 60 + 18) * 1000;
       let eventConnected = false;
       let eventTimer = null;
@@ -6313,10 +6703,8 @@
           duration: 600
         });
 
-        window.setTimeout(() => {
-          renderCityPicker();
-          openCityPicker();
-        }, 320);
+        bootMapLoaded = true;
+        applyBootState();
       }
 
       function setPaint(layerId, property, value) {
@@ -7011,9 +7399,19 @@
           vibe.textContent = userVibe;
           const aura = document.createElement("div");
           aura.className = "self-aura";
+          aura.style.background =
+            "conic-gradient(from 210deg, " +
+            userAura +
+            ", #ff375f, #bf5af2, " +
+            userAura +
+            ")";
           const avatar = document.createElement("div");
           avatar.className = "self-avatar";
           avatar.textContent = MY_PROFILE.name.charAt(0).toUpperCase();
+          avatar.style.background =
+            MY_PROFILE.gender === "male"
+              ? "linear-gradient(145deg, #64d2ff, #0a84ff)"
+              : "linear-gradient(145deg, #ff9f0a, #ff375f)";
           if (MY_PROFILE.photoUrl) {
             avatar.classList.add("has-photo");
             avatar.style.backgroundImage =
@@ -7484,6 +7882,304 @@
           button.setAttribute("aria-label", "Открыть магазин");
         }
         updateHomePill();
+      }
+
+      function hideBootOverlay() {
+        const overlay = $("#bootOverlay");
+        if (!overlay) return;
+        overlay.classList.add("is-hidden");
+        window.setTimeout(() => {
+          overlay.setAttribute("aria-hidden", "true");
+        }, 450);
+      }
+
+      function cityForSavedPlayer(row) {
+        if (!row || typeof row.lng !== "number" || typeof row.lat !== "number") {
+          return null;
+        }
+        const name = row.city_name || "Мир";
+        const known =
+          CITIES.find(
+            (city) =>
+              city.id === row.city_id || cityKey(city.name) === cityKey(name)
+          ) ||
+          cityClusters.find(
+            (item) =>
+              item.city.id === row.city_id ||
+              cityKey(item.city.name) === cityKey(name)
+          )?.city;
+        if (known) return known;
+        return {
+          id: row.city_id || "saved-" + cityKey(name).replace(/[^a-z0-9а-я]+/gi, "-"),
+          name,
+          country: row.country || "",
+          center: [Number(row.lng), Number(row.lat)],
+          points: [],
+          isLarge: false,
+          forcedCount: 10
+        };
+      }
+
+      function restoreActiveShopEffect(row) {
+        let effect = row.active_effect;
+        if (typeof effect === "string") {
+          try {
+            effect = JSON.parse(effect);
+          } catch (error) {
+            effect = null;
+          }
+        }
+        if (!effect || !effect.id || !effect.expiresAt) return;
+        if (Number(effect.expiresAt) <= Date.now()) return;
+        const product = shopProduct(effect.id);
+        if (!product) return;
+        shopInventory[effect.id] = {
+          expiresAt: Number(effect.expiresAt),
+          effect: product.effect
+        };
+        if (effect.id === "tourist") {
+          touristTicketUntil = Number(effect.expiresAt);
+        }
+        scheduleShopExpiry(product);
+      }
+
+      function applySavedProfile(row) {
+        MY_PROFILE.name = row.name || MY_FIRST_NAME || "Игрок";
+        MY_PROFILE.age = Number(row.age) || null;
+        MY_PROFILE.gender =
+          row.gender === "male" || row.gender === "female" ? row.gender : null;
+        MY_PROFILE.status = row.status || "";
+        MY_PROFILE.photoUrl = row.photo_url || MY_PHOTO || "";
+        userVibe = row.vibe || "Кофе";
+        const savedTrack = row.track && typeof row.track === "object" ? row.track : {};
+        PROFILE_MUSIC.title = savedTrack.title || "Nightcall";
+        PROFILE_MUSIC.artist = savedTrack.artist || "Kavinsky";
+        PROFILE_MUSIC.cover = savedTrack.cover || "";
+        PROFILE_MUSIC.previewUrl = savedTrack.previewUrl || "";
+        restoreActiveShopEffect(row);
+      }
+
+      function restoreExistingPlayer(row) {
+        const city = cityForSavedPlayer(row);
+        if (!city) {
+          showOnboarding(row);
+          return;
+        }
+        applySavedProfile(row);
+        onboardingActive = false;
+        document.querySelector("#cityScreen")?.classList.remove("onboarding-mode");
+        homeCity = city;
+        currentCity = city;
+        APP_STATE.homeCoords = {
+          lng: Number(row.lng),
+          lat: Number(row.lat)
+        };
+        addCityCluster(city, cityClusters.length);
+        unlockAppAfterHome();
+        showScreen("map");
+        hideBootOverlay();
+        map.jumpTo({
+          center: city.center,
+          zoom: CITY_VIEW.zoom,
+          pitch: CITY_VIEW.pitch,
+          bearing: CITY_VIEW.bearing
+        });
+        focusCityView(city);
+        ensureSelfMarker();
+        updateHud();
+        updateMarkersVisibility();
+        applyShopEffectsToSelf();
+        schedulePlayerSync();
+      }
+
+      function fillOnboardingAgeOptions() {
+        const select = $("#onboardAge");
+        if (!select || select.options.length > 1) return;
+        for (let age = 16; age <= 80; age += 1) {
+          const option = document.createElement("option");
+          option.value = String(age);
+          option.textContent = String(age);
+          select.appendChild(option);
+        }
+      }
+
+      function updateOnboardingUI() {
+        const hero = $("#onboardingAvatar");
+        const initial = $("#onboardingInitial");
+        const hello = $("#onboardingHello");
+        const cityChoice = $("#onboardingCityChoice");
+        const login = $("#onboardLogin");
+        if (initial) {
+          initial.textContent = MY_PROFILE.name.charAt(0).toUpperCase() || "?";
+        }
+        if (hero) {
+          hero.classList.toggle("has-photo", Boolean(MY_PROFILE.photoUrl));
+          hero.style.background = MY_PROFILE.photoUrl
+            ? 'url("' + String(MY_PROFILE.photoUrl).replace(/"/g, "%22") + '") center / cover no-repeat'
+            : "linear-gradient(145deg, #ffb45c, #ff5a7e 64%, #bf7cff)";
+        }
+        if (hello) {
+          hello.textContent = MY_FIRST_NAME
+            ? "Привет, " + MY_FIRST_NAME
+            : "Привет!";
+        }
+        document.querySelectorAll("[data-onboarding-gender]").forEach((button) => {
+          button.classList.toggle(
+            "selected",
+            button.dataset.onboardingGender === onboardingGender
+          );
+        });
+        const ageSelect = $("#onboardAge");
+        if (ageSelect) {
+          ageSelect.value = onboardingAge ? String(onboardingAge) : "";
+        }
+        if (cityChoice) {
+          cityChoice.hidden = !onboardingCity;
+          cityChoice.textContent = onboardingCity
+            ? "✓ " + onboardingCity.name
+            : "";
+        }
+        if (login) {
+          login.disabled = !(
+            onboardingCity &&
+            onboardingGender &&
+            onboardingAge
+          );
+        }
+      }
+
+      function setOnboardingCity(city) {
+        if (!city) return;
+        onboardingCity = city;
+        renderCityResults("", []);
+        const input = $("#citySearch");
+        if (input) input.value = "";
+        lightHaptic();
+        updateOnboardingUI();
+      }
+
+      function showOnboarding(existing) {
+        onboardingActive = true;
+        onboardingCity = null;
+        onboardingGender =
+          existing && (existing.gender === "male" || existing.gender === "female")
+            ? existing.gender
+            : null;
+        onboardingAge = existing && existing.age ? Number(existing.age) : null;
+        if (existing) {
+          MY_PROFILE.name = existing.name || MY_FIRST_NAME || "Игрок";
+          MY_PROFILE.photoUrl = existing.photo_url || MY_PHOTO || "";
+          MY_PROFILE.status = existing.status || "";
+        } else {
+          MY_PROFILE.name = MY_FIRST_NAME || "Игрок";
+          MY_PROFILE.status = "";
+        }
+        MY_PROFILE.age = onboardingAge;
+        MY_PROFILE.gender = onboardingGender;
+        userAura =
+          onboardingGender === "male"
+            ? "#0a84ff"
+            : onboardingGender === "female"
+              ? "#ff375f"
+              : "#ff9f0a";
+        fillOnboardingAgeOptions();
+        renderCityPicker();
+        showScreen("city");
+        document.querySelector("#cityScreen")?.classList.add("onboarding-mode");
+        updateOnboardingUI();
+        hideBootOverlay();
+      }
+
+      function finishOnboarding() {
+        if (!onboardingCity || !onboardingGender || !onboardingAge) return;
+        MY_PROFILE.name = MY_FIRST_NAME || MY_PROFILE.name || "Игрок";
+        MY_PROFILE.age = Number(onboardingAge);
+        MY_PROFILE.gender = onboardingGender;
+        MY_PROFILE.photoUrl = MY_PHOTO || MY_PROFILE.photoUrl || "";
+        if (!MY_PROFILE.status) MY_PROFILE.status = "";
+        userAura = onboardingGender === "male" ? "#0a84ff" : "#ff375f";
+        onboardingActive = false;
+        document.querySelector("#cityScreen")?.classList.remove("onboarding-mode");
+        successHaptic();
+        selectCity(onboardingCity, { fromPicker: true, setHome: true });
+        syncMyPlayer();
+      }
+
+      function setupOnboarding() {
+        fillOnboardingAgeOptions();
+        document.querySelectorAll("[data-onboarding-gender]").forEach((button) => {
+          button.addEventListener("click", () => {
+            onboardingGender = button.dataset.onboardingGender;
+            MY_PROFILE.gender = onboardingGender;
+            userAura = onboardingGender === "male" ? "#0a84ff" : "#ff375f";
+            lightHaptic();
+            updateOnboardingUI();
+          });
+        });
+        const ageSelect = $("#onboardAge");
+        if (ageSelect) {
+          ageSelect.addEventListener("change", () => {
+            onboardingAge = ageSelect.value ? Number(ageSelect.value) : null;
+            MY_PROFILE.age = onboardingAge;
+            updateOnboardingUI();
+          });
+        }
+        $("#onboardLogin").addEventListener("click", finishOnboarding);
+      }
+
+      function applyBootState() {
+        if (bootApplied || !bootResolved || !bootMapLoaded) return;
+        bootApplied = true;
+        const existing = bootExisting;
+        const hasSavedCity =
+          existing &&
+          existing.city_name &&
+          typeof existing.lng === "number" &&
+          typeof existing.lat === "number";
+        if (hasSavedCity) {
+          try {
+            restoreExistingPlayer(existing);
+          } catch (error) {
+            console.warn("Restore player:", error);
+            showOnboarding(existing);
+          }
+        } else {
+          showOnboarding(existing);
+        }
+      }
+
+      async function bootstrapApp() {
+        if (bootQueryStarted) return;
+        bootQueryStarted = true;
+        const status = $("#bootStatus");
+        if (!sb) {
+          bootExisting = null;
+          bootResolved = true;
+          applyBootState();
+          return;
+        }
+        if (status) status.textContent = "Проверяем твой профиль…";
+        try {
+          const query = sb
+            .from("players")
+            .select("*")
+            .eq("id", MY_TG_ID)
+            .maybeSingle();
+          const timeout = new Promise((_, reject) => {
+            window.setTimeout(() => reject(new Error("timeout")), 6000);
+          });
+          const result = await Promise.race([query, timeout]);
+          if (result && !result.error) bootExisting = result.data || null;
+        } catch (error) {
+          console.warn("Load player:", error?.message || error);
+        }
+        bootResolved = true;
+        if (status) {
+          status.textContent = bootExisting
+            ? "Восстанавливаем твою карту…"
+            : "Готовим первый вход…";
+        }
+        applyBootState();
       }
 
       function flyHome() {
@@ -9370,9 +10066,13 @@
             '</span></span><span class="picker-result-count">' +
             countLabel +
             "</span>";
-          button.addEventListener("click", () =>
-            selectCity(city, { fromPicker: true, setHome: homeChangeMode })
-          );
+          button.addEventListener("click", () => {
+            if (onboardingActive) {
+              setOnboardingCity(city);
+              return;
+            }
+            selectCity(city, { fromPicker: true, setHome: homeChangeMode });
+          });
           results.appendChild(button);
         });
         results.classList.toggle("visible", combined.length > 0);
@@ -9456,6 +10156,8 @@
 
       function openCityPicker() {
         cityPickerOpen = true;
+        onboardingActive = false;
+        document.querySelector("#cityScreen")?.classList.remove("onboarding-mode");
         const title = document.querySelector("#cityScreen .screen-title");
         if (title) {
           title.textContent = homeChangeMode ? "Новый Дом" : "Выбери свой город";
@@ -9865,12 +10567,14 @@
       startEventTimer();
       startPlayerRotationTimer();
       setupProfileUI();
+      setupOnboarding();
       window.setInterval(updateShopActiveTimers, 1000);
 
       initTelegram();
       initMap();
       lockAppUntilHome();
       initSupabaseRealtime();
+      bootstrapApp();
     })();
   </script>
 </body>
