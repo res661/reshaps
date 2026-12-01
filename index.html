@@ -5717,6 +5717,7 @@
     .signal-row {
       position: relative;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 11px;
       width: 100%;
@@ -5934,6 +5935,75 @@
       display: none;
     }
 
+    .stress-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      min-height: 48px;
+      margin: 8px 0 2px;
+      padding: 8px 12px;
+      border-radius: 14px;
+      border: 0.5px solid rgba(0, 0, 0, 0.05);
+      background: rgba(255, 255, 255, 0.62);
+      text-align: left;
+    }
+
+    .stress-toggle span {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .stress-toggle strong {
+      color: #1c1c1e;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .stress-toggle small {
+      color: #8e8e93;
+      font-size: 8.5px;
+    }
+
+    .stress-toggle i {
+      position: relative;
+      flex: none;
+      width: 38px;
+      height: 23px;
+      border-radius: 999px;
+      background: #e5e5ea;
+      transition: background 0.2s ease;
+    }
+
+    .stress-toggle i::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.18);
+      transition: transform 0.24s var(--ease-ios);
+    }
+
+    .stress-toggle.active i {
+      background: #34c759;
+    }
+
+    .stress-toggle.active i::after {
+      transform: translateX(15px);
+    }
+
+    body.stress-mode .pin-marker:not(.stress-pin),
+    body.stress-mode .cluster-pin,
+    body.stress-mode .self-pin {
+      display: none !important;
+    }
+
     .reset-profile-btn {
       display: flex;
       align-items: center;
@@ -5954,6 +6024,325 @@
       color: #8e8e93;
       font-size: 9px;
       font-weight: 550;
+    }
+
+    /* ---------- Micro-status on map ---------- */
+    .pin-status-emoji {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      display: grid;
+      place-items: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.94);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+      font-size: 10px;
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    .pin-thought {
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 3px);
+      z-index: 3;
+      max-width: 150px;
+      padding: 4px 8px;
+      overflow: hidden;
+      border-radius: 999px;
+      border: 0.5px solid rgba(255, 255, 255, 0.78);
+      background: rgba(255, 255, 255, 0.72);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
+      backdrop-filter: blur(12px) saturate(160%);
+      -webkit-backdrop-filter: blur(12px) saturate(160%);
+      color: #1c1c1e;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      line-height: 1.15;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(-50%) translateY(4px) scale(0.94);
+      transition:
+        opacity 0.22s ease,
+        transform 0.28s var(--ease-spring);
+    }
+
+    .pin-marker.show-thought .pin-thought {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0) scale(1);
+    }
+
+    .pin-marker.fomo-fresh .pin-avatar {
+      box-shadow:
+        0 0 0 2px rgba(255, 255, 255, 0.9),
+        0 0 0 4px rgba(255, 128, 90, 0.28),
+        0 10px 24px rgba(0, 0, 0, 0.14);
+    }
+
+    .pin-marker.fomo-leaving .pin-avatar {
+      box-shadow:
+        0 0 0 2px rgba(255, 255, 255, 0.8),
+        0 0 0 4px rgba(90, 160, 255, 0.2),
+        0 10px 24px rgba(0, 0, 0, 0.12);
+    }
+
+    /* ---------- Micro-status profile / dialog ---------- */
+    .micro-status-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      min-height: 52px;
+      margin-top: 12px;
+      padding: 8px 12px;
+      border-radius: 18px;
+      border: 0.5px solid rgba(255, 255, 255, 0.72);
+      background: rgba(255, 255, 255, 0.55);
+      box-shadow:
+        0 8px 24px rgba(0, 0, 0, 0.05),
+        inset 0 1px 0 rgba(255, 255, 255, 0.8);
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      text-align: left;
+    }
+
+    .micro-status-icon {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 35px;
+      height: 35px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.72);
+      font-size: 18px;
+    }
+
+    .micro-status-copy {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+    }
+
+    .micro-status-copy small {
+      color: #8e8e93;
+      font-size: 8.5px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .micro-status-copy strong {
+      overflow: hidden;
+      color: #1c1c1e;
+      font-size: 12px;
+      font-weight: 700;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .micro-status-chevron {
+      color: #c7c7cc;
+      font-size: 18px;
+    }
+
+    .micro-sheet {
+      max-height: 74vh;
+    }
+
+    .micro-emoji-row {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+      margin: 6px 0 12px;
+    }
+
+    .micro-emoji-row button {
+      display: grid;
+      place-items: center;
+      height: 46px;
+      border-radius: 14px;
+      border: 0.5px solid rgba(0, 0, 0, 0.05);
+      background: rgba(245, 245, 247, 0.72);
+      font-size: 21px;
+      transition:
+        transform 0.16s var(--ease-ios),
+        background 0.2s ease,
+        border-color 0.2s ease;
+    }
+
+    .micro-emoji-row button:active {
+      transform: scale(0.94);
+    }
+
+    .micro-emoji-row button.selected {
+      border-color: rgba(255, 159, 10, 0.28);
+      background: rgba(255, 159, 10, 0.14);
+    }
+
+    .micro-or {
+      margin: 4px 0 7px;
+      color: #8e8e93;
+      font-size: 9px;
+      font-weight: 650;
+      text-align: center;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .micro-input {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 0 11px;
+      border-radius: 14px;
+      background: rgba(245, 245, 247, 0.8);
+    }
+
+    .micro-input input {
+      flex: 1;
+      min-width: 0;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: #1c1c1e;
+      font-size: 13px;
+      font-weight: 550;
+    }
+
+    .micro-input span {
+      flex: none;
+      color: #8e8e93;
+      font-size: 9px;
+    }
+
+    .micro-save {
+      width: 100%;
+      height: 46px;
+      margin-top: 12px;
+      border-radius: 15px;
+      background: #1c1c1e;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    .micro-clear {
+      width: 100%;
+      height: 36px;
+      margin-top: 4px;
+      color: #ff3b30;
+      font-size: 11px;
+      font-weight: 650;
+    }
+
+    .thought-reply {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-top: 9px;
+      padding: 9px 10px;
+      border-radius: 15px;
+      border: 0.5px solid rgba(255, 255, 255, 0.75);
+      background: rgba(255, 255, 255, 0.58);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .thought-reply[hidden] {
+      display: none;
+    }
+
+    .thought-reply-head {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .thought-reply-quote {
+      flex: 1;
+      overflow: hidden;
+      color: #8e8e93;
+      font-size: 9.5px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .thought-reply-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .thought-reply-row input {
+      flex: 1;
+      min-width: 0;
+      height: 30px;
+      padding: 0 8px;
+      border: 0;
+      outline: 0;
+      border-radius: 9px;
+      background: rgba(245, 245, 247, 0.78);
+      color: #1c1c1e;
+      font-size: 10.5px;
+    }
+
+    .thought-reply-row button {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #0a84ff;
+      color: #ffffff;
+      font-size: 13px;
+    }
+
+    .thought-reply-note {
+      margin: 0 2px;
+      color: #8e8e93;
+      font-size: 8.5px;
+    }
+
+    .signal-reply-box {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex: 1 0 calc(100% - 55px);
+      width: 100%;
+      margin: 0 0 2px 55px;
+    }
+
+    .signal-reply-box input {
+      flex: 1;
+      min-width: 0;
+      height: 27px;
+      padding: 0 8px;
+      border: 0;
+      outline: 0;
+      border-radius: 8px;
+      background: rgba(245, 245, 247, 0.82);
+      color: #1c1c1e;
+      font-size: 9.5px;
+    }
+
+    .signal-reply-box button {
+      flex: none;
+      width: 27px;
+      height: 27px;
+      border-radius: 50%;
+      background: #1c1c1e;
+      color: #ffffff;
+      font-size: 12px;
     }
 
     /* ---------- Apple first-run onboarding ---------- */
@@ -6544,7 +6933,7 @@
       <div class="passport-mesh" aria-hidden="true"></div>
       <div class="passport-top">
         <div class="passport-avatar-wrap" id="passportAvatarWrap">
-          <div class="profile-screen-avatar" id="profileScreenAvatar">А</div>
+          <div class="profile-screen-avatar" id="profileScreenAvatar" role="button" tabindex="0" aria-label="Изменить микро-статус">А</div>
         </div>
         <button class="passport-edit" id="profileEditBtn" type="button">Изменить</button>
       </div>
@@ -6558,6 +6947,15 @@
         <span id="profileScreenVibe">Кофе</span>
       </div>
     </div>
+
+    <button class="micro-status-card" id="microStatusCard" type="button">
+      <span class="micro-status-icon" id="microStatusIcon">✨</span>
+      <span class="micro-status-copy">
+        <small>Микро-статус · 6 ч</small>
+        <strong id="microStatusText">Добавить эмодзи или мысль</strong>
+      </span>
+      <span class="micro-status-chevron" aria-hidden="true">›</span>
+    </button>
 
     <section class="ios-group music-group">
       <button class="music-widget" id="musicWidget" type="button">
@@ -6651,6 +7049,13 @@
     <div class="screen-attribution">
       Карта: © OpenStreetMap · OpenFreeMap · Поиск: Open-Meteo · Photon
     </div>
+    <button class="stress-toggle" id="stressToggle" type="button" role="switch" aria-checked="false">
+      <span>
+        <strong>Тест нагрузки</strong>
+        <small>10 000 игроков · только в памяти</small>
+      </span>
+      <i aria-hidden="true"></i>
+    </button>
     <button class="reset-profile-btn" id="resetProfileBtn" type="button">
       <i class="ph-duotone ph-arrow-counter-clockwise" aria-hidden="true"></i>
       <span>Сбросить профиль</span>
@@ -6756,6 +7161,33 @@
     </div>
   </div>
 
+  <div class="ios-sheet-layer" id="microStatusSheet" aria-hidden="true">
+    <div class="ios-sheet-backdrop" data-sheet-close="microStatus"></div>
+    <div class="ios-sheet micro-sheet">
+      <div class="sheet-grab" aria-hidden="true"></div>
+      <div class="ios-sheet-head">
+        <h2>Микро-статус</h2>
+        <button type="button" data-sheet-close="microStatus">Закрыть</button>
+      </div>
+      <p class="micro-or" style="text-align:left; margin-top:0">Одно на 6 часов</p>
+      <div class="micro-emoji-row" id="microEmojiRow">
+        <button type="button" data-micro-emoji="🎧">🎧</button>
+        <button type="button" data-micro-emoji="☕">☕</button>
+        <button type="button" data-micro-emoji="🌙">🌙</button>
+        <button type="button" data-micro-emoji="🔥">🔥</button>
+        <button type="button" data-micro-emoji="✈️">✈️</button>
+        <button type="button" data-micro-emoji="💤">💤</button>
+      </div>
+      <div class="micro-or">или мысль до 20 символов</div>
+      <label class="micro-input">
+        <input id="microStatusInput" type="text" maxlength="20" autocomplete="off" placeholder="Например, кофе и дождь" />
+        <span id="microStatusCount">0/20</span>
+      </label>
+      <button class="micro-save" id="microStatusSave" type="button">Сохранить</button>
+      <button class="micro-clear" id="microStatusClear" type="button">Убрать статус</button>
+    </div>
+  </div>
+
 
   <article class="profile-card" id="profileCard" aria-hidden="true">
     <div class="sheet-handle" aria-hidden="true"></div>
@@ -6823,6 +7255,17 @@
       <i class="ph-duotone ph-telegram-logo" aria-hidden="true"></i>
       <span>Написать в Telegram</span>
     </button>
+
+    <div class="thought-reply" id="thoughtReply" hidden>
+      <div class="thought-reply-head">
+        <span class="thought-reply-quote" id="thoughtReplyQuote"></span>
+      </div>
+      <div class="thought-reply-row">
+        <input id="thoughtReplyInput" type="text" maxlength="60" autocomplete="off" placeholder="Ответить на мысль…" />
+        <button id="thoughtReplySend" type="button" aria-label="Отправить ответ">→</button>
+      </div>
+      <p class="thought-reply-note" id="thoughtReplyNote">До 60 символов · один ответ на мысль</p>
+    </div>
 
     <div class="spatial-location">
       <div class="location-row">
@@ -7217,6 +7660,19 @@
           "Варшава": "Warsaw",
           "Берлин": "Berlin",
           "Лондон": "London",
+          "Микро-статус · 6 ч": "Micro-status · 6h",
+          "Добавить эмодзи или мысль": "Add an emoji or thought",
+          "Микро-статус": "Micro-status",
+          "Одно на 6 часов": "One for 6 hours",
+          "или мысль до 20 символов": "or a thought up to 20 characters",
+          "Например, кофе и дождь": "e.g. coffee and rain",
+          "Сохранить": "Save",
+          "Убрать статус": "Clear status",
+          "Ответить на мысль…": "Reply to the thought…",
+          "До 60 символов · один ответ на мысль": "Up to 60 characters · one reply per thought",
+          "Ответ отправлен ✓": "Reply sent ✓",
+          "Тест нагрузки": "Load test",
+          "10 000 игроков · только в памяти": "10,000 players · in memory only",
           "Взаимодействия": "Interactions",
           "Новые": "New",
           "Ранее": "Earlier",
@@ -7764,6 +8220,12 @@
         "3 минуты назад", "6 минут назад", "12 минут назад", "4 минуты назад", "7 минут назад"
       ];
 
+      const STATUS_THOUGHTS = [
+        "кофе и дождь", "ищу свой вайб", "до рассвета", "музыка громче",
+        "хочу к морю", "не сплю", "новый город", "просто рядом",
+        "пойдём гулять", "ловлю момент"
+      ];
+
       const ORBIT_USERS = [
         { name: "Аня", gradient: ["#FF9F0A", "#FF6B35"] },
         { name: "Марк", gradient: ["#5AC8FA", "#007AFF"] },
@@ -8131,6 +8593,18 @@
       let homeCity = null;
       const APP_STATE = { homeCoords: null };
       const CITY_PLAYERS_CACHE = {};
+      const FOMO_STATE = new Map();
+      let stressMode = false;
+      let stressPlayers = [];
+      let stressCities = [];
+      let stressMarkers = [];
+      let stressLayerReady = false;
+      let stressSyncTimer = null;
+      let stressVisible = new Set();
+      let stressFresh = new Set();
+      let stressLeaving = new Set();
+      let stressCityKey = "";
+      let stressRotationTimer = null;
       let homeChangeMode = false;
       let selfMarker = null;
       let orbitLocked = true;
@@ -8159,8 +8633,20 @@
         age: null,
         gender: null,
         status: "",
-        photoUrl: MY_PHOTO
+        photoUrl: MY_PHOTO,
+        statusType: null,
+        statusText: "",
+        statusUpdatedAt: null
       };
+      const STATUS_TTL_MS = 6 * 60 * 60 * 1000;
+      const MICRO_EMOJIS = ["🎧", "☕", "🌙", "🔥", "✈️", "💤"];
+      const STATUS_REPLIES = [];
+      const STATUS_REPLY_SENT = new Set();
+      let statusSchemaReady = false;
+      let statusRepliesReady = false;
+      let statusDraftType = null;
+      let statusDraftText = "";
+      let statusRepliesChannel = null;
       let userAura = "#ff9f0a";
       let showMyAge = true;
       let visibleInWorld = true;
@@ -9269,6 +9755,20 @@
           sleep.textContent = "Zzz";
           avatar.appendChild(sleep);
         }
+        const micro = activeMicroStatus(player);
+        if (micro?.type === "emoji") {
+          const badge = document.createElement("span");
+          badge.className = "pin-status-emoji";
+          badge.textContent = micro.text;
+          avatar.appendChild(badge);
+          el.classList.add("has-micro-status");
+        } else if (micro?.type === "text") {
+          const thought = document.createElement("span");
+          thought.className = "pin-thought";
+          thought.textContent = micro.text;
+          float.appendChild(thought);
+          el.classList.add("has-micro-thought");
+        }
         float.appendChild(avatar);
         scale.appendChild(shadow);
         scale.appendChild(float);
@@ -9448,6 +9948,41 @@
         };
       }
 
+      function statusKeyFor(player) {
+        if (!player) return "";
+        const owner = String(player.realId || player.id || "");
+        const updated = player.statusUpdatedAt
+          ? Date.parse(player.statusUpdatedAt)
+          : 0;
+        return owner && updated ? owner + ":" + updated : "";
+      }
+
+      function activeMicroStatus(player) {
+        if (!player || !player.statusType || !player.statusText) return null;
+        const updated = player.statusUpdatedAt
+          ? Date.parse(player.statusUpdatedAt)
+          : 0;
+        if (!updated || Date.now() - updated > STATUS_TTL_MS) return null;
+        const text = String(player.statusText).slice(0, 20);
+        if (!text) return null;
+        return {
+          type: player.statusType === "emoji" ? "emoji" : "text",
+          text,
+          updatedAt: updated
+        };
+      }
+
+      function statusFieldsFromRow(row) {
+        return {
+          statusType:
+            row?.status_type === "emoji" || row?.status_type === "text"
+              ? row.status_type
+              : null,
+          statusText: row?.status_text ? String(row.status_text).slice(0, 20) : "",
+          statusUpdatedAt: row?.status_updated_at || null
+        };
+      }
+
       function realRowToPlayer(row) {
         if (!row || typeof row.lng !== "number" || typeof row.lat !== "number") {
           return null;
@@ -9490,6 +10025,12 @@
           gradient,
           photoUrl: row.photo_url || "",
           username: row.username || "",
+          statusType:
+            row.status_type === "emoji" || row.status_type === "text"
+              ? row.status_type
+              : null,
+          statusText: row.status_text ? String(row.status_text).slice(0, 20) : "",
+          statusUpdatedAt: row.status_updated_at || null,
           friend: FRIEND_IDS.has(String(row.id)),
           streakDays: 7,
           activeEffect: row.active_effect || null
@@ -9633,6 +10174,9 @@
       function cacheCityPlayers(city, points) {
         if (CITY_PLAYERS_CACHE[city.id]) return CITY_PLAYERS_CACHE[city.id];
         const players = points.map((point, index) => {
+          const thoughtIndex = (index + city.name.length) % STATUS_THOUGHTS.length;
+          const hasThought = index % 5 === 0;
+          const hasEmoji = index % 4 === 1;
           return {
             id: city.id + "-" + index,
             name: AVATAR_NAMES[index % AVATAR_NAMES.length],
@@ -9651,6 +10195,15 @@
             lat: point.lat,
             gradient: AVATAR_GRADIENTS[index % AVATAR_GRADIENTS.length],
             friend: index % 2 === 0,
+            statusType: hasThought ? "text" : hasEmoji ? "emoji" : null,
+            statusText: hasThought
+              ? STATUS_THOUGHTS[thoughtIndex]
+              : hasEmoji
+                ? MICRO_EMOJIS[index % MICRO_EMOJIS.length]
+                : "",
+            statusUpdatedAt: new Date(
+              Date.now() - ((index * 37) % 200) * 60 * 1000
+            ).toISOString(),
             streakDays: 7 + (index % 4),
             sleeping: index % 4 === 0
           };
@@ -9660,6 +10213,586 @@
         city.points = points;
         syncCityClusterPosition(city);
         return players;
+      }
+
+      function fomoRotationDelay(city, poolSize) {
+        const hash = hashString(city.id + ":" + poolSize);
+        return (8 * 60 + (hash % 5) * 60) * 1000;
+      }
+
+      function applyFomoVisuals(city) {
+        const state = FOMO_STATE.get(city.id);
+        if (!state) return;
+        cityMarkers.forEach((item) => {
+          if (item.player.cityName !== city.name) return;
+          const id = String(item.player.id);
+          item.el.classList.toggle("fomo-fresh", state.fresh.has(id));
+          item.el.classList.toggle("fomo-leaving", state.leaving.has(id));
+        });
+      }
+
+      function initFomoCity(city, players) {
+        if (!city || !players) return;
+        const existing = FOMO_STATE.get(city.id);
+        if (existing?.visible?.size) {
+          players.forEach((player) => {
+            player._fomoHidden = !existing.visible.has(String(player.id));
+          });
+          applyFomoVisuals(city);
+          return;
+        }
+        const pool = players.map((player) => String(player.id));
+        const realCount = realCountForCity(city);
+        const totalCount = pool.length + realCount;
+        const visibleCount =
+          totalCount <= 15
+            ? pool.length
+            : Math.max(0, Math.min(25 - realCount, pool.length));
+        const visible = new Set(pool.slice(0, visibleCount));
+        const state = {
+          visible,
+          fresh: new Set(),
+          leaving: new Set(),
+          timer: null
+        };
+        FOMO_STATE.set(city.id, state);
+        players.forEach((player) => {
+          player._fomoHidden =
+            totalCount > 15 && !visible.has(String(player.id));
+        });
+        if (totalCount > 15 && pool.length > visibleCount) {
+          state.timer = window.setTimeout(
+            () => rotateFomoCity(city),
+            fomoRotationDelay(city, pool.length)
+          );
+        }
+        applyFomoVisuals(city);
+      }
+
+      function rotateFomoCity(city) {
+        const state = FOMO_STATE.get(city.id);
+        const players = CITY_PLAYERS_CACHE[city.id];
+        if (!state || !players || players.length <= 0) return;
+        const pool = players.map((player) => String(player.id));
+        const current = [...state.visible];
+        const rotateCount = Math.max(2, Math.round(current.length * 0.28));
+        if (current.length <= 0) return;
+        const keep = current.slice(0, Math.max(0, current.length - rotateCount));
+        const keepSet = new Set(keep);
+        const candidates = pool.filter((id) => !keepSet.has(id));
+        const next = new Set(keep);
+        for (let i = 0; i < rotateCount && candidates.length; i += 1) {
+          const index = Math.floor(Math.random() * candidates.length);
+          next.add(candidates.splice(index, 1)[0]);
+        }
+        const leaving = new Set(current.filter((id) => !next.has(id)));
+        const fresh = new Set([...next].filter((id) => !state.visible.has(id)));
+        state.visible = next;
+        state.leaving = leaving;
+        state.fresh = fresh;
+        players.forEach((player) => {
+          player._fomoHidden = !next.has(String(player.id));
+        });
+        applyFomoVisuals(city);
+        updateMarkersVisibility();
+        window.setTimeout(() => {
+          state.leaving.clear();
+          applyFomoVisuals(city);
+        }, 1400);
+        window.setTimeout(() => {
+          state.fresh.clear();
+          applyFomoVisuals(city);
+        }, 90000);
+        state.timer = window.setTimeout(
+          () => rotateFomoCity(city),
+          fomoRotationDelay(city, players.length)
+        );
+      }
+
+      function stopAllFomoTimers() {
+        FOMO_STATE.forEach((state) => clearTimeout(state.timer));
+      }
+
+      const STRESS_CITY_SEEDS = [
+        ["Москва", "Россия", 37.6173, 55.7558, "mega"],
+        ["Лондон", "Великобритания", -0.1276, 51.5072, "mega"],
+        ["Берлин", "Германия", 13.405, 52.52, "mega"],
+        ["Варшава", "Польша", 21.0122, 52.2297, "mega"],
+        ["Киев", "Украина", 30.5234, 50.4501, "mega"],
+        ["Париж", "Франция", 2.3522, 48.8566, "mega"],
+        ["Мадрид", "Испания", -3.7038, 40.4168, "mega"],
+        ["Рим", "Италия", 12.4964, 41.9028, "mega"],
+        ["Стамбул", "Турция", 28.9784, 41.0082, "mega"],
+        ["Дубай", "ОАЭ", 55.2708, 25.2048, "mega"],
+        ["Нью-Йорк", "США", -74.006, 40.7128, "mega"],
+        ["Лос-Анджелес", "США", -118.2437, 34.0522, "mega"],
+        ["Токио", "Япония", 139.6917, 35.6895, "mega"],
+        ["Сеул", "Южная Корея", 126.978, 37.5665, "mega"],
+        ["Бангкок", "Таиланд", 100.5018, 13.7563, "mega"],
+        ["Сингапур", "Сингапур", 103.8198, 1.3521, "mega"],
+        ["Сан-Паулу", "Бразилия", -46.6333, -23.5505, "mega"],
+        ["Мехико", "Мексика", -99.1332, 19.4326, "mega"],
+        ["Минск", "Беларусь", 27.5667, 53.9006, "medium"],
+        ["Прага", "Чехия", 14.4378, 50.0755, "medium"],
+        ["Вена", "Австрия", 16.3738, 48.2082, "medium"],
+        ["Амстердам", "Нидерланды", 4.9041, 52.3676, "medium"],
+        ["Стокгольм", "Швеция", 18.0686, 59.3293, "medium"],
+        ["Лиссабон", "Португалия", -9.1393, 38.7223, "medium"],
+        ["Афины", "Греция", 23.7275, 37.9838, "medium"],
+        ["Тель-Авив", "Израиль", 34.7818, 32.0853, "medium"],
+        ["Каир", "Египет", 31.2357, 30.0444, "medium"],
+        ["Дели", "Индия", 77.209, 28.6139, "medium"],
+        ["Мумбаи", "Индия", 72.8777, 19.076, "medium"],
+        ["Шанхай", "Китай", 121.4737, 31.2304, "medium"],
+        ["Пекин", "Китай", 116.4074, 39.9042, "medium"],
+        ["Сидней", "Австралия", 151.2093, -33.8688, "medium"],
+        ["Торонто", "Канада", -79.3832, 43.6532, "medium"],
+        ["Одесса", "Украина", 30.7233, 46.4825, "small"],
+        ["Львов", "Украина", 24.0297, 49.8397, "small"],
+        ["Гданьск", "Польша", 18.6466, 54.352, "small"],
+        ["Краков", "Польша", 19.945, 50.0647, "small"],
+        ["Гамбург", "Германия", 9.9937, 53.5511, "small"],
+        ["Мюнхен", "Германия", 11.582, 48.1351, "small"],
+        ["Цюрих", "Швейцария", 8.5417, 47.3769, "small"],
+        ["Женева", "Швейцария", 6.1432, 46.2044, "small"],
+        ["Брюссель", "Бельгия", 4.3517, 50.8503, "small"],
+        ["Копенгаген", "Дания", 12.5683, 55.6761, "small"],
+        ["Осло", "Норвегия", 10.7522, 59.9139, "small"],
+        ["Хельсинки", "Финляндия", 24.9384, 60.1699, "small"],
+        ["Дублин", "Ирландия", -6.2603, 53.3498, "small"],
+        ["Эдинбург", "Великобритания", -3.1883, 55.9533, "small"],
+        ["Барселона", "Испания", 2.1734, 41.3851, "small"],
+        ["Валенсия", "Испания", -0.3763, 39.4699, "small"],
+        ["Порту", "Португалия", -8.6291, 41.1579, "small"],
+        ["Милан", "Италия", 9.1900, 45.4642, "small"],
+        ["Неаполь", "Италия", 14.2681, 40.8518, "small"],
+        ["Будапешт", "Венгрия", 19.0402, 47.4979, "small"],
+        ["Бухарест", "Румыния", 26.1025, 44.4268, "small"],
+        ["София", "Болгария", 23.3219, 42.6977, "small"],
+        ["Белград", "Сербия", 20.4489, 44.7866, "small"],
+        ["Загреб", "Хорватия", 15.9819, 45.815, "small"],
+        ["Любляна", "Словения", 14.5058, 46.0569, "small"],
+        ["Сараево", "Босния", 18.4131, 43.8563, "small"],
+        ["Скопье", "Македония", 21.4254, 41.9981, "small"],
+        ["Тирана", "Албания", 19.8187, 41.3275, "small"],
+        ["Рига", "Латвия", 24.1052, 56.9496, "small"],
+        ["Вильнюс", "Литва", 25.2797, 54.6872, "small"],
+        ["Таллин", "Эстония", 24.7536, 59.437, "small"],
+        ["Тбилиси", "Грузия", 44.8271, 41.7151, "small"],
+        ["Ереван", "Армения", 44.5152, 40.1872, "small"],
+        ["Баку", "Азербайджан", 49.8671, 40.4093, "small"],
+        ["Алматы", "Казахстан", 76.8512, 43.222, "small"],
+        ["Ташкент", "Узбекистан", 69.2401, 41.2995, "small"],
+        ["Астана", "Казахстан", 71.4704, 51.1605, "small"],
+        ["Новосибирск", "Россия", 82.9346, 55.0084, "small"],
+        ["Владивосток", "Россия", 131.8855, 43.1155, "small"]
+      ];
+
+      function buildStressPlayers() {
+        if (stressPlayers.length) return stressPlayers;
+        const counts = STRESS_CITY_SEEDS.map(([name, , , , tier]) => {
+          const h = hashString(name);
+          if (tier === "mega") return 300 + (h % 301);
+          if (tier === "medium") return 60 + (h % 91);
+          return 3 + (h % 13);
+        });
+        let total = counts.reduce((sum, value) => sum + value, 0);
+        let cursor = 16;
+        while (total < 10000) {
+          counts[cursor % 16 + 16] += 1;
+          total += 1;
+          cursor += 1;
+        }
+        while (total > 10000) {
+          let index = counts.findIndex((value, i) => i < 18 && value > 300);
+          if (index < 0) break;
+          counts[index] -= 1;
+          total -= 1;
+        }
+        stressCities = [];
+        STRESS_CITY_SEEDS.forEach(([name, country, lng, lat, tier], cityIndex) => {
+          const cityId = "stress-city-" + cityIndex;
+          stressCities.push({
+            id: cityId,
+            name,
+            country,
+            tier,
+            center: [lng, lat],
+            count: counts[cityIndex]
+          });
+          for (let i = 0; i < counts[cityIndex]; i += 1) {
+            const angle = i * 2.399963;
+            const radius = 0.004 + ((i * 37 + cityIndex * 17) % 1000) / 1000 * 0.06;
+            const pointLng = lng + Math.cos(angle) * radius;
+            const pointLat = lat + Math.sin(angle) * radius * 0.72;
+            const nameBase = AVATAR_NAMES[(i + cityIndex) % AVATAR_NAMES.length];
+            const hasThought = i % 7 === 0;
+            const hasEmoji = i % 5 === 0 && !hasThought;
+            stressPlayers.push({
+              id: "stress-" + cityIndex + "-" + i,
+              name: nameBase + " " + (i + 1),
+              age: 18 + ((i * 3 + cityIndex) % 24),
+              gender: i % 2 === 0 ? "female" : "male",
+              status: "Рядом • " + STATUS_TIMES[i % STATUS_TIMES.length],
+              cityId,
+              cityName: name,
+              country,
+              timezone: "UTC",
+              interests: INTERESTS[(i + cityIndex) % INTERESTS.length],
+              track: TRACKS[(i + cityIndex) % TRACKS.length],
+              online: i % 3 !== 0,
+              lastSeen: 1 + ((i * 7) % 47),
+              onLand: true,
+              lng: pointLng,
+              lat: pointLat,
+              gradient: AVATAR_GRADIENTS[(i + cityIndex) % AVATAR_GRADIENTS.length],
+              friend: false,
+              statusType: hasThought ? "text" : hasEmoji ? "emoji" : null,
+              statusText: hasThought
+                ? STATUS_THOUGHTS[(i + cityIndex) % STATUS_THOUGHTS.length]
+                : hasEmoji
+                  ? MICRO_EMOJIS[i % MICRO_EMOJIS.length]
+                  : "",
+              statusUpdatedAt: new Date(
+                Date.now() - ((i * 19) % 240) * 60 * 1000
+              ).toISOString(),
+              streakDays: 3 + (i % 6),
+              _stress: true
+            });
+          }
+        });
+        document.body.dataset.stressCount = String(stressPlayers.length);
+        const megaCounts = stressCities
+          .filter((city) => city.tier === "mega")
+          .map((city) => city.count);
+        const smallCounts = stressCities
+          .filter((city) => city.tier === "small")
+          .map((city) => city.count);
+        document.body.dataset.stressMegaRange =
+          Math.min(...megaCounts) + "-" + Math.max(...megaCounts);
+        document.body.dataset.stressSmallRange =
+          Math.min(...smallCounts) + "-" + Math.max(...smallCounts);
+        return stressPlayers;
+      }
+
+      function stressGeojson() {
+        return {
+          type: "FeatureCollection",
+          features: stressPlayers.map((player) => ({
+            type: "Feature",
+            geometry: { type: "Point", coordinates: [player.lng, player.lat] },
+            properties: { id: player.id }
+          }))
+        };
+      }
+
+      function ensureStressLayers() {
+        if (!map || stressLayerReady) return;
+        try {
+          if (!map.getSource("stress-players")) {
+            map.addSource("stress-players", {
+              type: "geojson",
+              data: stressGeojson(),
+              cluster: true,
+              clusterRadius: 46,
+              clusterMaxZoom: 10.4
+            });
+          }
+          if (!map.getLayer("stress-cluster-count")) {
+            map.addLayer({
+              id: "stress-cluster-circle",
+              type: "circle",
+              source: "stress-players",
+              filter: ["has", "point_count"],
+              paint: {
+                "circle-color": "rgba(10,132,255,0.82)",
+                "circle-radius": [
+                  "interpolate", ["linear"], ["get", "point_count"],
+                  3, 12, 100, 18, 1000, 26
+                ],
+                "circle-stroke-color": "rgba(255,255,255,0.9)",
+                "circle-stroke-width": 2
+              }
+            });
+            map.addLayer({
+              id: "stress-cluster-count",
+              type: "symbol",
+              source: "stress-players",
+              filter: ["has", "point_count"],
+              layout: {
+                "text-field": ["get", "point_count_abbreviated"],
+                "text-size": 11
+              },
+              paint: { "text-color": "#ffffff" }
+            });
+          }
+          stressLayerReady = true;
+          map.on("click", "stress-cluster-circle", onStressClusterClick);
+        } catch (error) {
+          document.body.dataset.stressError = error?.message || String(error);
+          console.warn("Stress layers:", error?.message || error);
+        }
+      }
+
+      function updateStressDebug() {
+        if (!map) return;
+        try {
+          document.body.dataset.stressZoom = map.getZoom().toFixed(2);
+          const c = map.getCenter();
+          document.body.dataset.stressCenter = c.lng.toFixed(1) + "," + c.lat.toFixed(1);
+          document.body.dataset.stressLayer = map.getLayer("stress-cluster-circle") ? "1" : "0";
+          document.body.dataset.stressSource = map.getSource("stress-players") ? "1" : "0";
+          document.body.dataset.stressDom = String(stressMarkers.length);
+          document.body.dataset.stressFeatures = String(
+            map.querySourceFeatures("stress-players")?.length || 0
+          );
+          document.body.dataset.stressVisibility = String(
+            map.getLayoutProperty("stress-cluster-circle", "visibility") || "visible"
+          );
+        } catch (e) {}
+      }
+
+      function onStressClusterClick(event) {
+        if (!stressMode || !event.features?.length) return;
+        const feature = event.features[0];
+        const coordinates = feature.geometry.coordinates;
+        map.easeTo({
+          center: coordinates,
+          zoom: 10.6,
+          duration: 1200
+        });
+      }
+
+      function setStressLayersVisible(visible) {
+        if (!map) return;
+        ["stress-cluster-circle", "stress-cluster-count"].forEach((id) => {
+          if (map.getLayer(id)) {
+            map.setLayoutProperty(id, "visibility", visible ? "visible" : "none");
+          }
+        });
+      }
+
+      function nearestStressCity() {
+        if (!map || !stressCities.length) return null;
+        const center = map.getCenter();
+        let result = null;
+        let best = Infinity;
+        stressCities.forEach((city) => {
+          const d = Math.hypot(
+            city.center[0] - center.lng,
+            city.center[1] - center.lat
+          );
+          if (d < best) {
+            best = d;
+            result = city;
+          }
+        });
+        return result;
+      }
+
+      function stressPoolForCity(city) {
+        return stressPlayers.filter((player) => player.cityId === city.id);
+      }
+
+      function initStressCity(city) {
+        if (!city || stressCityKey === city.id) return;
+        clearTimeout(stressRotationTimer);
+        stressCityKey = city.id;
+        const pool = stressPoolForCity(city);
+        if (pool.length <= 15) {
+          stressVisible = new Set(pool.map((player) => player.id));
+          stressFresh = new Set();
+          stressLeaving = new Set();
+          return;
+        }
+        const shuffled = pool.slice();
+        const visible = new Set();
+        for (let i = 0; i < 25 && shuffled.length; i += 1) {
+          const index = (i * 7919 + city.name.length) % shuffled.length;
+          visible.add(shuffled.splice(index, 1)[0].id);
+        }
+        stressVisible = visible;
+        stressFresh = new Set();
+        stressLeaving = new Set();
+        const delay =
+          (8 * 60 + (hashString(city.id) % 5) * 60) * 1000;
+        stressRotationTimer = window.setTimeout(
+          () => rotateStressCity(city),
+          delay
+        );
+      }
+
+      function rotateStressCity(city) {
+        if (!stressMode) return;
+        const pool = stressPoolForCity(city);
+        if (pool.length <= 15) return;
+        const current = [...stressVisible];
+        const rotateCount = Math.max(2, Math.round(current.length * 0.28));
+        const keep = current.slice(0, current.length - rotateCount);
+        const keepSet = new Set(keep);
+        const candidates = pool
+          .map((player) => player.id)
+          .filter((id) => !keepSet.has(id));
+        const next = new Set(keep);
+        for (let i = 0; i < rotateCount && candidates.length; i += 1) {
+          next.add(candidates.splice(Math.floor(Math.random() * candidates.length), 1)[0]);
+        }
+        stressLeaving = new Set(current.filter((id) => !next.has(id)));
+        stressFresh = new Set([...next].filter((id) => !stressVisible.has(id)));
+        stressVisible = next;
+        renderStressMarkers();
+        window.setTimeout(() => {
+          stressLeaving.clear();
+          renderStressMarkers();
+        }, 1400);
+        window.setTimeout(() => {
+          stressFresh.clear();
+          renderStressMarkers();
+        }, 90000);
+        stressRotationTimer = window.setTimeout(
+          () => rotateStressCity(city),
+          (8 * 60 + (hashString(city.id) % 5) * 60) * 1000
+        );
+      }
+
+      function clearStressMarkers() {
+        stressMarkers.forEach((item) => item.marker.remove());
+        stressMarkers = [];
+      }
+
+      function renderStressMarkers() {
+        clearStressMarkers();
+        if (!stressMode || !map || map.getZoom() < 10.5) return;
+        const city = nearestStressCity();
+        if (!city) return;
+        const bounds = map.getBounds();
+        const pool = stressPoolForCity(city).filter(
+          (player) =>
+            player.lng >= bounds.getWest() &&
+            player.lng <= bounds.getEast() &&
+            player.lat >= bounds.getSouth() &&
+            player.lat <= bounds.getNorth()
+        );
+        const selected = [];
+        if (pool.length <= 15) {
+          selected.push(...pool);
+        } else {
+          pool.forEach((player) => {
+            if (selected.length >= 25) return;
+            if (!stressVisible.size || stressVisible.has(player.id)) {
+              selected.push(player);
+            }
+          });
+          if (selected.length < Math.min(25, stressVisible.size)) {
+            pool.forEach((player) => {
+              if (selected.length >= 25) return;
+              if (!selected.includes(player)) selected.push(player);
+            });
+          }
+        }
+        selected.slice(0, 25).forEach((player, index) => {
+          const parts = buildPinElement(player, index, false);
+          parts.el.classList.add("stress-pin");
+          if (player.statusType === "text") parts.el.classList.add("show-thought");
+          if (stressFresh.has(player.id)) parts.el.classList.add("fomo-fresh");
+          if (stressLeaving.has(player.id)) parts.el.classList.add("fomo-leaving");
+          const marker = new maplibregl.Marker({
+            element: parts.el,
+            anchor: "bottom"
+          })
+            .setLngLat([player.lng, player.lat])
+            .addTo(map);
+          parts.marker = marker;
+          parts.player = player;
+          parts.el.style.pointerEvents = "auto";
+          parts.el.addEventListener("click", (event) => {
+            event.stopPropagation();
+            openProfile(player);
+          });
+          stressMarkers.push(parts);
+        });
+      }
+
+      function scheduleStressSync() {
+        if (!stressMode) return;
+        clearTimeout(stressSyncTimer);
+        stressSyncTimer = window.setTimeout(() => {
+          if (!stressMode) return;
+          updateStressDebug();
+          const zoom = map.getZoom();
+          setStressLayersVisible(zoom < 10.5);
+          if (zoom >= 10.5) {
+            initStressCity(nearestStressCity());
+            renderStressMarkers();
+          } else {
+            clearStressMarkers();
+          }
+          updateStressDebug();
+        }, 80);
+      }
+
+      async function enableStressMode() {
+        if (!map || stressMode) return;
+        buildStressPlayers();
+        stressMode = true;
+        document.body.classList.add("stress-mode");
+        $("#stressToggle")?.classList.add("active");
+        $("#stressToggle")?.setAttribute("aria-checked", "true");
+        closeProfile();
+        showScreen("map");
+        ensureStressLayers();
+        if (map && !map.__stressListeners) {
+          map.__stressListeners = true;
+          map.on("moveend", scheduleStressSync);
+          map.on("zoomend", scheduleStressSync);
+        }
+        setStressLayersVisible(true);
+        map.jumpTo({
+          center: [24, 28],
+          zoom: 3.35,
+          pitch: 0,
+          bearing: 0
+        });
+        scheduleStressSync();
+      }
+
+      function disableStressMode() {
+        stressMode = false;
+        document.body.classList.remove("stress-mode");
+        $("#stressToggle")?.classList.remove("active");
+        $("#stressToggle")?.setAttribute("aria-checked", "false");
+        clearTimeout(stressRotationTimer);
+        stressRotationTimer = null;
+        clearTimeout(stressSyncTimer);
+        clearStressMarkers();
+        stressCityKey = "";
+        stressVisible.clear();
+        stressFresh.clear();
+        stressLeaving.clear();
+        if (map && map.getLayer("stress-cluster-count")) {
+          map.removeLayer("stress-cluster-count");
+          map.removeLayer("stress-cluster-circle");
+          if (map.getSource("stress-players")) map.removeSource("stress-players");
+          stressLayerReady = false;
+        }
+        if (homeCity) {
+          focusCityView(homeCity);
+          cinematicFlyTo({
+            center: APP_STATE.homeCoords || homeCity.center,
+            zoom: CITY_VIEW.zoom,
+            pitch: CITY_VIEW.pitch,
+            bearing: CITY_VIEW.bearing
+          });
+        }
+      }
+
+      function toggleStressMode() {
+        if (stressMode) disableStressMode();
+        else enableStressMode();
+      }
+
+      function setupStressUI() {
+        $("#stressToggle")?.addEventListener("click", toggleStressMode);
       }
 
       function addCityPins(city) {
@@ -9695,6 +10828,7 @@
           cityMarkers.push(parts);
         });
 
+        initFomoCity(city, players);
         addRealPlayerMarkers(city);
         syncCityClusterPosition(city);
         updateMarkersVisibility();
@@ -10112,6 +11246,7 @@
             !clusterMode &&
             Boolean(currentCity) &&
             (!friendsOnly || isFriend) &&
+            !item.player._fomoHidden &&
             item.player.onLand !== false &&
             angle <= 78 &&
             inBounds;
@@ -10121,6 +11256,10 @@
           item.marker.setOpacity(visible ? 1 : 0, 0);
           item.el.style.pointerEvents = visible ? "auto" : "none";
           item.el.setAttribute("aria-hidden", visible ? "false" : "true");
+          item.el.classList.toggle(
+            "show-thought",
+            visible && zoom >= 10.5 && item.el.classList.contains("has-micro-thought")
+          );
           if (visible && !wasVisible) {
             item.scale.style.transitionDelay = index * 20 + "ms";
             item.scale.style.transform = "scale(0.75)";
@@ -10301,6 +11440,7 @@
         MY_PROFILE.gender =
           row.gender === "male" || row.gender === "female" ? row.gender : null;
         MY_PROFILE.status = row.status || "";
+        Object.assign(MY_PROFILE, statusFieldsFromRow(row));
         MY_PROFILE.photoUrl = row.photo_url || MY_PHOTO || "";
         userVibe = row.vibe || "Кофе";
         const savedTrack = row.track && typeof row.track === "object" ? row.track : {};
@@ -11029,6 +12169,7 @@
         activeTrackLiked = LIKED_TRACK_IDS.has(friendTargetId(player));
         updateTrackLikeButton();
         updateFriendAction(player);
+        updateThoughtReplyUI(player);
         $("#waveTile").classList.remove("sent");
         $("#waveLabel").textContent = "Помахать";
         $("#cloudTile").classList.remove("cloud-active");
@@ -11562,6 +12703,42 @@
             color: entry.color || "#0a84ff"
           });
         });
+        STATUS_REPLIES.forEach((row) => {
+          const mine = String(row.sender_id) === String(MY_TG_ID);
+          const senderName = row.sender_name || realNameForId(row.sender_id);
+          const incoming = !mine;
+          const thought = String(row.thought_text || "");
+          items.push({
+            id: "status-" + row.id,
+            statusReplyId: row.id,
+            statusId: row.status_id,
+            statusOwnerId: row.status_owner_id,
+            statusSenderId: row.sender_id,
+            statusReceiverId: row.receiver_id,
+            statusThought: thought,
+            statusReplyText: row.reply_text,
+            fromId: incoming ? String(row.sender_id) : "",
+            toId: incoming ? "" : String(row.receiver_id),
+            direction: incoming ? "in" : "out",
+            title: incoming
+              ? senderName + " ответил(а) на твою мысль"
+              : currentLang === "en"
+                ? "You replied to a thought"
+                : "Ты ответил(а) на мысль",
+            meta:
+              "«" +
+              thought +
+              "» · «" +
+              String(row.reply_text || "").slice(0, 60) +
+              "»",
+            type: "status_reply",
+            badge: "💬",
+            color: "#7C6BFF",
+            canReply:
+              incoming && !STATUS_REPLY_SENT.has(String(row.status_id)),
+            createdAt: row.created_at ? Date.parse(row.created_at) : Date.now()
+          });
+        });
         items.sort((a, b) => Number(b.createdAt) - Number(a.createdAt));
         return items;
       }
@@ -11685,6 +12862,13 @@
                 String(item.fromId) +
                 '">Принять</button>'
               : "") +
+            (item.type === "status_reply" && item.canReply
+              ? '<div class="signal-reply-box"><input type="text" maxlength="60" autocomplete="off" placeholder="Ответить на мысль…" data-status-reply-input="' +
+                String(item.statusId) +
+                '" /><button type="button" data-status-reply-send="' +
+                String(item.statusId) +
+                '" aria-label="Ответить">→</button></div>'
+              : "") +
             "</article>"
           );
         };
@@ -11703,7 +12887,12 @@
           if (!item) return;
           const open = () => openSignalPlayer(item);
           element.addEventListener("click", (event) => {
-            if (event.target.closest("[data-accept-id]")) return;
+            if (
+              event.target.closest("[data-accept-id]") ||
+              event.target.closest(".signal-reply-box")
+            ) {
+              return;
+            }
             open();
           });
           element.addEventListener("keydown", (event) => {
@@ -11718,6 +12907,33 @@
             event.stopPropagation();
             await acceptFriendRequest(button.dataset.acceptId);
             renderSignalsScreen();
+          });
+        });
+        list.querySelectorAll("[data-status-reply-send]").forEach((button) => {
+          const submit = async (event) => {
+            event.stopPropagation();
+            const item = filtered.find(
+              (signal) =>
+                String(signal.statusId) === String(button.dataset.statusReplySend)
+            );
+            const input = button.parentElement?.querySelector("input");
+            if (!item || !input) return;
+            const ok = await sendStatusReply({
+              statusId: item.statusId,
+              statusOwnerId: item.statusOwnerId,
+              receiverId: item.statusSenderId,
+              thoughtText: item.statusThought,
+              text: input.value
+            });
+            if (ok) {
+              selectionHaptic();
+              renderSignalsScreen();
+            }
+          };
+          button.addEventListener("click", submit);
+          const input = button.parentElement?.querySelector("input");
+          input?.addEventListener("keydown", (event) => {
+            if (event.key === "Enter") submit(event);
           });
         });
       }
@@ -11773,7 +12989,7 @@
 
       function currentPlayerPayload() {
         if (!homeCity || !APP_STATE.homeCoords) return null;
-        return {
+        const payload = {
           id: MY_TG_ID,
           name: MY_PROFILE.name,
           username: MY_USERNAME,
@@ -11798,6 +13014,12 @@
           last_active_at: new Date().toISOString(),
           updated_at: new Date().toISOString()
         };
+        if (statusSchemaReady) {
+          payload.status_type = MY_PROFILE.statusType || null;
+          payload.status_text = MY_PROFILE.statusText || null;
+          payload.status_updated_at = MY_PROFILE.statusUpdatedAt || null;
+        }
+        return payload;
       }
 
       async function syncMyPlayer() {
@@ -11990,7 +13212,15 @@
       async function initSupabaseRealtime() {
         if (!sb) return;
         try {
-          const { data, error } = await sb.from("players").select("*");
+          const { data, error } = await sb
+            .from("players")
+            .select("*")
+            .gte(
+              "last_active_at",
+              new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString()
+            )
+            .order("last_active_at", { ascending: false })
+            .limit(1000);
           if (error) throw error;
           REAL_PLAYERS.clear();
           (data || []).forEach(playerFromRealtime);
@@ -12299,6 +13529,207 @@
         }
       }
 
+      function applyStatusReplies(rows) {
+        STATUS_REPLIES.length = 0;
+        STATUS_REPLY_SENT.clear();
+        (rows || []).forEach((row) => {
+          STATUS_REPLIES.push(row);
+          if (String(row.sender_id) === String(MY_TG_ID)) {
+            STATUS_REPLY_SENT.add(String(row.status_id));
+          }
+        });
+        statusRepliesReady = true;
+        if (activeScreen === "signals") renderSignalsScreen();
+        if (activeProfilePlayer) updateThoughtReplyUI(activeProfilePlayer);
+      }
+
+      async function loadStatusReplies() {
+        if (!sb) return;
+        try {
+          const { data, error } = await sb
+            .from("status_replies")
+            .select("*")
+            .or(
+              `sender_id.eq.${MY_TG_ID},receiver_id.eq.${MY_TG_ID}`
+            )
+            .order("created_at", { ascending: false })
+            .limit(30);
+          if (error) throw error;
+          applyStatusReplies(data || []);
+          if (!statusRepliesChannel) {
+            const handleStatusReply = (payload) => {
+              const row = payload.new;
+              if (
+                String(row.sender_id) === String(MY_TG_ID) ||
+                String(row.receiver_id) === String(MY_TG_ID)
+              ) {
+                loadStatusReplies();
+                newSignals += 1;
+                $("#signalDot")?.classList.remove("is-hidden");
+              }
+            };
+            statusRepliesChannel = sb
+              .channel("live-status-replies")
+              .on(
+                "postgres_changes",
+                {
+                  event: "INSERT",
+                  schema: "public",
+                  table: "status_replies",
+                  filter: "receiver_id=eq." + MY_TG_ID
+                },
+                handleStatusReply
+              )
+              .on(
+                "postgres_changes",
+                {
+                  event: "INSERT",
+                  schema: "public",
+                  table: "status_replies",
+                  filter: "sender_id=eq." + MY_TG_ID
+                },
+                handleStatusReply
+              )
+              .subscribe();
+          }
+        } catch (error) {
+          console.warn("Status replies:", error?.message || error);
+          statusRepliesReady = false;
+        }
+      }
+
+      async function sendStatusReply({
+        statusId,
+        statusOwnerId,
+        receiverId,
+        thoughtText,
+        text,
+        player
+      }) {
+        const clean = String(text || "").trim().slice(0, 60);
+        if (!clean || !statusId) return false;
+        if (STATUS_REPLY_SENT.has(String(statusId))) return false;
+        const row = {
+          status_id: String(statusId),
+          status_owner_id: String(statusOwnerId),
+          sender_id: String(MY_TG_ID),
+          receiver_id: String(receiverId),
+          sender_name: MY_PROFILE.name,
+          reply_text: clean,
+          thought_text: String(thoughtText || "").slice(0, 20)
+        };
+        STATUS_REPLY_SENT.add(String(statusId));
+        if (sb) {
+          try {
+            const { data, error } = await sb
+              .from("status_replies")
+              .insert(row)
+              .select("*")
+              .single();
+            if (error) throw error;
+            if (data) STATUS_REPLIES.unshift(data);
+            statusRepliesReady = true;
+          } catch (error) {
+            const missing =
+              error?.code === "42P01" ||
+              error?.code === "PGRST205" ||
+              /does not exist|Could not find|relation/i.test(
+                error?.message || ""
+              );
+            if (!missing) {
+              console.warn("Send status reply:", error?.message || error);
+              STATUS_REPLY_SENT.delete(String(statusId));
+              return false;
+            }
+            STATUS_REPLIES.unshift({
+              ...row,
+              id: "local-" + Date.now(),
+              created_at: new Date().toISOString()
+            });
+          }
+        } else {
+          STATUS_REPLIES.unshift({
+            ...row,
+            id: "local-" + Date.now(),
+            created_at: new Date().toISOString()
+          });
+        }
+        if (player) updateThoughtReplyUI(player);
+        if (activeScreen === "signals") renderSignalsScreen();
+        return true;
+      }
+
+      function statusReplyForPlayer(player) {
+        const key = statusKeyFor(player);
+        if (!key) return null;
+        return (
+          STATUS_REPLIES.find(
+            (row) =>
+              String(row.status_id) === key &&
+              String(row.sender_id) === String(MY_TG_ID)
+          ) || null
+        );
+      }
+
+      function updateThoughtReplyUI(player) {
+        const wrap = $("#thoughtReply");
+        if (!wrap) return;
+        const micro = activeMicroStatus(player);
+        const isSelf =
+          String(player?.realId || player?.id || "") === String(MY_TG_ID);
+        if (!micro || isSelf) {
+          wrap.hidden = true;
+          return;
+        }
+        wrap.hidden = false;
+        const quote = $("#thoughtReplyQuote");
+        if (quote) {
+          quote.textContent =
+            (micro.type === "emoji" ? micro.text + " · " : "«" + micro.text + "» · ") +
+            "ответ до 60 символов";
+        }
+        const already = statusReplyForPlayer(player);
+        const input = $("#thoughtReplyInput");
+        const send = $("#thoughtReplySend");
+        const note = $("#thoughtReplyNote");
+        if (already) {
+          if (input) {
+            input.value = already.reply_text || "";
+            input.disabled = true;
+          }
+          if (send) send.disabled = true;
+          if (note) note.textContent = "Ответ отправлен ✓";
+        } else {
+          if (input) {
+            input.disabled = false;
+            if (!input.value) input.placeholder = "Ответить на мысль…";
+          }
+          if (send) send.disabled = false;
+          if (note) note.textContent = "До 60 символов · один ответ на мысль";
+        }
+      }
+
+      async function sendThoughtReplyFromCard() {
+        const player = activeProfilePlayer;
+        const micro = activeMicroStatus(player);
+        const input = $("#thoughtReplyInput");
+        if (!player || !micro || !input) return;
+        const key = statusKeyFor(player);
+        if (!key) return;
+        const ok = await sendStatusReply({
+          statusId: key,
+          statusOwnerId: String(player.realId || player.id),
+          receiverId: String(player.realId || player.id),
+          thoughtText: micro.text,
+          text: input.value,
+          player
+        });
+        if (ok) {
+          selectionHaptic();
+          input.blur();
+        }
+      }
+
       function updateFriendsEmpty() {
         const overlay = $("#friendsEmpty");
         if (!overlay) return;
@@ -12435,6 +13866,13 @@
         $("#friendsShareBtn")?.addEventListener("click", shareInvite);
         $("#friendsCopyBtn")?.addEventListener("click", copyInvite);
         $("#resetProfileBtn")?.addEventListener("click", resetProfileForTest);
+        $("#thoughtReplySend")?.addEventListener("click", sendThoughtReplyFromCard);
+        $("#thoughtReplyInput")?.addEventListener("keydown", (event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            sendThoughtReplyFromCard();
+          }
+        });
         document.querySelectorAll("[data-signal-filter]").forEach((button) => {
           button.addEventListener("click", () => {
             signalFilter = button.dataset.signalFilter || "all";
@@ -12873,6 +14311,164 @@
         });
       }
 
+      function renderMicroStatusCard() {
+        const card = $("#microStatusCard");
+        if (!card) return;
+        const micro = activeMicroStatus(MY_PROFILE);
+        const icon = $("#microStatusIcon");
+        const text = $("#microStatusText");
+        if (micro?.type === "emoji") {
+          if (icon) icon.textContent = micro.text;
+          if (text) text.textContent = "Эмодзи-статус · ещё " + statusHoursLeft(micro.updatedAt);
+          card.classList.add("has-status");
+        } else if (micro?.type === "text") {
+          if (icon) icon.textContent = "💭";
+          if (text) text.textContent = "«" + micro.text + "»";
+          card.classList.add("has-status");
+        } else {
+          if (icon) icon.textContent = "✨";
+          if (text) text.textContent = "Добавить эмодзи или мысль";
+          card.classList.remove("has-status");
+        }
+      }
+
+      function statusHoursLeft(updatedAt) {
+        const left = STATUS_TTL_MS - (Date.now() - Number(updatedAt || 0));
+        if (left <= 0) return "0 мин";
+        const hours = Math.floor(left / 3600000);
+        const minutes = Math.max(1, Math.floor((left % 3600000) / 60000));
+        return hours > 0 ? hours + " ч" : minutes + " мин";
+      }
+
+      function renderMicroStatusDraft() {
+        document.querySelectorAll("[data-micro-emoji]").forEach((button) => {
+          button.classList.toggle(
+            "selected",
+            statusDraftType === "emoji" &&
+              button.dataset.microEmoji === statusDraftText
+          );
+        });
+        const input = $("#microStatusInput");
+        if (input && document.activeElement !== input) {
+          input.value = statusDraftType === "text" ? statusDraftText : "";
+        }
+        const count = $("#microStatusCount");
+        if (count) count.textContent = (input?.value || "").length + "/20";
+      }
+
+      function openMicroStatusSheet() {
+        const micro = activeMicroStatus(MY_PROFILE);
+        statusDraftType = micro?.type || null;
+        statusDraftText = micro?.text || "";
+        const input = $("#microStatusInput");
+        if (input) input.value = micro?.type === "text" ? micro.text : "";
+        renderMicroStatusDraft();
+        openSheet("microStatus");
+      }
+
+      async function probeStatusSchema() {
+        if (!sb) return;
+        try {
+          const { error } = await sb
+            .from("players")
+            .select("status_text,status_type,status_updated_at")
+            .limit(1);
+          statusSchemaReady = !error;
+        } catch (e) {
+          statusSchemaReady = false;
+        }
+        try {
+          const { error } = await sb.from("status_replies").select("id").limit(1);
+          statusRepliesReady = !error;
+        } catch (e) {
+          statusRepliesReady = false;
+        }
+        if (statusSchemaReady) {
+          renderMicroStatusCard();
+          schedulePlayerSync();
+          loadStatusReplies();
+        }
+      }
+
+      async function saveMicroStatus() {
+        const input = $("#microStatusInput");
+        const typed = (input?.value || "").trim().slice(0, 20);
+        let type = null;
+        let text = "";
+        if (statusDraftType === "emoji" && statusDraftText) {
+          type = "emoji";
+          text = statusDraftText;
+        } else if (typed) {
+          type = "text";
+          text = typed;
+        }
+        MY_PROFILE.statusType = type;
+        MY_PROFILE.statusText = text;
+        MY_PROFILE.statusUpdatedAt = type ? new Date().toISOString() : null;
+        renderMicroStatusCard();
+        selectionHaptic();
+        if (sb) {
+          if (!statusSchemaReady) await probeStatusSchema();
+          if (statusSchemaReady) syncMyPlayer();
+        }
+        closeSheet("microStatus");
+      }
+
+      function clearMicroStatus() {
+        statusDraftType = null;
+        statusDraftText = "";
+        MY_PROFILE.statusType = null;
+        MY_PROFILE.statusText = "";
+        MY_PROFILE.statusUpdatedAt = null;
+        renderMicroStatusCard();
+        selectionHaptic();
+        if (sb) {
+          if (!statusSchemaReady) probeStatusSchema();
+          if (statusSchemaReady) syncMyPlayer();
+        }
+        closeSheet("microStatus");
+      }
+
+      function setupMicroStatusUI() {
+        $("#microStatusCard")?.addEventListener("click", openMicroStatusSheet);
+        const avatar = $("#profileScreenAvatar");
+        avatar?.addEventListener("click", openMicroStatusSheet);
+        avatar?.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            openMicroStatusSheet();
+          }
+        });
+        document.querySelectorAll("[data-micro-emoji]").forEach((button) => {
+          button.addEventListener("click", () => {
+            selectionHaptic();
+            statusDraftType = "emoji";
+            statusDraftText = button.dataset.microEmoji || "";
+            const input = $("#microStatusInput");
+            if (input) input.value = "";
+            renderMicroStatusDraft();
+          });
+        });
+        $("#microStatusInput")?.addEventListener("input", (event) => {
+          const value = event.target.value.slice(0, 20);
+          event.target.value = value;
+          if (value.trim()) {
+            statusDraftType = "text";
+            statusDraftText = value;
+          } else {
+            statusDraftType = null;
+            statusDraftText = "";
+          }
+          const count = $("#microStatusCount");
+          if (count) count.textContent = value.length + "/20";
+          document.querySelectorAll("[data-micro-emoji]").forEach((button) => {
+            button.classList.remove("selected");
+          });
+        });
+        $("#microStatusSave")?.addEventListener("click", saveMicroStatus);
+        $("#microStatusClear")?.addEventListener("click", clearMicroStatus);
+      }
+
       function renderProfileScreen() {
         const cityName = homeCity ? homeCity.name : "Мир";
         applyPassportTheme();
@@ -12899,6 +14495,7 @@
         const vibeTimer = $("#vibeTimer");
         if (vibeTimer) vibeTimer.textContent = formatVibeTimer();
         renderMusicWidget();
+        renderMicroStatusCard();
         renderProfileVibes();
         renderAuraOptions();
         updateHomeTimer();
@@ -12952,6 +14549,7 @@
       function closeAllSheets() {
         closeSheet("edit");
         closeSheet("music");
+        closeSheet("microStatus");
       }
 
       function fillEditSheet() {
@@ -13902,6 +15500,8 @@
       initLanguage();
       setupThemeToggle();
       setupFriendsUI();
+      setupMicroStatusUI();
+      setupStressUI();
       setupProfileUI();
       setupOnboarding();
       window.setInterval(updateShopActiveTimers, 1000);
@@ -13924,6 +15524,7 @@
       lockAppUntilHome();
       initSupabaseRealtime();
       loadFriendships().then(() => acceptInviteParam());
+      probeStatusSchema();
       bootstrapApp();
     })();
   </script>
