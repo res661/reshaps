@@ -5469,6 +5469,459 @@
         transform: translate3d(18px, -8px, 0) scale(1.04);
       }
     }
+    /* ---------- Social / Signals / skeletons ---------- */
+    .vibe-track-label {
+      position: relative;
+      z-index: 1;
+      margin: 12px 2px 6px;
+      color: #8e8e93;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .vibe-track {
+      transition: opacity 0.28s ease;
+    }
+
+    .vibe-track.is-loading {
+      display: none;
+    }
+
+    .vibe-track-skeleton {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-height: 66px;
+      padding: 10px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.65);
+      border: 0.5px solid rgba(255, 255, 255, 0.8);
+    }
+
+    .vibe-track-skeleton[hidden] {
+      display: none;
+    }
+
+    .skeleton-cover,
+    .skeleton-track-copy i,
+    .signals-skeleton-row i,
+    .signals-skeleton-row span {
+      background: linear-gradient(
+        100deg,
+        rgba(0, 0, 0, 0.045) 20%,
+        rgba(0, 0, 0, 0.085) 38%,
+        rgba(0, 0, 0, 0.045) 56%
+      );
+      background-size: 240% 100%;
+      animation: skeleton-sweep 1.15s ease-in-out infinite;
+    }
+
+    .skeleton-cover {
+      flex: none;
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+    }
+
+    .skeleton-track-copy {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .skeleton-track-copy i {
+      display: block;
+      width: 68%;
+      height: 10px;
+      border-radius: 99px;
+    }
+
+    .skeleton-track-copy i:last-child {
+      width: 42%;
+      height: 8px;
+    }
+
+    .friend-action {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      width: 100%;
+      min-height: 46px;
+      margin-top: 10px;
+      padding: 0 14px;
+      border-radius: 15px;
+      border: 0.5px solid rgba(10, 132, 255, 0.18);
+      background: rgba(10, 132, 255, 0.1);
+      color: #0a6fd8;
+      font-size: 13px;
+      font-weight: 750;
+      transition:
+        transform 0.18s var(--ease-ios),
+        background 0.2s ease,
+        color 0.2s ease;
+    }
+
+    .friend-action:active {
+      transform: scale(0.98);
+    }
+
+    .friend-action.is-friend {
+      border-color: rgba(52, 199, 89, 0.22);
+      background: rgba(52, 199, 89, 0.12);
+      color: #1b873f;
+    }
+
+    .friend-action.is-requested {
+      border-color: rgba(142, 142, 147, 0.2);
+      background: rgba(142, 142, 147, 0.1);
+      color: #636366;
+    }
+
+    .friend-action[hidden] {
+      display: none;
+    }
+
+    .invite-card {
+      position: relative;
+      overflow: hidden;
+      margin-top: 14px;
+      padding: 15px;
+      border-radius: 22px;
+      border: 0.5px solid rgba(255, 255, 255, 0.7);
+      background:
+        radial-gradient(circle at 8% 0%, rgba(255, 255, 255, 0.9), transparent 42%),
+        rgba(255, 255, 255, 0.55);
+      box-shadow:
+        0 12px 34px rgba(0, 0, 0, 0.06),
+        inset 0 1px 0 rgba(255, 255, 255, 0.8);
+      backdrop-filter: blur(22px) saturate(170%);
+      -webkit-backdrop-filter: blur(22px) saturate(170%);
+    }
+
+    .invite-card-head {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .invite-card-icon,
+    .friends-empty-icon {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(145deg, #ffb45c, #ff5a7e);
+      color: #ffffff;
+      font-size: 18px;
+      box-shadow: 0 8px 18px rgba(255, 110, 100, 0.18);
+    }
+
+    .invite-card-head div {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .invite-card-head strong {
+      color: #1c1c1e;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .invite-card-head span:last-child {
+      color: #8e8e93;
+      font-size: 9.5px;
+      line-height: 1.3;
+    }
+
+    .invite-card-actions {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .invite-share,
+    .invite-copy {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 38px;
+      padding: 0 10px;
+      border-radius: 12px;
+      font-size: 10.5px;
+      font-weight: 750;
+    }
+
+    .invite-share {
+      background: #1c1c1e;
+      color: #ffffff;
+    }
+
+    .invite-copy {
+      background: rgba(255, 255, 255, 0.7);
+      color: #3c3c43;
+      border: 0.5px solid rgba(0, 0, 0, 0.06);
+    }
+
+    .signals-segment {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      display: flex;
+      gap: 3px;
+      width: 100%;
+      margin-bottom: 14px;
+      padding: 3px;
+      border-radius: 999px;
+      border: 0.5px solid rgba(255, 255, 255, 0.75);
+      background: rgba(118, 118, 128, 0.12);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+    }
+
+    .signals-segment button {
+      flex: 1;
+      min-height: 31px;
+      padding: 0 6px;
+      border-radius: 999px;
+      color: #6e6e73;
+      font-size: 10px;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .signals-segment button.active {
+      background: #ffffff;
+      color: #1c1c1e;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .signals-skeleton {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .signals-skeleton[hidden] {
+      display: none;
+    }
+
+    .signals-skeleton-row {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-height: 62px;
+      padding: 10px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.5);
+    }
+
+    .signals-skeleton-row i {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      flex: none;
+    }
+
+    .signals-skeleton-row span {
+      width: 62%;
+      height: 12px;
+      border-radius: 99px;
+    }
+
+    .signal-section-title {
+      margin: 16px 4px 7px;
+      color: #8e8e93;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .signal-section-title:first-child {
+      margin-top: 0;
+    }
+
+    .signal-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      width: 100%;
+      min-height: 64px;
+      padding: 9px 4px;
+      border-top: 0.5px solid rgba(60, 60, 67, 0.09);
+      background: transparent;
+      text-align: left;
+      transition: background 0.18s ease;
+    }
+
+    .signal-row:active {
+      background: rgba(0, 0, 0, 0.035);
+      border-radius: 14px;
+    }
+
+    .signal-row-avatar {
+      position: relative;
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--signal-color, #ff6b6b);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 800;
+      background-size: cover;
+      background-position: center;
+    }
+
+    .signal-row-badge {
+      position: absolute;
+      right: -3px;
+      bottom: -2px;
+      display: grid;
+      place-items: center;
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: #ffffff;
+      font-size: 9px;
+      box-shadow: 0 2px 7px rgba(0, 0, 0, 0.14);
+    }
+
+    .signal-row-copy {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .signal-row-title {
+      overflow: hidden;
+      color: #1c1c1e;
+      font-size: 13px;
+      font-weight: 650;
+      line-height: 1.2;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .signal-row-meta {
+      overflow: hidden;
+      color: #8e8e93;
+      font-size: 10px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .signal-row-time {
+      flex: none;
+      align-self: flex-start;
+      margin-top: 3px;
+      color: #8e8e93;
+      font-size: 9px;
+      font-weight: 600;
+    }
+
+    .signal-accept {
+      flex: none;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: #0a84ff;
+      color: #ffffff;
+      font-size: 9px;
+      font-weight: 750;
+    }
+
+    .friends-empty {
+      position: fixed;
+      left: 16px;
+      right: 16px;
+      top: calc(
+        var(--tg-safe-area-inset-top, 12px) +
+        var(--tg-content-safe-area-inset-top, 0px) +
+        110px
+      );
+      z-index: 80;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .friends-empty[hidden] {
+      display: none;
+    }
+
+    .friends-empty-card {
+      width: min(100%, 360px);
+      padding: 20px;
+      border-radius: 28px;
+      border: 0.5px solid rgba(255, 255, 255, 0.8);
+      background: rgba(255, 255, 255, 0.72);
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.12);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      text-align: center;
+      pointer-events: auto;
+    }
+
+    .friends-empty-icon {
+      margin: 0 auto 9px;
+      width: 46px;
+      height: 46px;
+      border-radius: 15px;
+      font-size: 22px;
+    }
+
+    .friends-empty-card h2 {
+      margin: 0;
+      color: #1c1c1e;
+      font-size: 20px;
+      font-weight: 850;
+      letter-spacing: -0.035em;
+    }
+
+    .friends-empty-card p {
+      margin: 5px 10px 0;
+      color: #8e8e93;
+      font-size: 10.5px;
+      line-height: 1.35;
+    }
+
+    .friends-empty-card .invite-card-actions {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    @media (max-width: 360px) {
+      .signals-segment button {
+        font-size: 9px;
+        padding: 0 3px;
+      }
+
+      .signal-row-title {
+        font-size: 12px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -5673,8 +6126,36 @@
         <p class="screen-sub">Импульсы и события рядом</p>
       </div>
     </div>
+    <div class="signals-segment" id="signalsSegment" role="tablist" aria-label="Фильтр сигналов">
+      <button class="active" type="button" data-signal-filter="all">Все</button>
+      <button type="button" data-signal-filter="interactions">Взаимодействия</button>
+      <button type="button" data-signal-filter="requests">Заявки и мосты</button>
+    </div>
+    <div class="signals-skeleton" id="signalsSkeleton" hidden aria-hidden="true">
+      <div class="signals-skeleton-row"><i></i><span></span></div>
+      <div class="signals-skeleton-row"><i></i><span></span></div>
+      <div class="signals-skeleton-row"><i></i><span></span></div>
+    </div>
     <div class="signal-list" id="signalsList"></div>
   </section>
+
+  <div class="friends-empty" id="friendsEmpty" hidden>
+    <div class="friends-empty-card">
+      <span class="friends-empty-icon"><i class="ph-duotone ph-users-three"></i></span>
+      <h2>Пока никого рядом</h2>
+      <p>Пригласи друга — и вы сразу появитесь друг у друга в Друзьях.</p>
+      <div class="invite-card-actions">
+        <button class="invite-share" id="friendsShareBtn" type="button">
+          <i class="ph-duotone ph-paper-plane-tilt" aria-hidden="true"></i>
+          Поделиться ссылкой
+        </button>
+        <button class="invite-copy" id="friendsCopyBtn" type="button">
+          <i class="ph-duotone ph-link" aria-hidden="true"></i>
+          Скопировать
+        </button>
+      </div>
+    </div>
+  </div>
 
   <section class="app-screen ios-profile-screen" id="profileScreen" aria-hidden="true">
     <div class="screen-head">
@@ -5711,7 +6192,7 @@
       <button class="music-widget" id="musicWidget" type="button">
         <div class="music-cover" id="profileTrackCover"><span>♪</span></div>
         <div class="music-copy">
-          <span class="music-eyebrow">Сейчас играет</span>
+          <span class="music-eyebrow">Трек дня</span>
           <strong id="profileTrackTitle">Nightcall</strong>
           <span id="profileTrackArtist">Kavinsky</span>
         </div>
@@ -5771,10 +6252,29 @@
       <button class="ios-toggle-row" id="notificationsToggle" type="button" role="switch" aria-checked="true">
         <span>Уведомления от бота</span><i></i>
       </button>
-      <button class="ios-blue-button" id="inviteFriendsBtn" type="button">Пригласить друзей в Reshaps</button>
       <button class="ios-action-row ios-freeze-row" id="freezeScreenBtn" type="button">
         <span>Заморозить мой экран ❄️</span>
       </button>
+    </section>
+
+    <section class="invite-card" aria-label="Пригласить друзей на карту">
+      <div class="invite-card-head">
+        <span class="invite-card-icon"><i class="ph-duotone ph-users-three"></i></span>
+        <div>
+          <strong>Пригласить друзей на карту</strong>
+          <span>Отправь ссылку — вы сразу станете друзьями</span>
+        </div>
+      </div>
+      <div class="invite-card-actions">
+        <button class="invite-share" id="inviteShareBtn" type="button">
+          <i class="ph-duotone ph-paper-plane-tilt" aria-hidden="true"></i>
+          Поделиться ссылкой
+        </button>
+        <button class="invite-copy" id="inviteCopyBtn" type="button">
+          <i class="ph-duotone ph-link" aria-hidden="true"></i>
+          Скопировать
+        </button>
+      </div>
     </section>
 
     <div class="screen-attribution">
@@ -5922,6 +6422,7 @@
       </button>
     </div>
 
+    <div class="vibe-track-label">Трек дня</div>
     <div class="vibe-track">
       <div class="track-cover" id="trackCover" aria-hidden="true"><span>♪</span></div>
       <div class="track-copy">
@@ -5930,6 +6431,15 @@
       </div>
       <div class="eq" aria-hidden="true"><i></i><i></i><i></i></div>
     </div>
+    <div class="vibe-track-skeleton" id="trackSkeleton" hidden aria-hidden="true">
+      <span class="skeleton-cover"></span>
+      <span class="skeleton-track-copy"><i></i><i></i></span>
+    </div>
+
+    <button class="friend-action" id="friendActionBtn" type="button">
+      <i class="ph-duotone ph-user-plus" aria-hidden="true"></i>
+      <span id="friendActionLabel">Добавить в друзья</span>
+    </button>
 
     <div class="spatial-location">
       <div class="location-row">
@@ -6291,7 +6801,38 @@
           "Карта Одессы": "Map of Odesa",
           "Первый вход": "Welcome",
           "Александра": "Alexandra",
-          "А": "A"
+          "А": "A",
+          "Трек дня": "Track of the Day",
+          "Сейчас играет": "Track of the Day",
+          "Добавить в друзья": "Add Friend",
+          "Заявка отправлена": "Requested",
+          "В друзьях ✓": "Friends ✓",
+          "Принять заявку": "Accept",
+          "Удалить из друзей": "Remove Friend",
+          "Заявка в друзья": "Friend request",
+          "Заявка принята": "Request accepted",
+          "Вы теперь друзья": "You're now friends",
+          "Пригласить друзей на карту": "Invite Friends to the Map",
+          "Отправь ссылку — вы сразу станете друзьями": "Send a link — you'll become friends instantly",
+          "Поделиться ссылкой": "Share Link",
+          "Скопировать": "Copy",
+          "Пока никого рядом": "No one here yet",
+          "Пригласи друга — и вы сразу появитесь друг у друга в Друзьях.": "Invite a friend and you'll appear in each other's Friends right away.",
+          "Взаимодействия": "Interactions",
+          "Заявки и мосты": "Requests & Bridges",
+          "Новые": "New",
+          "Ранее": "Earlier",
+          "Не в сети": "Offline",
+          "В друзьях": "Friends",
+          "Заявка в друзья отправлена": "Friend request sent",
+          "Теперь вы друзья": "You're now friends",
+          "Друг удалён из друзей": "Friend removed",
+          "Поделиться ссылкой на карту": "Share map link",
+          "Приглашение отправлено": "Invite ready",
+          "Принять": "Accept",
+          "Пока тихо": "Quiet for now",
+          "сейчас": "now",
+          "Сейчас": "Now"
         }
       };
       Object.keys(I18N.en).forEach((source) => {
@@ -6594,6 +7135,7 @@
         updateAvatarInitials();
         updateThemeToggle();
         refreshMapLanguage();
+        if (activeScreen === "signals") renderSignalsScreen();
         document.title =
           currentLang === "en" ? "Reshaps — Odesa" : "Reshaps — Одесса";
       }
@@ -7178,6 +7720,7 @@
       ];
 
       function timezoneForCity(city) {
+        if (city.timezone) return city.timezone;
         if (CITY_TIMEZONES[city.id]) return CITY_TIMEZONES[city.id];
         const offset = Math.round(city.center[0] / 15);
         if (offset === 0) return "UTC";
@@ -7339,6 +7882,14 @@
       let shopToastTimer = null;
       const REAL_PLAYERS = new Map();
       const REAL_CITIES = new Map();
+      const FRIEND_IDS = new Set();
+      const INCOMING_REQUESTS = new Map();
+      const OUTGOING_REQUESTS = new Set();
+      const DEMO_FRIEND_STATE = new Map();
+      let friendshipsLoaded = false;
+      let friendshipsChannel = null;
+      let signalFilter = "all";
+      let signalsLoaded = false;
       let realPlayerMarkers = [];
       let realPlayersChannel = null;
       let signalsChannel = null;
@@ -8486,6 +9037,16 @@
         updateMarkersVisibility();
       }
 
+      function presenceFromLastActive(value) {
+        const lastActiveAt = value ? Date.parse(value) : 0;
+        const age = lastActiveAt ? Date.now() - lastActiveAt : Infinity;
+        return {
+          lastActiveAt,
+          online: age >= 0 && age < 45000,
+          lastSeen: Number.isFinite(age) ? Math.max(0, Math.floor(age / 60000)) : 0
+        };
+      }
+
       function realRowToPlayer(row) {
         if (!row || typeof row.lng !== "number" || typeof row.lat !== "number") {
           return null;
@@ -8498,6 +9059,7 @@
         }
         const gradient = AVATAR_GRADIENTS[hash % AVATAR_GRADIENTS.length];
         const track = row.track && typeof row.track === "object" ? row.track : {};
+        const presence = presenceFromLastActive(row.last_active_at);
         return {
           id: "real-" + String(row.id),
           realId: String(row.id),
@@ -8518,14 +9080,15 @@
             previewUrl: track.previewUrl || "",
             colors: [gradient[0], gradient[1]]
           },
-          online: true,
-          lastSeen: 0,
+          online: presence.online,
+          lastSeen: presence.lastSeen,
+          lastActiveAt: presence.lastActiveAt,
           onLand: true,
           lng: Number(row.lng),
           lat: Number(row.lat),
           gradient,
           photoUrl: row.photo_url || "",
-          friend: true,
+          friend: FRIEND_IDS.has(String(row.id)),
           streakDays: 7,
           activeEffect: row.active_effect || null
         };
@@ -8535,6 +9098,13 @@
         if (!row || !row.id) return;
         if (String(row.id) === String(MY_TG_ID)) return;
         REAL_PLAYERS.set(String(row.id), row);
+        if (
+          activeProfilePlayer?.isRealUser &&
+          String(activeProfilePlayer.realId) === String(row.id)
+        ) {
+          refreshProfilePresence(activeProfilePlayer);
+          updateProfilePresenceDom(activeProfilePlayer);
+        }
       }
 
       function addCityCluster(city, index) {
@@ -9079,7 +9649,7 @@
       function syncMarkers() {
         if (!map) return;
         const zoom = map.getZoom();
-        const clusterMode = zoom < 8.8;
+        const clusterMode = zoom < 8.2;
         const friendsOnly = viewMode === "friends";
         const center = map.getCenter();
         const canvas = map.getCanvas();
@@ -9106,7 +9676,7 @@
           const ll = item.marker.getLngLat();
           const angle = angularDistance(center.lng, center.lat, ll.lng, ll.lat);
           const visible =
-            clusterMode && !clusterRevealInProgress && angle <= 78;
+            clusterMode && !friendsOnly && !clusterRevealInProgress && angle <= 78;
           item.marker.setOpacity(visible ? 1 : 0, 0);
           item.el.style.pointerEvents = visible ? "auto" : "none";
           item.el.setAttribute("aria-hidden", visible ? "false" : "true");
@@ -9118,7 +9688,9 @@
         }
 
         cityMarkers.forEach((item, index) => {
-          const isFriend = Boolean(item.player && item.player.friend);
+          const isFriend = item.player?.isRealUser
+            ? FRIEND_IDS.has(String(item.player.realId))
+            : false;
           const angle = angularDistance(
             center.lng,
             center.lat,
@@ -9148,17 +9720,17 @@
           item.el.style.pointerEvents = visible ? "auto" : "none";
           item.el.setAttribute("aria-hidden", visible ? "false" : "true");
           if (visible && !wasVisible) {
-            item.scale.style.transitionDelay = index * 25 + "ms";
-            item.scale.style.transform = "scale(0.5)";
+            item.scale.style.transitionDelay = index * 20 + "ms";
+            item.scale.style.transform = "scale(0.75)";
             requestAnimationFrame(() => {
               item.scale.style.transform = "scale(1)";
             });
             window.setTimeout(() => {
               item.scale.style.transitionDelay = "0ms";
-            }, 620 + index * 25);
+            }, 620 + index * 20);
           } else if (!visible) {
             item.scale.style.transitionDelay = "0ms";
-            item.scale.style.transform = "scale(0.5)";
+            item.scale.style.transform = "scale(0.75)";
           } else {
             item.scale.style.transform = "scale(1)";
           }
@@ -9709,6 +10281,105 @@
         });
       }
 
+      function clearTrackCard() {
+        const skeleton = $("#trackSkeleton");
+        const vibeTrack = document.querySelector(".vibe-track");
+        const audio = $("#friendPreviewAudio");
+        const cover = $("#trackCover");
+        $("#trackTitle").textContent = "";
+        $("#trackArtist").textContent = "";
+        if (cover) {
+          cover.classList.remove("has-cover");
+          cover.style.background = "";
+          cover.innerHTML = "<span>♪</span>";
+        }
+        if (audio) {
+          audio.pause();
+          audio.removeAttribute("src");
+          audio.load();
+        }
+        if (skeleton) skeleton.hidden = false;
+        if (vibeTrack) {
+          vibeTrack.classList.add("is-loading");
+          vibeTrack.style.opacity = "0";
+          vibeTrack.classList.remove("is-playable");
+        }
+      }
+
+      function renderTrackCard(player, autoplay) {
+        const track = player.track;
+        const skeleton = $("#trackSkeleton");
+        const vibeTrack = document.querySelector(".vibe-track");
+        $("#trackTitle").textContent = track.title || "";
+        $("#trackArtist").textContent = track.artist || "";
+        const cover = $("#trackCover");
+        if (cover) {
+          cover.classList.toggle("has-cover", Boolean(track.cover));
+          cover.style.background = track.cover
+            ? 'url("' +
+              String(track.cover).replace(/"/g, "%22") +
+              '") center / cover no-repeat'
+            : "linear-gradient(145deg, " +
+              (track.colors?.[0] || "#ff9f0a") +
+              ", " +
+              (track.colors?.[1] || "#ff375f") +
+              ")";
+          if (!track.cover) cover.innerHTML = "<span>♪</span>";
+        }
+        const audio = $("#friendPreviewAudio");
+        if (audio) {
+          audio.pause();
+          audio.removeAttribute("src");
+          if (track.previewUrl) audio.src = track.previewUrl;
+          audio.load();
+          if (autoplay && track.previewUrl) {
+            audio.play().catch(() => {});
+          }
+        }
+        if (vibeTrack) {
+          vibeTrack.classList.remove("is-loading");
+          vibeTrack.classList.toggle("is-playable", Boolean(track.previewUrl));
+          vibeTrack.style.opacity = "0";
+          requestAnimationFrame(() => {
+            vibeTrack.style.opacity = "1";
+          });
+        }
+        if (skeleton) skeleton.hidden = true;
+      }
+
+      function beginTrackLoad(player) {
+        clearTrackCard();
+        if (player.isRealUser || player.track.previewUrl) {
+          renderTrackCard(player, !player.isRealUser);
+          return;
+        }
+        hydrateDemoTrack(player);
+      }
+
+      function refreshProfilePresence(player) {
+        if (!player || !player.isRealUser) return;
+        const row = REAL_PLAYERS.get(String(player.realId));
+        if (!row) return;
+        const presence = presenceFromLastActive(row.last_active_at);
+        player.online = presence.online;
+        player.lastSeen = presence.lastSeen;
+        player.lastActiveAt = presence.lastActiveAt;
+      }
+
+      function updateProfilePresenceDom(player) {
+        if (!player || activeProfilePlayer !== player) return;
+        const status = $("#profileStatus");
+        if (!status) return;
+        if (player.online) {
+          status.textContent = "В сети сейчас";
+        } else if (player.lastSeen > 0) {
+          status.textContent = "Был(а) " + player.lastSeen + " мин назад";
+        } else {
+          status.textContent = "Не в сети";
+        }
+        status.classList.toggle("is-offline", !player.online);
+      }
+
       function openProfile(player) {
         if (tg && tg.BackButton) tg.BackButton.hide();
         closeSelfActions();
@@ -9725,60 +10396,16 @@
         $("#profileInitial").textContent = initialFor(player.name);
         $("#profileGender").textContent =
           player.gender === "male" ? "♂ Мужской" : "♀ Женский";
-        $("#profileStatus").textContent = player.online
-          ? "В сети сейчас"
-          : "Был(а) " + player.lastSeen + " мин назад";
-        $("#profileStatus").classList.toggle("is-offline", !player.online);
+        refreshProfilePresence(player);
+        updateProfilePresenceDom(player);
         $("#profileCity").textContent =
           (player.cityName || "Мир") +
           (player.country ? ", " + player.country : "");
         $("#profileInterests").textContent = player.interests || "";
         $("#profileStreakDays").textContent =
           (player.streakDays || 7) + " дн.";
-        $("#trackTitle").textContent = player.track.title;
-        $("#trackArtist").textContent = player.track.artist;
-        const trackCover = $("#trackCover");
-        trackCover.classList.toggle("has-cover", Boolean(player.track.cover));
-        if (player.track.cover) {
-          trackCover.style.backgroundImage =
-            'url("' + String(player.track.cover).replace(/"/g, "%22") + '")';
-        } else {
-          trackCover.style.backgroundImage = "";
-        }
-        trackCover.style.background =
-          player.track.cover
-            ? 'url("' +
-              String(player.track.cover).replace(/"/g, "%22") +
-              '") center / cover no-repeat'
-            : "linear-gradient(145deg, " +
-              player.track.colors[0] +
-              ", " +
-              player.track.colors[1] +
-              ")";
-        const friendAudio = $("#friendPreviewAudio");
-        if (friendAudio) {
-          friendAudio.pause();
-          friendAudio.removeAttribute("src");
-          if (player.track.previewUrl) {
-            friendAudio.src = player.track.previewUrl;
-          }
-          friendAudio.load();
-        }
-        const vibeTrack = document.querySelector(".vibe-track");
-        if (vibeTrack) {
-          vibeTrack.classList.toggle(
-            "is-playable",
-            Boolean(player.track.previewUrl)
-          );
-        }
-        if (
-          friendAudio &&
-          !player.isRealUser &&
-          player.track.previewUrl
-        ) {
-          friendAudio.play().catch(() => {});
-        }
-        hydrateDemoTrack(player);
+        beginTrackLoad(player);
+        updateFriendAction(player);
         $("#waveTile").classList.remove("sent");
         $("#waveLabel").textContent = "Помахать";
         $("#cloudTile").classList.remove("cloud-active");
@@ -9799,6 +10426,8 @@
       function updateProfileClock() {
         if (!activeProfilePlayer) return;
         const player = activeProfilePlayer;
+        refreshProfilePresence(player);
+        updateProfilePresenceDom(player);
         try {
           const time = new Intl.DateTimeFormat("ru-RU", {
             timeZone: player.timezone,
@@ -9932,6 +10561,7 @@
         viewMode = value;
         setSegmentUI(value);
         updateMarkersVisibility();
+        updateFriendsEmpty();
       }
 
       /* ---------- Floating dock / screens ---------- */
@@ -9982,6 +10612,7 @@
         setDockActive(index);
         if (isMap) window.setTimeout(updateMarkersVisibility, 30);
         updateThemeToggleVisibility();
+        updateFriendsEmpty();
       }
 
       function returnToOrbit() {
@@ -10192,83 +10823,245 @@
         {
           id: "coral",
           initials: "А",
+          fromName: "Аня",
           title: "Аня помахала вам",
           meta: "Одесса • центр",
+          type: "wave",
+          badge: "👋",
           color: "#FF6B6B",
           soft: "#FFE7E4",
-          end: Date.now() + 15 * 60 * 1000
+          createdAt: Date.now() - 2 * 60 * 1000
         },
         {
           id: "gold",
           initials: "М",
+          fromName: "Марк",
           title: "VIP-сигнал от Марка",
           meta: "Киев • мост открыт",
+          type: "impulse",
+          badge: "✨",
           color: "#FFB800",
           soft: "#FFF4D6",
-          end: Date.now() + 15 * 60 * 1000
+          createdAt: Date.now() - 9 * 60 * 1000
         },
         {
           id: "blue",
           initials: "Л",
+          fromName: "Лера",
           title: "Шалость от Леры",
           meta: "Одесса • 300 м",
+          type: "freeze",
+          badge: "❄️",
           color: "#0A84FF",
           soft: "#E4F0FF",
-          end: Date.now() + 15 * 60 * 1000
+          createdAt: Date.now() - 28 * 60 * 1000
         }
       ];
 
-      function formatSignalTimer(ms) {
-        const total = Math.max(0, Math.ceil(ms / 1000));
-        return (
-          String(Math.floor(total / 60)).padStart(2, "0") +
-          ":" +
-          String(total % 60).padStart(2, "0")
-        );
+      function signalTimeLabel(createdAt) {
+        const age = Math.max(0, Date.now() - Number(createdAt || Date.now()));
+        const minutes = Math.floor(age / 60000);
+        if (minutes < 1) return currentLang === "en" ? "now" : "сейчас";
+        if (minutes < 60) {
+          return currentLang === "en" ? minutes + "m" : minutes + " мин";
+        }
+        const hours = Math.floor(minutes / 60);
+        if (hours < 24) {
+          return currentLang === "en" ? hours + "h" : hours + " ч";
+        }
+        return currentLang === "en"
+          ? Math.floor(hours / 24) + "d"
+          : Math.floor(hours / 24) + " д";
+      }
+
+      function signalNotificationItems() {
+        const items = SIGNAL_DATA.slice();
+        INCOMING_REQUESTS.forEach((row, fromId) => {
+          const name = realNameForId(fromId);
+          items.push({
+            id: "friend-" + fromId,
+            fromId: String(fromId),
+            fromName: name,
+            title:
+              currentLang === "en"
+                ? name + " wants to add you as a friend"
+                : name + " хочет добавить тебя в друзья",
+            meta: "Заявка в друзья",
+            type: "friend_request",
+            badge: "👤+",
+            color: "#7C6BFF",
+            createdAt: row.created_at ? Date.parse(row.created_at) : Date.now()
+          });
+        });
+        items.sort((a, b) => Number(b.createdAt) - Number(a.createdAt));
+        return items;
+      }
+
+      function resolveSignalPlayer(item) {
+        if (item.fromId) {
+          const row = REAL_PLAYERS.get(String(item.fromId));
+          if (row) return realRowToPlayer(row);
+          return {
+            id: "real-" + item.fromId,
+            realId: String(item.fromId),
+            isRealUser: true,
+            name: item.fromName || "Друг",
+            age: 24,
+            gender: "female",
+            status: "Рядом",
+            cityName: "Мир",
+            country: "",
+            timezone: "Europe/Kyiv",
+            interests: "",
+            track: TRACKS[0],
+            online: false,
+            lastSeen: 8,
+            onLand: true,
+            lng: 0,
+            lat: 0,
+            gradient: AVATAR_GRADIENTS[0],
+            friend: FRIEND_IDS.has(String(item.fromId)),
+            photoUrl: ""
+          };
+        }
+        const pools = Object.values(CITY_PLAYERS_CACHE);
+        for (const players of pools) {
+          const found = players.find((player) => player.name === item.fromName);
+          if (found) return found;
+        }
+        const hash = String(item.fromName || "signal").length;
+        return {
+          id: "signal-" + hash,
+          name: item.fromName || "Друг",
+          age: 22,
+          gender: "female",
+          status: item.meta || "Рядом",
+          cityName: currentCity?.name || "Одесса",
+          country: currentCity?.country || "Украина",
+          timezone: currentCity ? timezoneForCity(currentCity) : "Europe/Kyiv",
+          interests: "Кофе · музыка · прогулки",
+          track: TRACKS[hash % TRACKS.length],
+          online: false,
+          lastSeen: 6,
+          onLand: true,
+          lng: 0,
+          lat: 0,
+          gradient: AVATAR_GRADIENTS[hash % AVATAR_GRADIENTS.length],
+          friend: false
+        };
+      }
+
+      function openSignalPlayer(item) {
+        const player = resolveSignalPlayer(item);
+        if (!player) return;
+        showScreen("map");
+        openProfile(player);
       }
 
       function renderSignalsScreen() {
         const list = $("#signalsList");
+        const skeleton = $("#signalsSkeleton");
         if (!list) return;
-        list.innerHTML = SIGNAL_DATA.map((signal) => {
+        if (!signalsLoaded) {
+          if (skeleton) skeleton.hidden = false;
+          list.innerHTML = "";
+          window.setTimeout(() => {
+            signalsLoaded = true;
+            renderSignalsScreen();
+          }, 550);
+          return;
+        }
+        if (skeleton) skeleton.hidden = true;
+        const filtered = signalNotificationItems().filter((item) => {
+          if (signalFilter === "interactions") {
+            return ["wave", "freeze", "cloud", "impulse"].includes(item.type);
+          }
+          if (signalFilter === "requests") {
+            return ["friend_request", "friend_accept", "bridge", "impulse"].includes(item.type);
+          }
+          return true;
+        });
+        const now = Date.now();
+        const fresh = filtered.filter((item) => now - Number(item.createdAt || now) < 60 * 60 * 1000);
+        const earlier = filtered.filter((item) => now - Number(item.createdAt || now) >= 60 * 60 * 1000);
+        const row = (item) => {
+          const player = resolveSignalPlayer(item);
+          const initial = player?.name?.charAt(0).toUpperCase() || "?";
+          const avatarStyle = player?.photoUrl
+            ? 'background-image:url("' +
+              String(player.photoUrl).replace(/"/g, "%22") +
+              '");background-size:cover;background-position:center'
+            : "background:" +
+              (player?.gradient
+                ? "linear-gradient(145deg," + player.gradient[0] + "," + player.gradient[1] + ")"
+                : item.color || "#8e8e93");
           return (
-            '<article class="signal-card" style="--signal-color:' +
-            signal.color +
-            ";--signal-soft:" +
-            signal.soft +
-            '"><span class="signal-avatar">' +
-            signal.initials +
-            '</span><span class="signal-copy"><span class="signal-title">' +
-            signal.title +
-            '</span><span class="signal-meta">' +
-            signal.meta +
-            '</span><span class="signal-timer" data-signal-end="' +
-            signal.end +
-            '">15:00</span></span><button class="reply-btn" type="button" aria-label="Ответить"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button></article>'
+            '<article class="signal-row" role="button" tabindex="0" data-signal-id="' +
+            String(item.id) +
+            '"><span class="signal-row-avatar" style="--signal-color:' +
+            item.color +
+            ";" +
+            avatarStyle +
+            '">' +
+            initial +
+            '<span class="signal-row-badge">' +
+            (item.badge || "•") +
+            '</span></span><span class="signal-row-copy"><span class="signal-row-title">' +
+            item.title +
+            '</span><span class="signal-row-meta">' +
+            (item.meta || "") +
+            '</span></span><span class="signal-row-time">' +
+            signalTimeLabel(item.createdAt) +
+            "</span>" +
+            (item.type === "friend_request"
+              ? '<button class="signal-accept" type="button" data-accept-id="' +
+                String(item.fromId) +
+                '">Принять</button>'
+              : "") +
+            "</article>"
           );
-        }).join("");
-        list.querySelectorAll(".reply-btn").forEach((button) => {
-          button.addEventListener("click", () => {
-            if (button.classList.contains("sent")) return;
-            successHaptic();
-            button.classList.add("sent");
-            button.innerHTML =
-              '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>';
+        };
+        list.innerHTML =
+          (fresh.length
+            ? '<div class="signal-section-title">Новые</div>' +
+              fresh.map(row).join("")
+            : "") +
+          (earlier.length
+            ? '<div class="signal-section-title">Ранее</div>' +
+              earlier.map(row).join("")
+            : "") ||
+          '<div class="signal-section-title">Новые</div><div class="signal-row-meta" style="padding:16px 4px">Пока тихо</div>';
+        list.querySelectorAll("[data-signal-id]").forEach((element) => {
+          const item = filtered.find((signal) => String(signal.id) === element.dataset.signalId);
+          if (!item) return;
+          const open = () => openSignalPlayer(item);
+          element.addEventListener("click", (event) => {
+            if (event.target.closest("[data-accept-id]")) return;
+            open();
+          });
+          element.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              open();
+            }
           });
         });
-        updateSignalTimers();
+        list.querySelectorAll("[data-accept-id]").forEach((button) => {
+          button.addEventListener("click", async (event) => {
+            event.stopPropagation();
+            await acceptFriendRequest(button.dataset.acceptId);
+            renderSignalsScreen();
+          });
+        });
       }
 
       function updateSignalTimers() {
-        document.querySelectorAll("[data-signal-end]").forEach((el) => {
-          const left = Number(el.dataset.signalEnd) - Date.now();
-          el.textContent = left > 0 ? formatSignalTimer(left) : "истёк";
-        });
+        if (activeScreen === "signals") renderSignalsScreen();
       }
 
       function startSignalsTimer() {
         if (signalsTimer) return;
-        signalsTimer = setInterval(updateSignalTimers, 1000);
+        signalsTimer = setInterval(updateSignalTimers, 60000);
       }
 
       /* ---------- Profile screen ---------- */
@@ -10372,7 +11165,7 @@
         if (playerHeartbeatTimer) return;
         playerHeartbeatTimer = window.setInterval(() => {
           if (document.visibilityState === "visible") syncMyPlayer();
-        }, 60000);
+        }, 30000);
       }
 
       function showDynamicToast(title, meta, icon, tone) {
@@ -10459,21 +11252,25 @@
         const from = row.from_name || "Друг";
         const type = row.type || "wave";
         const map = {
-          wave: { title: from + " помахал(а) тебе", color: "#FF6B6B", soft: "#FFE7E4" },
-          freeze: { title: from + " заморозил(а) тебя", color: "#64D2FF", soft: "#E4F6FF" },
-          cloud: { title: from + " накрыл(а) тебя тучей", color: "#8E8E93", soft: "#EFEFF3" },
-          bridge: { title: from + " зажёг(а) мост", color: "#FFB800", soft: "#FFF4D6" },
-          impulse: { title: "VIP-импульс от " + from, color: "#BF5AF2", soft: "#F5E9FF" }
+          wave: { title: from + " помахал(а) тебе", color: "#FF6B6B", soft: "#FFE7E4", badge: "👋" },
+          freeze: { title: from + " заморозил(а) тебя", color: "#64D2FF", soft: "#E4F6FF", badge: "❄️" },
+          cloud: { title: from + " накрыл(а) тебя тучей", color: "#8E8E93", soft: "#EFEFF3", badge: "☁️" },
+          bridge: { title: from + " зажёг(а) мост", color: "#FFB800", soft: "#FFF4D6", badge: "🌉" },
+          impulse: { title: "VIP-импульс от " + from, color: "#BF5AF2", soft: "#F5E9FF", badge: "✨" }
         };
         const info = map[type] || map.wave;
         SIGNAL_DATA.unshift({
           id: "rt-" + id,
+          fromId: row.from_id ? String(row.from_id) : "",
+          fromName: from,
           initials: translateName(from).charAt(0).toUpperCase(),
           title: info.title,
           meta: "Telegram • сейчас",
+          type,
+          badge: info.badge,
           color: info.color,
           soft: info.soft,
-          end: Date.now() + 15 * 60 * 1000
+          createdAt: row.created_at ? Date.parse(row.created_at) : Date.now()
         });
         if (SIGNAL_DATA.length > 20) SIGNAL_DATA.pop();
         if (activeScreen === "signals") {
@@ -10487,6 +11284,28 @@
 
       function handleIncomingSignal(row) {
         if (!row || String(row.to_id) !== String(MY_TG_ID)) return;
+        if (row.type === "friend_request") {
+          newSignals += 1;
+          $("#signalDot")?.classList.remove("is-hidden");
+          showDynamicToast(
+            "Заявка в друзья",
+            (row.from_name || "Друг") + " • Reshaps",
+            "ph-user-circle-plus",
+            "#7c6bff"
+          );
+          loadFriendships();
+          return;
+        }
+        if (row.type === "friend_accept") {
+          showDynamicToast(
+            "Заявка принята",
+            (row.from_name || "Друг") + " • Reshaps",
+            "ph-check-circle",
+            "#34c759"
+          );
+          loadFriendships();
+          return;
+        }
         addIncomingSignalToFeed(row);
         if (activeSheet) closeAllSheets();
         if (row.type === "freeze") {
@@ -10570,6 +11389,366 @@
         } catch (error) {
           console.warn("Supabase realtime:", error?.message || error);
         }
+      }
+
+      function friendTargetId(player) {
+        if (!player) return "";
+        return String(player.realId || player.id || "");
+      }
+
+      function friendStateFor(player) {
+        const target = friendTargetId(player);
+        if (!target || target === String(MY_TG_ID)) return "self";
+        if (player && !player.isRealUser) {
+          return DEMO_FRIEND_STATE.get(target) || "none";
+        }
+        if (FRIEND_IDS.has(target)) return "accepted";
+        if (INCOMING_REQUESTS.has(target)) return "incoming";
+        if (OUTGOING_REQUESTS.has(target)) return "outgoing";
+        return "none";
+      }
+
+      function showSocialToast(message) {
+        if (activeScreen === "profile") {
+          showProfileToast(message);
+        } else {
+          showDynamicToast(
+            message,
+            "Reshaps • сейчас",
+            "ph-check-circle",
+            "#34c759"
+          );
+        }
+      }
+
+      function updateFriendAction(player = activeProfilePlayer) {
+        const button = $("#friendActionBtn");
+        const label = $("#friendActionLabel");
+        if (!button || !label) return;
+        if (!player) {
+          button.hidden = true;
+          return;
+        }
+        const state = friendStateFor(player);
+        button.hidden = state === "self";
+        button.classList.toggle("is-friend", state === "accepted");
+        button.classList.toggle("is-requested", state === "outgoing");
+        button.dataset.friendState = state;
+        const icon = button.querySelector("i");
+        if (icon) {
+          icon.className =
+            state === "accepted"
+              ? "ph-duotone ph-check-circle"
+              : state === "incoming"
+                ? "ph-duotone ph-user-circle-plus"
+                : state === "outgoing"
+                  ? "ph-duotone ph-clock"
+                  : "ph-duotone ph-user-plus";
+        }
+        label.textContent =
+          state === "accepted"
+            ? "В друзьях ✓"
+            : state === "incoming"
+              ? "Принять заявку"
+              : state === "outgoing"
+                ? "Заявка отправлена"
+                : "Добавить в друзья";
+      }
+
+      function realNameForId(id) {
+        const row = REAL_PLAYERS.get(String(id));
+        return row?.name || row?.username || "Друг";
+      }
+
+      async function sendFriendRequest(player) {
+        const target = friendTargetId(player);
+        if (!target || target === String(MY_TG_ID)) return;
+        if (!player.isRealUser) {
+          DEMO_FRIEND_STATE.set(target, "outgoing");
+          updateFriendAction(player);
+          showSocialToast("Заявка отправлена");
+          return;
+        }
+        if (!sb) return;
+        try {
+          const { error } = await sb.from("friendships").upsert(
+            {
+              user_id: String(MY_TG_ID),
+              friend_id: target,
+              status: "pending"
+            },
+            { onConflict: "user_id,friend_id" }
+          );
+          if (error) throw error;
+          await sb.from("signals").insert({
+            from_id: String(MY_TG_ID),
+            from_name: MY_PROFILE.name,
+            to_id: target,
+            type: "friend_request"
+          });
+          OUTGOING_REQUESTS.add(target);
+          updateFriendAction(player);
+          showSocialToast("Заявка отправлена");
+        } catch (error) {
+          console.warn("Friend request:", error?.message || error);
+          showSocialToast("Не удалось отправить заявку");
+        }
+      }
+
+      async function acceptFriendRequest(fromId) {
+        if (!sb || !fromId) return;
+        try {
+          const { error: updateError } = await sb
+            .from("friendships")
+            .update({ status: "accepted" })
+            .eq("user_id", String(fromId))
+            .eq("friend_id", String(MY_TG_ID));
+          if (updateError) throw updateError;
+          const { error: mirrorError } = await sb.from("friendships").upsert(
+            {
+              user_id: String(MY_TG_ID),
+              friend_id: String(fromId),
+              status: "accepted"
+            },
+            { onConflict: "user_id,friend_id" }
+          );
+          if (mirrorError) throw mirrorError;
+          await sb.from("signals").insert({
+            from_id: String(MY_TG_ID),
+            from_name: MY_PROFILE.name,
+            to_id: String(fromId),
+            type: "friend_accept"
+          });
+          INCOMING_REQUESTS.delete(String(fromId));
+          OUTGOING_REQUESTS.delete(String(fromId));
+          FRIEND_IDS.add(String(fromId));
+          if (activeProfilePlayer && friendTargetId(activeProfilePlayer) === String(fromId)) {
+            updateFriendAction(activeProfilePlayer);
+          }
+          showSocialToast("Теперь вы друзья");
+          await loadFriendships();
+        } catch (error) {
+          console.warn("Accept friend:", error?.message || error);
+          showSocialToast("Не удалось принять заявку");
+        }
+      }
+
+      async function removeFriend(target) {
+        const id = String(target || "");
+        if (!id) return;
+        if (!sb) return;
+        try {
+          await sb
+            .from("friendships")
+            .delete()
+            .eq("user_id", String(MY_TG_ID))
+            .eq("friend_id", id);
+          await sb
+            .from("friendships")
+            .delete()
+            .eq("user_id", id)
+            .eq("friend_id", String(MY_TG_ID));
+          FRIEND_IDS.delete(id);
+          INCOMING_REQUESTS.delete(id);
+          OUTGOING_REQUESTS.delete(id);
+          if (activeProfilePlayer && friendTargetId(activeProfilePlayer) === id) {
+            updateFriendAction(activeProfilePlayer);
+          }
+          showSocialToast("Друг удалён из друзей");
+          await loadFriendships();
+        } catch (error) {
+          console.warn("Remove friend:", error?.message || error);
+        }
+      }
+
+      async function handleFriendAction() {
+        const player = activeProfilePlayer;
+        if (!player) return;
+        const target = friendTargetId(player);
+        const state = friendStateFor(player);
+        if (state === "accepted") {
+          await removeFriend(target);
+        } else if (state === "incoming") {
+          await acceptFriendRequest(target);
+        } else if (state === "outgoing") {
+          showSocialToast("Заявка отправлена");
+        } else if (state === "none") {
+          await sendFriendRequest(player);
+        }
+      }
+
+      function applyFriendshipRows(rows) {
+        FRIEND_IDS.clear();
+        INCOMING_REQUESTS.clear();
+        OUTGOING_REQUESTS.clear();
+        (rows || []).forEach((row) => {
+          const userId = String(row.user_id || "");
+          const friendId = String(row.friend_id || "");
+          if (!userId || !friendId) return;
+          if (row.status === "accepted") {
+            if (userId === String(MY_TG_ID)) FRIEND_IDS.add(friendId);
+            else if (friendId === String(MY_TG_ID)) FRIEND_IDS.add(userId);
+          } else if (row.status === "pending") {
+            if (friendId === String(MY_TG_ID)) INCOMING_REQUESTS.set(userId, row);
+            if (userId === String(MY_TG_ID)) OUTGOING_REQUESTS.add(friendId);
+          }
+        });
+        friendshipsLoaded = true;
+        REAL_PLAYERS.forEach((row, id) => {
+          if (FRIEND_IDS.has(String(id))) row.friend = true;
+          else delete row.friend;
+        });
+        refreshRealPagesForFriends();
+      }
+
+      function refreshRealPagesForFriends() {
+        if (currentCity) addRealPlayerMarkers(currentCity);
+        updateMarkersVisibility();
+        updateFriendsEmpty();
+        if (activeProfilePlayer) updateFriendAction(activeProfilePlayer);
+        if (activeScreen === "signals") renderSignalsScreen();
+      }
+
+      async function loadFriendships() {
+        if (!sb) {
+          friendshipsLoaded = true;
+          updateFriendsEmpty();
+          return;
+        }
+        try {
+          const { data, error } = await sb
+            .from("friendships")
+            .select("*")
+            .or(`user_id.eq.${MY_TG_ID},friend_id.eq.${MY_TG_ID}`);
+          if (error) throw error;
+          applyFriendshipRows(data || []);
+          if (!friendshipsChannel) {
+            friendshipsChannel = sb
+              .channel("live-friendships")
+              .on(
+                "postgres_changes",
+                { event: "*", schema: "public", table: "friendships" },
+                () => loadFriendships()
+              )
+              .subscribe();
+          }
+        } catch (error) {
+          console.warn("Friendships:", error?.message || error);
+          friendshipsLoaded = true;
+          refreshRealPagesForFriends();
+        }
+      }
+
+      function updateFriendsEmpty() {
+        const overlay = $("#friendsEmpty");
+        if (!overlay) return;
+        overlay.hidden = !(
+          activeScreen === "map" &&
+          viewMode === "friends" &&
+          friendshipsLoaded &&
+          FRIEND_IDS.size === 0
+        );
+      }
+
+      function inviteLink() {
+        return (
+          "https://t.me/reshapsbot?start=ref_" +
+          encodeURIComponent(String(MY_TG_ID))
+        );
+      }
+
+      function inviteMessage() {
+        return currentLang === "en"
+          ? "Join me on the Reshaps map"
+          : "Присоединяйся ко мне на карте Reshaps";
+      }
+
+      async function shareInvite() {
+        const link = inviteLink();
+        const text = inviteMessage();
+        try {
+          if (tg?.openTelegramLink) {
+            tg.openTelegramLink(
+              "https://t.me/share/url?url=" +
+                encodeURIComponent(link) +
+                "&text=" +
+                encodeURIComponent(text)
+            );
+          } else if (navigator.share) {
+            await navigator.share({ title: "Reshaps", text, url: link });
+          } else {
+            await copyInvite();
+          }
+        } catch (e) {}
+      }
+
+      async function copyInvite() {
+        const link = inviteLink();
+        try {
+          await navigator.clipboard.writeText(link);
+        } catch (e) {
+          const area = document.createElement("textarea");
+          area.value = link;
+          document.body.appendChild(area);
+          area.select();
+          document.execCommand("copy");
+          area.remove();
+        }
+        showSocialToast("Ссылка скопирована");
+      }
+
+      async function acceptInviteParam() {
+        if (!sb) return;
+        let ref = "";
+        try {
+          const params = new URLSearchParams(window.location.search);
+          ref =
+            params.get("ref") ||
+            params.get("start") ||
+            tg?.initDataUnsafe?.start_param ||
+            "";
+        } catch (e) {}
+        if (!ref.startsWith("ref_")) return;
+        const inviter = ref.slice(4);
+        if (!inviter || inviter === String(MY_TG_ID)) return;
+        try {
+          await sb.from("friendships").upsert(
+            {
+              user_id: String(MY_TG_ID),
+              friend_id: inviter,
+              status: "accepted"
+            },
+            { onConflict: "user_id,friend_id" }
+          );
+          await sb.from("friendships").upsert(
+            {
+              user_id: inviter,
+              friend_id: String(MY_TG_ID),
+              status: "accepted"
+            },
+            { onConflict: "user_id,friend_id" }
+          );
+          await loadFriendships();
+        } catch (error) {
+          console.warn("Invite accept:", error?.message || error);
+        }
+      }
+
+      function setupFriendsUI() {
+        $("#friendActionBtn")?.addEventListener("click", handleFriendAction);
+        $("#inviteShareBtn")?.addEventListener("click", shareInvite);
+        $("#inviteCopyBtn")?.addEventListener("click", copyInvite);
+        $("#friendsShareBtn")?.addEventListener("click", shareInvite);
+        $("#friendsCopyBtn")?.addEventListener("click", copyInvite);
+        document.querySelectorAll("[data-signal-filter]").forEach((button) => {
+          button.addEventListener("click", () => {
+            signalFilter = button.dataset.signalFilter || "all";
+            document.querySelectorAll("[data-signal-filter]").forEach((item) => {
+              item.classList.toggle("active", item === button);
+            });
+            renderSignalsScreen();
+          });
+        });
       }
 
       function shopProduct(id) {
@@ -11249,7 +12428,15 @@
             tracks.find((item) => item.previewUrl && item.artwork) ||
             tracks.find((item) => item.previewUrl) ||
             tracks[0];
-          if (!picked) return;
+          if (!picked) {
+            if (
+              activeProfilePlayer === player &&
+              $("#profileCard").classList.contains("open")
+            ) {
+              renderTrackCard(player, false);
+            }
+            return;
+          }
           track.title = picked.trackName || track.title;
           track.artist = picked.artistName || track.artist;
           track.cover = picked.artwork || track.cover || "";
@@ -11261,26 +12448,7 @@
           ) {
             return;
           }
-          $("#trackTitle").textContent = track.title;
-          $("#trackArtist").textContent = track.artist;
-          const cover = $("#trackCover");
-          if (cover && track.cover) {
-            cover.classList.add("has-cover");
-            cover.style.background =
-              'url("' +
-              String(track.cover).replace(/"/g, "%22") +
-              '") center / cover no-repeat';
-          }
-          const audio = $("#friendPreviewAudio");
-          if (audio && track.previewUrl) {
-            audio.src = track.previewUrl;
-            audio.load();
-            audio.play().catch(() => {});
-          }
-          document.querySelector(".vibe-track")?.classList.toggle(
-            "is-playable",
-            Boolean(track.previewUrl)
-          );
+          renderTrackCard(player, true);
         });
       }
 
@@ -11425,7 +12593,7 @@
           openCityPicker();
         });
 
-        $("#inviteFriendsBtn").addEventListener("click", () => {
+        $("#inviteFriendsBtn")?.addEventListener("click", () => {
           const link = "https://t.me/reshapsbot?start=invite";
           const text = "Загляни в Reshaps — карта людей рядом";
           try {
@@ -11592,7 +12760,8 @@
               center: [item.longitude, item.latitude],
               targetCount,
               isLarge,
-              points: []
+              points: [],
+              timezone: item.timezone || ""
             });
           });
         }
@@ -12034,6 +13203,7 @@
       startPlayerRotationTimer();
       initLanguage();
       setupThemeToggle();
+      setupFriendsUI();
       setupProfileUI();
       setupOnboarding();
       window.setInterval(updateShopActiveTimers, 1000);
@@ -12055,6 +13225,7 @@
       }, 4000);
       lockAppUntilHome();
       initSupabaseRealtime();
+      loadFriendships().then(() => acceptInviteParam());
       bootstrapApp();
     })();
   </script>

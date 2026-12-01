@@ -188,10 +188,24 @@ interface TelegramWebhookUpdate {
   };
 }
 
-async function sendMapButton(chatId: number): Promise<void> {
+async function sendMapButton(chatId: number, startPayload?: string): Promise<void> {
   if (!BOT_TOKEN || !PUBLIC_APP_URL) {
     console.warn('[bot] PUBLIC_APP_URL или BOT_TOKEN не заданы');
     return;
+  }
+
+  let appUrl = PUBLIC_APP_URL;
+  if (startPayload) {
+    try {
+      const url = new URL(PUBLIC_APP_URL);
+      url.searchParams.set(
+        'ref',
+        startPayload.startsWith('ref_') ? startPayload.slice(4) : startPayload
+      );
+      appUrl = url.toString();
+    } catch {
+      appUrl = PUBLIC_APP_URL;
+    }
   }
 
   const api = `https://api.telegram.org/bot${BOT_TOKEN}`;
@@ -204,7 +218,7 @@ async function sendMapButton(chatId: number): Promise<void> {
         text: 'Локатор готов. Открой и проверь:',
         reply_markup: {
           inline_keyboard: [
-            [{ text: 'Открыть Локатор', web_app: { url: PUBLIC_APP_URL } }],
+            [{ text: 'Открыть Локатор', web_app: { url: appUrl } }],
           ],
         },
       }),
@@ -218,7 +232,7 @@ async function sendMapButton(chatId: number): Promise<void> {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         chat_id: chatId,
-        menu_button: { type: 'web_app', text: 'Локатор', web_app: { url: PUBLIC_APP_URL } },
+        menu_button: { type: 'web_app', text: 'Локатор', web_app: { url: appUrl } },
       }),
     });
 
@@ -283,7 +297,8 @@ async function handleBotWebhook(req: IncomingMessage, res: ServerResponse): Prom
 
   if (chatId && (chatType === 'private' || !chatType) && text.startsWith('/start')) {
     console.log(`[bot] start user=${message?.from?.id ?? chatId}`);
-    await sendMapButton(chatId);
+    const startPayload = text.split(/\s+/)[1];
+    await sendMapButton(chatId, startPayload);
   }
 
   sendJson(res, 200, { ok: true });
