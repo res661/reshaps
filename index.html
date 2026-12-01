@@ -5520,11 +5520,6 @@
     <span aria-hidden="true">↩</span> Домой
   </button>
 
-  <button class="map-theme-toggle" id="mapThemeToggle" type="button" aria-label="Тема карты: авто">
-    <span class="map-theme-glyph" id="mapThemeGlyph" aria-hidden="true">☀️</span>
-    <span class="map-theme-auto" id="mapThemeAuto" aria-hidden="true">A</span>
-  </button>
-
   <div class="dynamic-toast" id="dynamicToast" role="status" aria-live="polite">
     <span class="dynamic-toast-icon"><i class="ph-duotone ph-bell-ringing"></i></span>
     <span class="dynamic-toast-copy">
@@ -6689,19 +6684,26 @@
 
       const MAP_THEMES = {
         light: {
-          background: "#f4f3ef",
+          background: "#f2f4ec",
+          globeLand: "#e1efd8",
           water: "#3498f5",
-          park: "#b8e994",
+          waterDeep: "#1e78d6",
+          waterMid: "#3498f5",
+          waterAqua: "#4ea8de",
+          park: "#b7e4c7",
+          parkNear: "#cdeac0",
+          wood: "#8fd6b3",
+          woodNear: "#74c69d",
           parkEdge: "#a4d982",
-          cream: "#f4f3ef",
+          cream: "#f2f4ec",
           road: "#ffffff",
-          majorRoad: "#f7b731",
-          casing: "#e8dfcf",
-          majorCasing: "#e3a51e",
-          minorCasing: "#e8e2d7",
+          majorRoad: "#f5b841",
+          casing: "#e2dfd9",
+          majorCasing: "#df9a26",
+          minorCasing: "#e2dfd9",
           path: "#f6f2e9",
-          building: "#ffffff",
-          buildingEdge: "#e5e4dd",
+          building: "#eae6df",
+          buildingEdge: "#d5cfc4",
           boundary: "#cbd5c5",
           label: "#5c6a60",
           labelStrong: "#26362b",
@@ -6731,6 +6733,7 @@
         },
         dark: {
           background: "#1e2a42",
+          globeLand: "#1e2a42",
           water: "#133e7c",
           park: "#19423a",
           parkEdge: "#245a4f",
@@ -6789,12 +6792,13 @@
       }
 
       function detectMapTheme() {
-        if (themeMode === "auto") return autoThemeForNow();
-        return themeMode === "day" ? "light" : "dark";
+        // Temporarily locked to the polished daytime palette.
+        return "light";
       }
 
       let mapTheme = detectMapTheme();
       const COLORS = { ...MAP_THEMES[mapTheme] };
+      let lastMapBackground = "";
 
       const AVATAR_NAMES = [
         "Александра", "Марк", "Лера", "Тимур", "Соня",
@@ -7106,11 +7110,70 @@
       ];
 
       const TRACKS = [
-        { title: "Nightcall", artist: "Kavinsky", colors: ["#FF2D55", "#FF9F0A"] },
-        { title: "Sofia", artist: "Clairo", colors: ["#BF5AF2", "#FF375F"] },
-        { title: "Sunset Lover", artist: "Petit Biscuit", colors: ["#0A84FF", "#64D2FF"] },
-        { title: "Midnight City", artist: "M83", colors: ["#5E5CE6", "#FF2D55"] },
-        { title: "Instant Crush", artist: "Daft Punk", colors: ["#FF9F0A", "#FF375F"] }
+        {
+          title: "FE!N",
+          artist: "Travis Scott",
+          query: "Travis Scott FE!N",
+          colors: ["#FF6B00", "#FF2D55"],
+          cover: "",
+          previewUrl: ""
+        },
+        {
+          title: "Not Like Us",
+          artist: "Kendrick Lamar",
+          query: "Kendrick Lamar Not Like Us",
+          colors: ["#5E5CE6", "#0A84FF"],
+          cover: "",
+          previewUrl: ""
+        },
+        {
+          title: "TIMELESS",
+          artist: "Playboi Carti",
+          query: "Playboi Carti TIMELESS",
+          colors: ["#FF375F", "#BF5AF2"],
+          cover: "",
+          previewUrl: ""
+        },
+        {
+          title: "Bandit",
+          artist: "Don Toliver",
+          query: "Don Toliver Bandit",
+          colors: ["#FF9F0A", "#FFD60A"],
+          cover: "",
+          previewUrl: ""
+        },
+        {
+          title: "BAND4BAND",
+          artist: "Central Cee",
+          query: "Central Cee BAND4BAND",
+          colors: ["#30D158", "#0A84FF"],
+          cover: "",
+          previewUrl: ""
+        },
+        {
+          title: "Rich Baby Daddy",
+          artist: "Drake",
+          query: "Drake Rich Baby Daddy",
+          colors: ["#BF5AF2", "#FF375F"],
+          cover: "",
+          previewUrl: ""
+        },
+        {
+          title: "Breathe",
+          artist: "Yeat",
+          query: "Yeat Breathe",
+          colors: ["#64D2FF", "#5E5CE6"],
+          cover: "",
+          previewUrl: ""
+        },
+        {
+          title: "Type Shit",
+          artist: "Future",
+          query: "Future Type Shit",
+          colors: ["#FFD60A", "#FF6B35"],
+          cover: "",
+          previewUrl: ""
+        }
       ];
 
       function timezoneForCity(city) {
@@ -7634,9 +7697,35 @@
           dragRotate: true,
           touchZoomRotate: true,
           touchPitch: true,
+          dragPan: {
+            linearity: 0.25,
+            deceleration: 2200,
+            maxSpeed: 1400
+          },
+          scrollZoom: { around: "center" },
           fadeDuration: 150,
           maxTileCacheSize: 50
         });
+
+        const smoothEase = (time) =>
+          time < 0.5
+            ? 2 * time * time
+            : 1 - Math.pow(-2 * time + 2, 2) / 2;
+        const nativeFlyTo = map.flyTo.bind(map);
+        map.flyTo = (options = {}) =>
+          nativeFlyTo({
+            ...options,
+            curve: 1.35,
+            speed: 0.9,
+            essential: true
+          });
+        const nativeEaseTo = map.easeTo.bind(map);
+        map.easeTo = (options = {}) =>
+          nativeEaseTo({
+            ...options,
+            essential: true,
+            easing: options.easing || smoothEase
+          });
 
         map.on("load", onMapLoad);
         map.on("style.load", () => {
@@ -7729,12 +7818,68 @@
 
       function recolorMap() {
         const layers = map.getStyle().layers || [];
+        const waterColor = [
+          "interpolate", ["linear"], ["zoom"],
+          0, COLORS.waterDeep,
+          4, COLORS.waterDeep,
+          5, COLORS.waterMid,
+          10, COLORS.waterMid,
+          11, COLORS.waterAqua,
+          24, COLORS.waterAqua
+        ];
+        const woodColor = [
+          "interpolate", ["linear"], ["zoom"],
+          0, COLORS.wood,
+          4, COLORS.wood,
+          6, COLORS.wood,
+          11, COLORS.woodNear,
+          24, COLORS.woodNear
+        ];
+        const parkColor = [
+          "interpolate", ["linear"], ["zoom"],
+          0, COLORS.park,
+          4, COLORS.park,
+          6, COLORS.park,
+          11, COLORS.parkNear,
+          24, COLORS.parkNear
+        ];
+        const majorWidth = [
+          "interpolate", ["linear"], ["zoom"],
+          8, 0.6, 12, 1.8, 15, 4, 24, 6
+        ];
+        const majorCasingWidth = [
+          "interpolate", ["linear"], ["zoom"],
+          8, 0.9, 12, 2.3, 15, 4.8, 24, 7
+        ];
+        const minorWidth = [
+          "interpolate", ["linear"], ["zoom"],
+          8, 0.4, 12, 1, 15, 2.2, 24, 3.6
+        ];
+        const minorCasingWidth = [
+          "interpolate", ["linear"], ["zoom"],
+          8, 0.6, 12, 1.4, 15, 2.8, 24, 4.4
+        ];
         setPaint("background", "background-color", COLORS.background);
         setPaint("background", "background-opacity", 1);
 
         for (const layer of layers) {
           const id = layer.id;
           const type = layer.type;
+          const isLandscape =
+            id === "park" ||
+            id === "park_outline" ||
+            id === "landuse_residential" ||
+            id.includes("landcover") ||
+            id.includes("landuse") ||
+            id.includes("wood") ||
+            id.includes("forest") ||
+            id.includes("grass") ||
+            id.includes("scrub");
+          if (isLandscape) {
+            try {
+              map.setLayerZoomRange(id, 0, 24);
+            } catch (e) {}
+          }
 
           if (
             id === "natural_earth" ||
@@ -7748,8 +7893,7 @@
             id === "road_area_pattern" ||
             id.startsWith("ferry") ||
             id.startsWith("route") ||
-            id.startsWith("aeroway") ||
-            id === "landcover_wetland"
+            id.startsWith("aeroway")
           ) {
             hideLayer(id);
             continue;
@@ -7757,20 +7901,26 @@
 
           if (type === "fill") {
             if (id === "water") {
-              setPaint(id, "fill-color", COLORS.water);
+              setPaint(id, "fill-color", waterColor);
               setPaint(id, "fill-opacity", 1);
             } else if (
               id === "park" ||
               id === "landcover_wood" ||
+              id === "landcover_forest" ||
+              id === "landcover_scrub" ||
               id === "landcover_grass" ||
               id === "landcover_wetland" ||
               id === "landuse_pitch" ||
               id === "landuse_track"
             ) {
-              setPaint(id, "fill-color", COLORS.park);
-              setPaint(id, "fill-opacity", id === "park" ? 0.8 : 0.55);
+              const isWood =
+                id.includes("wood") ||
+                id.includes("forest") ||
+                id.includes("scrub");
+              setPaint(id, "fill-color", isWood ? woodColor : parkColor);
+              setPaint(id, "fill-opacity", 0.88);
               setPaint(id, "fill-outline-color", COLORS.parkEdge);
-              if (id === "landcover_wood") {
+              if (isWood) {
                 try {
                   map.setPaintProperty(id, "fill-pattern", null);
                 } catch (e) {}
@@ -7785,10 +7935,10 @@
               setPaint(id, "fill-color", COLORS.ice);
             } else if (id === "building") {
               setPaint(id, "fill-color", COLORS.building);
-              setPaint(id, "fill-opacity", 0.8);
+              setPaint(id, "fill-opacity", 0.9);
               setPaint(id, "fill-outline-color", COLORS.buildingEdge);
             } else if (id.startsWith("landuse_") || id.startsWith("landcover_")) {
-              setPaint(id, "fill-color", COLORS.cream);
+              setPaint(id, "fill-color", COLORS.background);
               setPaint(id, "fill-opacity", 0.9);
             }
           }
@@ -7797,7 +7947,7 @@
             if (id === "park_outline") {
               setPaint(id, "line-color", COLORS.parkEdge);
             } else if (id.startsWith("waterway")) {
-              setPaint(id, "line-color", COLORS.water);
+              setPaint(id, "line-color", waterColor);
               setPaint(id, "line-opacity", 1);
             } else if (id.startsWith("boundary")) {
               setPaint(id, "line-color", COLORS.boundary);
@@ -7807,21 +7957,36 @@
                 id.includes("motorway") ||
                 id.includes("trunk") ||
                 id.includes("primary");
+              try {
+                setLayout(id, "line-cap", "round");
+                setLayout(id, "line-join", "round");
+              } catch (e) {}
               if (id.includes("casing")) {
                 setPaint(
                   id,
                   "line-color",
                   isMajorRoad ? COLORS.majorCasing : COLORS.minorCasing
                 );
+                setPaint(
+                  id,
+                  "line-width",
+                  isMajorRoad ? majorCasingWidth : minorCasingWidth
+                );
                 setPaint(id, "line-opacity", 1);
               } else if (id.includes("path") || id.includes("pedestrian")) {
                 setPaint(id, "line-color", COLORS.path);
+                setPaint(id, "line-width", minorWidth);
                 setPaint(id, "line-opacity", 1);
               } else {
                 setPaint(
                   id,
                   "line-color",
                   isMajorRoad ? COLORS.majorRoad : COLORS.road
+                );
+                setPaint(
+                  id,
+                  "line-width",
+                  isMajorRoad ? majorWidth : minorWidth
                 );
                 setPaint(id, "line-opacity", 1);
               }
@@ -7830,7 +7995,6 @@
               !id.startsWith("waterway") &&
               !id.startsWith("park")
             ) {
-              // ferry/aeroway/служебные линии — в спокойный светлый цвет.
               setPaint(id, "line-color", COLORS.casing);
               setPaint(id, "line-opacity", 0.8);
             }
@@ -7873,12 +8037,12 @@
 
         // 3D-здания: молочный макет из матового пластика.
         try {
-          map.setLayerZoomRange("building-3d", 13.8, 24);
+          map.setLayerZoomRange("building-3d", 14, 24);
           setPaint("building-3d", "fill-extrusion-color", COLORS.building);
-          setPaint("building-3d", "fill-extrusion-opacity", 0.85);
+          setPaint("building-3d", "fill-extrusion-opacity", 0.92);
           setPaint("building-3d", "fill-extrusion-vertical-gradient", true);
-          setPaint("building-3d", "fill-extrusion-ambient-occlusion-intensity", 0.35);
-          setPaint("building-3d", "fill-extrusion-ambient-occlusion-radius", 2);
+          setPaint("building-3d", "fill-extrusion-ambient-occlusion-intensity", 0.4);
+          setPaint("building-3d", "fill-extrusion-ambient-occlusion-radius", 2.4);
         } catch (e) {}
 
         map.setLight({
@@ -7925,10 +8089,18 @@
       }
 
       function updateMapAtmosphere() {
-        document.body.classList.toggle(
-          "globe-atmosphere",
-          Boolean(map && map.getZoom() < 5.2)
-        );
+        const globe = Boolean(map && map.getZoom() < 5.2);
+        document.body.classList.toggle("globe-atmosphere", globe);
+        const mapElement = document.getElementById("map");
+        if (mapElement) {
+          const background = globe
+            ? COLORS.globeLand || COLORS.background
+            : COLORS.background;
+          if (background !== lastMapBackground) {
+            mapElement.style.background = background;
+            lastMapBackground = background;
+          }
+        }
       }
 
       function updateThemeToggle() {
@@ -9569,9 +9741,17 @@
         if (vibeTrack) {
           vibeTrack.classList.toggle(
             "is-playable",
-            Boolean(player.isRealUser && player.track.previewUrl)
+            Boolean(player.track.previewUrl)
           );
         }
+        if (
+          friendAudio &&
+          !player.isRealUser &&
+          player.track.previewUrl
+        ) {
+          friendAudio.play().catch(() => {});
+        }
+        hydrateDemoTrack(player);
         $("#waveTile").classList.remove("sent");
         $("#waveLabel").textContent = "Помахать";
         $("#cloudTile").classList.remove("cloud-active");
@@ -11023,6 +11203,60 @@
         document.body.appendChild(script);
       }
 
+      function hydrateDemoTrack(player) {
+        const track = player && player.track;
+        if (
+          !track ||
+          player.isRealUser ||
+          track.previewUrl ||
+          track._hydrating
+        ) {
+          return;
+        }
+        track._hydrating = true;
+        const query =
+          track.query || [track.artist, track.title].filter(Boolean).join(" ");
+        searchMusicTracks(query, (tracks) => {
+          track._hydrating = false;
+          const picked =
+            tracks.find((item) => item.previewUrl && item.artwork) ||
+            tracks.find((item) => item.previewUrl) ||
+            tracks[0];
+          if (!picked) return;
+          track.title = picked.trackName || track.title;
+          track.artist = picked.artistName || track.artist;
+          track.cover = picked.artwork || track.cover || "";
+          track.previewUrl = picked.previewUrl || "";
+          track.hydrated = true;
+          if (
+            activeProfilePlayer !== player ||
+            !$("#profileCard").classList.contains("open")
+          ) {
+            return;
+          }
+          $("#trackTitle").textContent = track.title;
+          $("#trackArtist").textContent = track.artist;
+          const cover = $("#trackCover");
+          if (cover && track.cover) {
+            cover.classList.add("has-cover");
+            cover.style.background =
+              'url("' +
+              String(track.cover).replace(/"/g, "%22") +
+              '") center / cover no-repeat';
+          }
+          const audio = $("#friendPreviewAudio");
+          if (audio && track.previewUrl) {
+            audio.src = track.previewUrl;
+            audio.load();
+            audio.play().catch(() => {});
+          }
+          document.querySelector(".vibe-track")?.classList.toggle(
+            "is-playable",
+            Boolean(track.previewUrl)
+          );
+        });
+      }
+
       function openMusicSheet() {
         const input = $("#musicSearch");
         if (input) input.value = "";
@@ -11642,7 +11876,6 @@
         cardTrack.addEventListener("click", () => {
           if (
             !activeProfilePlayer ||
-            !activeProfilePlayer.isRealUser ||
             !activeProfilePlayer.track.previewUrl
           ) {
             return;
