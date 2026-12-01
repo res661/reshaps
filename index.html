@@ -15850,6 +15850,23 @@
         loadAdminPulse(adminPeriodDays);
       }
 
+      async function fetchAnalyticsEvents(since) {
+        const rows = [];
+        for (let page = 0; page < 20; page += 1) {
+          const from = page * 1000;
+          const { data, error } = await sb
+            .from("analytics_events")
+            .select("user_id,session_id,event_name,duration_sec,meta,created_at")
+            .gte("created_at", since)
+            .order("created_at", { ascending: false })
+            .range(from, from + 999);
+          if (error) throw error;
+          rows.push(...(data || []));
+          if (!data || data.length < 1000) break;
+        }
+        return rows;
+      }
+
       async function loadAdminPulse(days) {
         if (!IS_ADMIN || adminPulseLoading) return;
         adminPeriodDays = Number(days) === 7 ? 7 : 1;
@@ -15874,21 +15891,14 @@
           const summarySince = new Date(
             Date.now() - adminPeriodDays * 86400000
           ).getTime();
-          const [eventsResult, playersResult] = await Promise.all([
-            sb
-              .from("analytics_events")
-              .select("user_id,session_id,event_name,duration_sec,meta,created_at")
-              .gte("created_at", fetchSince)
-              .order("created_at", { ascending: false })
-              .limit(20000),
+          const [events, playersResult] = await Promise.all([
+            fetchAnalyticsEvents(fetchSince),
             sb
               .from("players")
               .select("id,city_name,gender,age,last_seen,is_online")
               .limit(1000)
           ]);
-          if (eventsResult.error) throw eventsResult.error;
           if (playersResult.error) throw playersResult.error;
-          const events = eventsResult.data || [];
           const players = playersResult.data || [];
           const periodEvents = events.filter(
             (row) => new Date(row.created_at).getTime() >= summarySince
