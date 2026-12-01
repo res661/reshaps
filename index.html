@@ -1553,6 +1553,11 @@
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
     }
 
+    .pin-online.is-offline {
+      background: #c7c7cc;
+      box-shadow: none;
+    }
+
     .pin-sleep {
       position: absolute;
       top: -9px;
@@ -2379,6 +2384,11 @@
       border-radius: 50%;
       background: var(--green);
       border: 3px solid #ffffff;
+      transition: background 0.2s ease;
+    }
+
+    .profile-online.is-offline {
+      background: #c7c7cc;
     }
 
     .profile-copy {
@@ -6395,8 +6405,97 @@
     }
 
     /* ---------- Native keyboard lift ---------- */
+    html,
+    body {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      width: 100%;
+      height: 100vh;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+
     :root {
       --keyboard-shift: 0px;
+    }
+
+    .input-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 400;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: calc(
+          var(--tg-safe-area-inset-top, 12px) +
+          var(--tg-content-safe-area-inset-top, 0px) +
+          7vh
+        )
+        16px 16px;
+      background: rgba(0, 0, 0, 0.16);
+      backdrop-filter: blur(10px) saturate(120%);
+      -webkit-backdrop-filter: blur(10px) saturate(120%);
+    }
+
+    .input-modal[hidden] {
+      display: none;
+    }
+
+    .input-modal-card {
+      width: min(100%, 420px);
+      padding: 16px;
+      border-radius: 24px;
+      border: 0.5px solid rgba(255, 255, 255, 0.86);
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.2);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+    }
+
+    .input-modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 9px;
+    }
+
+    .input-modal-head span {
+      color: #1c1c1e;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .input-modal-head button {
+      color: #0a84ff;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .input-modal-field {
+      width: 100%;
+      height: 46px;
+      padding: 0 12px;
+      border: 0;
+      outline: 0;
+      border-radius: 13px;
+      background: rgba(245, 245, 247, 0.85);
+      color: #1c1c1e;
+      font-size: 16px;
+      font-weight: 550;
+    }
+
+    .input-modal-meta {
+      display: flex;
+      justify-content: flex-end;
+      min-height: 13px;
+      margin-top: 4px;
+      color: #8e8e93;
+      font-size: 9px;
+      font-variant-numeric: tabular-nums;
     }
 
     body.keyboard-open .onboarding-card,
@@ -7259,6 +7358,23 @@
 
   <div class="profile-backdrop" id="profileBackdrop" aria-hidden="true"></div>
 
+  <div class="input-modal" id="inputModal" hidden>
+    <div class="input-modal-card">
+      <div class="input-modal-head">
+        <span id="inputModalTitle">Ввод</span>
+        <button type="button" id="inputModalDone">Готово</button>
+      </div>
+      <input
+        class="input-modal-field"
+        id="inputModalField"
+        type="text"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <div class="input-modal-meta"><span id="inputModalCounter"></span></div>
+    </div>
+  </div>
+
   <article class="profile-card" id="profileCard" aria-hidden="true">
     <div class="sheet-handle" aria-hidden="true"></div>
     <div class="spatial-glow" id="profileGlow" aria-hidden="true"></div>
@@ -8044,6 +8160,7 @@
         updateAvatarInitials();
         updateThemeToggle();
         refreshMapLanguage();
+        localizeSyntheticPlayers();
         if (activeScreen === "signals") renderSignalsScreen();
         document.title =
           currentLang === "en" ? "Reshaps — Odesa" : "Reshaps — Одесса";
@@ -8257,6 +8374,11 @@
         "Никита", "Мила", "Артём", "Кира", "Даниил"
       ];
 
+      const AVATAR_NAMES_EN = [
+        "Liam", "Chloe", "Noah", "Maya", "Ethan",
+        "Zoe", "Lucas", "Emma", "Leo", "Nora"
+      ];
+
       const AVATAR_GRADIENTS = [
         ["#FF9F0A", "#FF6B35"],
         ["#5AC8FA", "#007AFF"],
@@ -8279,6 +8401,12 @@
         "кофе и дождь", "ищу свой вайб", "до рассвета", "музыка громче",
         "хочу к морю", "не сплю", "новый город", "просто рядом",
         "пойдём гулять", "ловлю момент"
+      ];
+
+      const STATUS_THOUGHTS_EN = [
+        "cant sleep", "night drive", "coffee run", "need new tracks",
+        "tokyo vibes", "just vibes", "city lights", "rainy day",
+        "looking for plans", "on my way"
       ];
 
       const ORBIT_USERS = [
@@ -8701,6 +8829,7 @@
       let statusSchemaReady = false;
       let statusRepliesReady = false;
       let trackSchemaReady = false;
+      let presenceSchemaReady = false;
       let statusDraftType = null;
       let statusDraftText = "";
       let statusRepliesChannel = null;
@@ -9828,6 +9957,7 @@
         const online = document.createElement("span");
         online.className = "pin-online";
         online.setAttribute("aria-hidden", "true");
+        if (!checkIsOnline(player)) online.classList.add("is-offline");
 
         avatar.appendChild(initial);
         avatar.appendChild(online);
@@ -10021,14 +10151,12 @@
         updateMarkersVisibility();
       }
 
-      function presenceFromLastActive(value) {
-        const lastActiveAt = value ? Date.parse(value) : 0;
-        const age = lastActiveAt ? Date.now() - lastActiveAt : Infinity;
-        return {
-          lastActiveAt,
-          online: age >= 0 && age < 45000,
-          lastSeen: Number.isFinite(age) ? Math.max(0, Math.floor(age / 60000)) : 0
-        };
+      function checkIsOnline(player) {
+        if (!player || player.is_online === false) return false;
+        const raw = player.last_seen || player.last_seen_at || "";
+        const timestamp = raw ? new Date(raw).getTime() : 0;
+        if (!Number.isFinite(timestamp) || !timestamp) return false;
+        return Date.now() - timestamp < 45000;
       }
 
       function statusKeyFor(player) {
@@ -10078,7 +10206,16 @@
         }
         const gradient = AVATAR_GRADIENTS[hash % AVATAR_GRADIENTS.length];
         const track = row.track && typeof row.track === "object" ? row.track : {};
-        const presence = presenceFromLastActive(row.last_active_at);
+        const lastSeenValue = row.last_seen || row.last_active_at || null;
+        const lastSeenMs = lastSeenValue ? new Date(lastSeenValue).getTime() : 0;
+        const online =
+          row.is_online !== false &&
+          Number.isFinite(lastSeenMs) &&
+          lastSeenMs > 0 &&
+          Date.now() - lastSeenMs < 45000;
+        const lastSeen = lastSeenMs
+          ? Math.max(0, Math.floor((Date.now() - lastSeenMs) / 60000))
+          : 0;
         return {
           id: "real-" + String(row.id),
           realId: String(row.id),
@@ -10099,9 +10236,11 @@
             previewUrl: row.track_preview_url || track.previewUrl || "",
             colors: [gradient[0], gradient[1]]
           },
-          online: presence.online,
-          lastSeen: presence.lastSeen,
-          lastActiveAt: presence.lastActiveAt,
+          online,
+          lastSeen,
+          lastActiveAt: lastSeenMs,
+          is_online: row.is_online !== false,
+          last_seen: lastSeenValue,
           onLand: true,
           lng: Number(row.lng),
           lat: Number(row.lat),
@@ -10266,9 +10405,15 @@
           const idJitter = hashString(playerId + ":organic");
           const jitterX = (((idJitter % 1000) / 1000) - 0.5) * 0.00055;
           const jitterY = (((Math.floor(idJitter / 1000) % 1000) / 1000) - 0.5) * 0.00055;
+          const nameIndex = index % AVATAR_NAMES.length;
           return {
             id: playerId,
-            name: AVATAR_NAMES[index % AVATAR_NAMES.length],
+            _nameIndex: nameIndex,
+            _thoughtIndex: thoughtIndex,
+            name:
+              currentLang === "en"
+                ? AVATAR_NAMES_EN[nameIndex]
+                : AVATAR_NAMES[nameIndex],
             age: 18 + ((index * 3 + city.name.length) % 17),
             gender: index % 2 === 0 ? "female" : "male",
             status: "Рядом • " + STATUS_TIMES[index % STATUS_TIMES.length],
@@ -10279,6 +10424,13 @@
             track: TRACKS[index % TRACKS.length],
             online: index % 5 !== 4,
             lastSeen: 5 + ((index * 3) % 37),
+            is_online: index % 5 !== 4,
+            last_seen: new Date(
+              Date.now() -
+                (index % 5 !== 4
+                  ? 5000 + (index % 30) * 1000
+                  : (5 + ((index * 3) % 37)) * 60000)
+            ).toISOString(),
             onLand: true,
             lng: point.lng + jitterX,
             lat: point.lat + jitterY,
@@ -10286,7 +10438,9 @@
             friend: index % 2 === 0,
             statusType: hasThought ? "text" : hasEmoji ? "emoji" : null,
             statusText: hasThought
-              ? STATUS_THOUGHTS[thoughtIndex]
+              ? (currentLang === "en"
+                  ? STATUS_THOUGHTS_EN[thoughtIndex]
+                  : STATUS_THOUGHTS[thoughtIndex])
               : hasEmoji
                 ? MICRO_EMOJIS[index % MICRO_EMOJIS.length]
                 : "",
@@ -10514,11 +10668,18 @@
             const radius = 0.004 + ((i * 37 + cityIndex * 17) % 1000) / 1000 * 0.06;
             const pointLng = lng + Math.cos(angle) * radius;
             const pointLat = lat + Math.sin(angle) * radius * 0.72;
-            const nameBase = AVATAR_NAMES[(i + cityIndex) % AVATAR_NAMES.length];
+            const nameIndex = (i + cityIndex) % AVATAR_NAMES.length;
+            const thoughtIndex = (i + cityIndex) % STATUS_THOUGHTS.length;
+            const nameBase =
+              currentLang === "en"
+                ? AVATAR_NAMES_EN[nameIndex]
+                : AVATAR_NAMES[nameIndex];
             const hasThought = i % 7 === 0;
             const hasEmoji = i % 5 === 0 && !hasThought;
             stressPlayers.push({
               id: "stress-" + cityIndex + "-" + i,
+              _nameIndex: nameIndex,
+              _thoughtIndex: thoughtIndex,
               name: nameBase + " " + (i + 1),
               age: 18 + ((i * 3 + cityIndex) % 24),
               gender: i % 2 === 0 ? "female" : "male",
@@ -10531,6 +10692,11 @@
               track: TRACKS[(i + cityIndex) % TRACKS.length],
               online: i % 3 !== 0,
               lastSeen: 1 + ((i * 7) % 47),
+              is_online: i % 3 !== 0,
+              last_seen: new Date(
+                Date.now() -
+                  (i % 3 !== 0 ? 5000 : (1 + ((i * 7) % 47)) * 60000)
+              ).toISOString(),
               onLand: true,
               lng: pointLng,
               lat: pointLat,
@@ -10538,7 +10704,9 @@
               friend: false,
               statusType: hasThought ? "text" : hasEmoji ? "emoji" : null,
               statusText: hasThought
-                ? STATUS_THOUGHTS[(i + cityIndex) % STATUS_THOUGHTS.length]
+                ? (currentLang === "en"
+                    ? STATUS_THOUGHTS_EN[thoughtIndex]
+                    : STATUS_THOUGHTS[thoughtIndex])
                 : hasEmoji
                   ? MICRO_EMOJIS[i % MICRO_EMOJIS.length]
                   : "",
@@ -12074,6 +12242,57 @@
         });
       }
 
+      function localizeSyntheticPlayers() {
+        const names = currentLang === "en" ? AVATAR_NAMES_EN : AVATAR_NAMES;
+        const thoughts =
+          currentLang === "en" ? STATUS_THOUGHTS_EN : STATUS_THOUGHTS;
+        Object.values(CITY_PLAYERS_CACHE).forEach((players) => {
+          (players || []).forEach((player) => {
+            if (player.isRealUser) return;
+            if (Number.isInteger(player._nameIndex)) {
+              player.name = names[player._nameIndex % names.length];
+            }
+            if (
+              player.statusType === "text" &&
+              Number.isInteger(player._thoughtIndex)
+            ) {
+              player.statusText = thoughts[player._thoughtIndex % thoughts.length];
+            }
+          });
+        });
+        if (stressPlayers.length) {
+          stressPlayers.forEach((player) => {
+            if (Number.isInteger(player._nameIndex)) {
+              player.name =
+                names[player._nameIndex % names.length] +
+                " " +
+                (Number(player.id.split("-").pop()) + 1);
+            }
+            if (
+              player.statusType === "text" &&
+              Number.isInteger(player._thoughtIndex)
+            ) {
+              player.statusText = thoughts[player._thoughtIndex % thoughts.length];
+            }
+          });
+        }
+        if (currentCity && CITY_PLAYERS_CACHE[currentCity.id]) {
+          addCityPins(currentCity);
+        }
+        if (stressMode) renderStressMarkers();
+        if (
+          activeProfilePlayer &&
+          !activeProfilePlayer.isRealUser &&
+          $("#profileCard").classList.contains("open")
+        ) {
+          $("#profileName").textContent =
+            activeProfilePlayer.name +
+            ", " +
+            String(activeProfilePlayer.age || 24);
+          updateThoughtReplyUI(activeProfilePlayer);
+        }
+      }
+
       function updateHud() {
         updateHomeCapsule();
         if (activeScreen === "profile") renderProfileScreen();
@@ -12260,11 +12479,7 @@
       function beginTrackLoad(player) {
         clearTrackCard();
         if (player.isRealUser) {
-          if (player.track.previewUrl) {
-            renderTrackCard(player, false);
-          } else {
-            refreshRealTrackPreview(player);
-          }
+          refreshRealTrackPreview(player, true);
           return;
         }
         if (player.track.previewUrl) {
@@ -12274,12 +12489,12 @@
         hydrateDemoTrack(player);
       }
 
-      function refreshRealTrackPreview(player) {
+      function refreshRealTrackPreview(player, autoplay = false) {
         const track = player?.track;
         if (!player?.isRealUser || !track || track._refreshing) return;
         const query = [track.artist, track.title].filter(Boolean).join(" ").trim();
         if (!query) {
-          renderTrackCard(player, false);
+          renderTrackCard(player, autoplay);
           return;
         }
         track._refreshing = true;
@@ -12300,7 +12515,7 @@
           ) {
             return;
           }
-          renderTrackCard(player, false);
+          renderTrackCard(player, Boolean(autoplay && track.previewUrl));
         });
       }
 
@@ -12336,20 +12551,35 @@
       }
 
       function refreshProfilePresence(player) {
-        if (!player || !player.isRealUser) return;
-        const row = REAL_PLAYERS.get(String(player.realId));
-        if (!row) return;
-        const presence = presenceFromLastActive(row.last_active_at);
-        player.online = presence.online;
-        player.lastSeen = presence.lastSeen;
-        player.lastActiveAt = presence.lastActiveAt;
+        if (!player) return;
+        if (player.isRealUser) {
+          const row = REAL_PLAYERS.get(String(player.realId));
+          if (row) {
+            player.is_online = row.is_online !== false;
+            player.last_seen = row.last_seen || row.last_active_at || null;
+          }
+        }
+        const lastSeenMs = player.last_seen
+          ? new Date(player.last_seen).getTime()
+          : 0;
+        player.online = checkIsOnline(player);
+        player.lastSeen = lastSeenMs
+          ? Math.max(0, Math.floor((Date.now() - lastSeenMs) / 60000))
+          : 0;
+        player.lastActiveAt = lastSeenMs;
       }
 
       function updateProfilePresenceDom(player) {
         if (!player || activeProfilePlayer !== player) return;
         const status = $("#profileStatus");
         if (!status) return;
-        if (player.online) {
+        const online = checkIsOnline(player);
+        player.online = online;
+        $("#profileAvatar .profile-online")?.classList.toggle(
+          "is-offline",
+          !online
+        );
+        if (online) {
           status.textContent = "В сети сейчас";
         } else if (player.lastSeen > 0) {
           status.textContent = "Был(а) " + player.lastSeen + " мин назад";
@@ -12358,7 +12588,7 @@
         } else {
           status.textContent = "Не в сети";
         }
-        status.classList.toggle("is-offline", !player.online);
+        status.classList.toggle("is-offline", !online);
       }
 
       function openProfile(player) {
@@ -12372,6 +12602,9 @@
         avatar.style.background = avatar.classList.contains("has-photo")
           ? 'url("' + String(player.photoUrl).replace(/"/g, "%22") + '") center / cover no-repeat'
           : "linear-gradient(145deg, " + player.gradient[0] + ", " + player.gradient[1] + ")";
+        avatar
+          .querySelector(".profile-online")
+          ?.classList.toggle("is-offline", !checkIsOnline(player));
         $("#profileName").textContent =
           player.name + ", " + String(player.age || 24);
         $("#profileAge").textContent = "";
@@ -13251,6 +13484,10 @@
           payload.track_cover = PROFILE_MUSIC.cover || null;
           payload.track_preview_url = PROFILE_MUSIC.previewUrl || null;
         }
+        if (presenceSchemaReady) {
+          payload.last_seen = new Date().toISOString();
+          payload.is_online = true;
+        }
         return payload;
       }
 
@@ -13286,15 +13523,18 @@
         if (playerHeartbeatTimer) return;
         playerHeartbeatTimer = window.setInterval(() => {
           if (document.visibilityState === "visible") syncMyPlayer();
-        }, 25000);
+        }, 20000);
       }
 
       function markPlayerOffline() {
         if (!sb) return;
-        const payload = {
-          last_active_at: new Date(Date.now() - 60000).toISOString(),
-          updated_at: new Date().toISOString()
-        };
+        const now = new Date().toISOString();
+        const payload = presenceSchemaReady
+          ? { is_online: false, last_seen: now, updated_at: now }
+          : {
+              last_active_at: new Date(Date.now() - 60000).toISOString(),
+              updated_at: now
+            };
         try {
           fetch(
             SUPABASE_URL +
@@ -13324,6 +13564,83 @@
           }
         });
         window.addEventListener("pagehide", markPlayerOffline);
+        window.addEventListener("beforeunload", markPlayerOffline);
+      }
+
+      const INPUT_MODAL_META = {
+        onboardName: { title: "Твоё имя", max: 30 },
+        citySearch: { title: "Город", max: 60 },
+        editName: { title: "Твоё имя", max: 30 },
+        editStatus: { title: "Статус", max: 45 },
+        musicSearch: { title: "Поиск трека", max: 80 },
+        microStatusInput: { title: "Микро-статус", max: 20 },
+        thoughtReplyInput: { title: "Ответ на мысль", max: 60 }
+      };
+      let inputModalSource = null;
+
+      function updateInputModalCounter() {
+        const source = inputModalSource;
+        const counter = $("#inputModalCounter");
+        if (!source || !counter) return;
+        const max = Number(source.maxLength) > 0 ? Number(source.maxLength) : 0;
+        counter.textContent = max
+          ? String(source.value.length) + "/" + max
+          : "";
+      }
+
+      function openInputModal(source) {
+        if (!source || source.disabled || source.readOnly) return;
+        const meta = INPUT_MODAL_META[source.id];
+        if (!meta) return;
+        inputModalSource = source;
+        const modal = $("#inputModal");
+        const field = $("#inputModalField");
+        $("#inputModalTitle").textContent = meta.title;
+        field.value = source.value || "";
+        field.placeholder = source.placeholder || "";
+        field.maxLength = Number(source.maxLength) > 0 ? source.maxLength : meta.max;
+        field.type = source.type === "search" ? "search" : "text";
+        modal.hidden = false;
+        updateInputModalCounter();
+        requestAnimationFrame(() => {
+          field.focus({ preventScroll: true });
+          field.setSelectionRange(field.value.length, field.value.length);
+        });
+      }
+
+      function closeInputModal() {
+        const source = inputModalSource;
+        inputModalSource = null;
+        $("#inputModal").hidden = true;
+        $("#inputModalField").blur();
+        if (source) source.blur();
+      }
+
+      function setupInputModal() {
+        document.addEventListener("focusin", (event) => {
+          const source = event.target;
+          if (!(source instanceof HTMLInputElement)) return;
+          if (!INPUT_MODAL_META[source.id]) return;
+          if (source.closest("#inputModal")) return;
+          openInputModal(source);
+        });
+        $("#inputModalField")?.addEventListener("input", (event) => {
+          const source = inputModalSource;
+          if (!source) return;
+          source.value = event.target.value;
+          source.dispatchEvent(new Event("input", { bubbles: true }));
+          updateInputModalCounter();
+        });
+        $("#inputModalField")?.addEventListener("keydown", (event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            closeInputModal();
+          }
+        });
+        $("#inputModalDone")?.addEventListener("click", closeInputModal);
+        $("#inputModal")?.addEventListener("click", (event) => {
+          if (event.target === $("#inputModal")) closeInputModal();
+        });
       }
 
       function setupKeyboardLift() {
@@ -13359,6 +13676,9 @@
           const field = event.target;
           if (!(field instanceof HTMLInputElement) &&
               !(field instanceof HTMLTextAreaElement)) {
+            return;
+          }
+          if (field.closest("#inputModal") || INPUT_MODAL_META[field.id]) {
             return;
           }
           focusedField = field;
@@ -14735,6 +15055,16 @@
         } catch (e) {
           trackSchemaReady = false;
         }
+        try {
+          const { error: presenceError } = await sb
+            .from("players")
+            .select("last_seen,is_online")
+            .limit(1);
+          presenceSchemaReady = !presenceError;
+          if (presenceSchemaReady) schedulePlayerSync();
+        } catch (e) {
+          presenceSchemaReady = false;
+        }
       }
 
       async function saveMicroStatus() {
@@ -15762,7 +16092,7 @@
       friendAudioEl?.addEventListener("error", () => {
         if (!friendAudioEl.getAttribute("src")) return;
         if (activeProfilePlayer?.isRealUser) {
-          refreshRealTrackPreview(activeProfilePlayer);
+          refreshRealTrackPreview(activeProfilePlayer, true);
         }
       });
 
@@ -15889,6 +16219,7 @@
       setupOnboarding();
       setupPresenceLifecycle();
       setupKeyboardLift();
+      setupInputModal();
       window.setInterval(updateShopActiveTimers, 1000);
 
       initTelegram();
