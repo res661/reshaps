@@ -14355,7 +14355,9 @@
         const quote = $("#thoughtReplyQuote");
         if (quote) {
           quote.textContent =
-            "«" + micro.text + "» · ответ до 60 символов";
+            currentLang === "en"
+              ? "«" + micro.text + "» · reply up to 60 characters"
+              : "«" + micro.text + "» · ответ до 60 символов";
         }
         const already = statusReplyForPlayer(player);
         const input = $("#thoughtReplyInput");
@@ -14371,10 +14373,20 @@
         } else {
           if (input) {
             input.disabled = false;
-            if (!input.value) input.placeholder = "Ответить на мысль…";
+            if (!input.value) {
+              input.placeholder =
+                currentLang === "en"
+                  ? "Reply to the thought…"
+                  : "Ответить на мысль…";
+            }
           }
           if (send) send.disabled = false;
-          if (note) note.textContent = "До 60 символов · один ответ на мысль";
+          if (note) {
+            note.textContent =
+              currentLang === "en"
+                ? "Up to 60 characters · one reply per thought"
+                : "До 60 символов · один ответ на мысль";
+          }
         }
       }
 
