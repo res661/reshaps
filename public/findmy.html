@@ -8,7 +8,8 @@
   />
   <meta name="theme-color" content="#F8F7F4" />
   <title>Reshaps — Одесса</title>
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="icon" type="image/png" href="/logo.png" />
+  <link rel="preload" as="image" href="/logo.png" fetchpriority="high" />
   <script src="https://cdn.jsdelivr.net/npm/@phosphor-icons/web" defer></script>
   <link
     rel="stylesheet"
@@ -83,10 +84,10 @@
       opacity: 0;
       background: radial-gradient(
         ellipse at 50% 48%,
-        rgba(88, 166, 255, 0) 42%,
-        rgba(88, 166, 255, 0.08) 62%,
-        rgba(88, 166, 255, 0.3) 84%,
-        rgba(88, 166, 255, 0.62) 100%
+        rgba(77, 163, 255, 0) 42%,
+        rgba(77, 163, 255, 0.08) 62%,
+        rgba(77, 163, 255, 0.3) 84%,
+        rgba(77, 163, 255, 0.62) 100%
       );
       transition: opacity 0.65s ease;
     }
@@ -239,6 +240,77 @@
       opacity: 0 !important;
       pointer-events: none !important;
       transform: translate(-50%, -8px) !important;
+    }
+
+    .map-theme-toggle {
+      position: fixed;
+      top: calc(
+        var(--tg-safe-area-inset-top, 12px) +
+        var(--tg-content-safe-area-inset-top, 0px) +
+        52px
+      );
+      right: 16px;
+      z-index: 90;
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border-radius: 50%;
+      border: 0.5px solid rgba(255, 255, 255, 0.72);
+      background: rgba(255, 255, 255, 0.62);
+      box-shadow:
+        0 8px 24px rgba(0, 0, 0, 0.12),
+        inset 0 1px 0 rgba(255, 255, 255, 0.7);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      color: #1c1c1e;
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.9);
+      transition:
+        opacity 0.24s ease,
+        transform 0.24s var(--ease-ios),
+        background 0.24s ease;
+    }
+
+    .map-theme-toggle.is-visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: scale(1);
+    }
+
+    .map-theme-toggle:active {
+      transform: scale(0.92);
+    }
+
+    .map-theme-glyph {
+      font-size: 18px;
+      line-height: 1;
+      transform: translateY(-0.5px);
+    }
+
+    .map-theme-auto {
+      position: absolute;
+      right: 4px;
+      bottom: 3px;
+      display: grid;
+      place-items: center;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #1c1c1e;
+      color: #ffffff;
+      font-size: 7px;
+      font-weight: 850;
+      opacity: 0;
+      transform: scale(0.7);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .map-theme-toggle.is-auto .map-theme-auto {
+      opacity: 1;
+      transform: scale(1);
     }
 
     .dynamic-toast {
@@ -561,79 +633,111 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 9px;
+      gap: 0;
       background:
-        radial-gradient(circle at 50% 36%, #ffffff 0%, #f8fafc 58%, #eef4fb 100%);
+        radial-gradient(circle at 50% 45%, #ffffff 0%, #f7f9f4 55%, #edf3e8 100%);
       color: #1c1c1e;
       opacity: 1;
       pointer-events: auto;
-      transition: opacity 0.4s ease, visibility 0.4s ease;
+      transform: scale(1);
+      transform-origin: 50% 50%;
+      will-change: opacity, transform;
+      transition:
+        opacity 0.45s ease,
+        transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        visibility 0.45s ease;
     }
 
     .boot-overlay.is-hidden {
       opacity: 0;
+      transform: scale(1.12);
       visibility: hidden;
       pointer-events: none;
     }
 
-    .boot-mark {
-      display: grid;
-      place-items: center;
-      width: 72px;
-      height: 72px;
-      border-radius: 22px;
-      background: transparent;
-      color: #ffffff;
+    .boot-logo-card {
+      position: relative;
+      width: 108px;
+      height: 108px;
+      overflow: hidden;
+      border-radius: 26%;
+      background: #2f7a00;
       transform: translateZ(0);
-      animation: boot-breathe 2.8s ease-in-out infinite;
+      box-shadow:
+        0 24px 60px rgba(86, 160, 0, 0.28),
+        0 0 70px rgba(157, 235, 40, 0.2),
+        inset 0 1px 0 rgba(255, 255, 255, 0.34);
+      animation: boot-breathe 3s ease-in-out infinite;
       will-change: transform, opacity;
     }
 
-    .boot-logo {
+    .boot-logo-img {
       display: block;
-      width: 72px;
-      height: 72px;
-      border-radius: 18px;
-      filter: drop-shadow(0 16px 30px rgba(47, 124, 246, 0.26));
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .boot-shimmer {
+      position: absolute;
+      inset: -45%;
+      background: linear-gradient(
+        115deg,
+        transparent 37%,
+        rgba(255, 255, 255, 0.55) 50%,
+        transparent 63%
+      );
+      transform: translateX(-75%) rotate(8deg);
+      animation: boot-shimmer 3.4s ease-in-out infinite;
+      mix-blend-mode: screen;
+      pointer-events: none;
+      will-change: transform;
+    }
+
+    .boot-progress {
+      width: 110px;
+      height: 3px;
+      margin-top: 24px;
+      overflow: hidden;
+      border-radius: 99px;
+      border: 0;
+      background: rgba(30, 42, 66, 0.1);
+      box-shadow:
+        inset 0 1px 2px rgba(0, 0, 0, 0.12),
+        0 0 0 0.5px rgba(255, 255, 255, 0.7);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .boot-progress i {
+      display: block;
+      width: 0;
+      height: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #f4ffd9 0%, #c9ff66 55%, #8de02a 100%);
+      box-shadow: 0 0 9px rgba(201, 255, 102, 0.85);
+      transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     @keyframes boot-breathe {
       0%, 100% {
-        transform: scale(0.97);
-        opacity: 0.88;
+        transform: scale(0.98);
+        opacity: 0.9;
       }
       50% {
-        transform: scale(1.03);
+        transform: scale(1.02);
         opacity: 1;
       }
     }
 
-    .boot-overlay strong {
-      margin-top: 5px;
-      font-size: 23px;
-      font-weight: 850;
-      letter-spacing: -0.045em;
-    }
-
-    .boot-overlay > span {
-      color: #8e8e93;
-      font-size: 11px;
-      font-weight: 600;
-    }
-
-    .boot-spinner {
-      width: 21px;
-      height: 21px;
-      margin-top: 7px;
-      border-radius: 50%;
-      border: 2px solid rgba(28, 28, 30, 0.1);
-      border-top-color: #1c1c1e;
-      animation: boot-spin 0.8s linear infinite;
-    }
-
-    @keyframes boot-spin {
-      to {
-        transform: rotate(360deg);
+    @keyframes boot-shimmer {
+      0%, 45% {
+        transform: translateX(-75%) rotate(8deg);
+      }
+      75%, 100% {
+        transform: translateX(75%) rotate(8deg);
       }
     }
 
@@ -5371,21 +5475,21 @@
   <div id="map" aria-label="Карта Одессы"></div>
   <div class="map-atmosphere" id="mapAtmosphere" aria-hidden="true"></div>
   <div class="boot-overlay" id="boot-screen" aria-live="polite">
-    <div class="boot-mark" aria-hidden="true">
-      <svg class="boot-logo" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
-        <rect width="64" height="64" rx="16" fill="#2f7cf6" />
-        <path
-          d="M18 33.5 27 42.5 46 21.5"
-          fill="none"
-          stroke="#ffffff"
-          stroke-width="7"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
-      </svg>
+    <div class="boot-logo-card" aria-hidden="true">
+      <img
+        class="boot-logo-img"
+        src="/logo.png"
+        width="512"
+        height="512"
+        alt=""
+        draggable="false"
+        decoding="async"
+      />
+      <span class="boot-shimmer"></span>
     </div>
-    <strong>Reshaps</strong>
-    <span id="bootStatus">Загружаем твою карту…</span>
+    <div class="boot-progress" aria-hidden="true">
+      <i id="bootProgressFill"></i>
+    </div>
   </div>
   <div class="cloud-cover" id="cloudCover" aria-hidden="true">
     <span></span><span></span><span></span><span></span>
@@ -5414,6 +5518,11 @@
 
   <button class="home-pill" id="homePill" type="button" aria-label="Вернуться домой" aria-hidden="true">
     <span aria-hidden="true">↩</span> Домой
+  </button>
+
+  <button class="map-theme-toggle" id="mapThemeToggle" type="button" aria-label="Тема карты: авто">
+    <span class="map-theme-glyph" id="mapThemeGlyph" aria-hidden="true">☀️</span>
+    <span class="map-theme-auto" id="mapThemeAuto" aria-hidden="true">A</span>
   </button>
 
   <div class="dynamic-toast" id="dynamicToast" role="status" aria-live="polite">
@@ -6488,6 +6597,7 @@
         }
         updateLanguageCapsule();
         updateAvatarInitials();
+        updateThemeToggle();
         refreshMapLanguage();
         document.title =
           currentLang === "en" ? "Reshaps — Odesa" : "Reshaps — Одесса";
@@ -6579,14 +6689,15 @@
 
       const MAP_THEMES = {
         light: {
-          background: "#edf3e8",
-          water: "#2b85f0",
-          park: "#bce6b4",
-          parkEdge: "#a2d69a",
-          cream: "#edf3e8",
+          background: "#f4f3ef",
+          water: "#3498f5",
+          park: "#b8e994",
+          parkEdge: "#a4d982",
+          cream: "#f4f3ef",
           road: "#ffffff",
+          majorRoad: "#f7b731",
           casing: "#e8dfcf",
-          majorCasing: "#efd39c",
+          majorCasing: "#e3a51e",
           minorCasing: "#e8e2d7",
           path: "#f6f2e9",
           building: "#ffffff",
@@ -6603,56 +6714,57 @@
           ice: "#f0f6fa",
           lightColor: "#ffffff",
           lightIntensity: 0.55,
-          fogColor: "#58a6ff",
+          fogColor: "#4da3ff",
           fogHigh: "#8ec8ff",
           fogSpace: "#dcefff",
           fogHorizon: 0.14,
           fogStar: 0,
-          atmosphere: "#58a6ff",
+          atmosphere: "#4da3ff",
           atmosphereSpace: "#d7ecff",
-          skyColor: "#58a6ff",
+          skyColor: "#4da3ff",
           horizonColor: "#d7ecff",
-          skyFog: "#58a6ff",
+          skyFog: "#4da3ff",
           skyGroundBlend: 0.08,
           skyHorizonBlend: 0.42,
           skyHorizonBlendTop: 0.56,
           atmosphereBlend: 1
         },
         dark: {
-          background: "#162133",
-          water: "#0c284e",
-          park: "#15332d",
-          parkEdge: "#1b3d33",
-          cream: "#162133",
-          road: "#2c405e",
-          casing: "#0b1728",
-          majorCasing: "#8a744c",
-          minorCasing: "#22344a",
-          path: "#22364a",
-          building: "#1c2b40",
-          buildingEdge: "#0e1b2c",
-          boundary: "#2b4058",
-          label: "#a9bdd4",
-          labelStrong: "#e5effa",
-          halo: "#0b1624",
-          waterLabel: "#5a9ce0",
-          roadLabel: "#9aabc0",
-          cemetery: "#1a2b25",
-          hospital: "#1d2d3e",
-          sand: "#2a2e2d",
-          ice: "#193247",
-          lightColor: "#b9d6ff",
-          lightIntensity: 0.35,
-          fogColor: "#58a6ff",
-          fogHigh: "#1c4c7a",
-          fogSpace: "#050e1a",
-          fogHorizon: 0.2,
-          fogStar: 0.45,
-          atmosphere: "#58a6ff",
-          atmosphereSpace: "#050e1a",
-          skyColor: "#0b1d30",
-          horizonColor: "#58a6ff",
-          skyFog: "#0c284e",
+          background: "#1e2a42",
+          water: "#133e7c",
+          park: "#19423a",
+          parkEdge: "#245a4f",
+          cream: "#1e2a42",
+          road: "#384c73",
+          majorRoad: "#d99b26",
+          casing: "#142036",
+          majorCasing: "#9a6a1b",
+          minorCasing: "#2b3a57",
+          path: "#2a3a57",
+          building: "#283754",
+          buildingEdge: "#1b2940",
+          boundary: "#344a68",
+          label: "#c9d9ee",
+          labelStrong: "#eef5ff",
+          halo: "#111a2e",
+          waterLabel: "#9ecbff",
+          roadLabel: "#d8e6ff",
+          cemetery: "#1e332f",
+          hospital: "#24334a",
+          sand: "#2b2e34",
+          ice: "#1f3854",
+          lightColor: "#dfeeff",
+          lightIntensity: 0.45,
+          fogColor: "#4da3ff",
+          fogHigh: "#1d5a91",
+          fogSpace: "#071427",
+          fogHorizon: 0.22,
+          fogStar: 0.5,
+          atmosphere: "#4da3ff",
+          atmosphereSpace: "#071427",
+          skyColor: "#081a2d",
+          horizonColor: "#4da3ff",
+          skyFog: "#1e2a42",
           skyGroundBlend: 0.16,
           skyHorizonBlend: 0.5,
           skyHorizonBlendTop: 0.48,
@@ -6660,19 +6772,25 @@
         }
       };
 
-      const themeMedia = window.matchMedia
-        ? window.matchMedia("(prefers-color-scheme: dark)")
-        : null;
+      let themeMode = (() => {
+        try {
+          const saved = localStorage.getItem("reshaps_map_theme");
+          if (saved === "auto" || saved === "day" || saved === "night") {
+            return saved;
+          }
+        } catch (e) {}
+        return "auto";
+      })();
+
+      function autoThemeForNow() {
+        const now = new Date();
+        const minutes = now.getHours() * 60 + now.getMinutes();
+        return minutes >= 7 * 60 && minutes < 19 * 60 + 30 ? "light" : "dark";
+      }
 
       function detectMapTheme() {
-        const telegramThemeActive = Boolean(
-          tg?.initData || tg?.initDataUnsafe?.user
-        );
-        if (telegramThemeActive) {
-          if (tg?.colorScheme === "dark") return "dark";
-          if (tg?.colorScheme === "light") return "light";
-        }
-        return themeMedia?.matches ? "dark" : "light";
+        if (themeMode === "auto") return autoThemeForNow();
+        return themeMode === "day" ? "light" : "dark";
       }
 
       let mapTheme = detectMapTheme();
@@ -7524,14 +7642,6 @@
         map.on("style.load", () => {
           applyMapTheme();
         });
-        if (themeMedia?.addEventListener) {
-          themeMedia.addEventListener("change", applyMapTheme);
-        }
-        if (tg?.onEvent) {
-          try {
-            tg.onEvent("themeChanged", applyMapTheme);
-          } catch (e) {}
-        }
         map.on("click", () => {
           closeSelfActions();
           if ($("#profileCard").classList.contains("open")) {
@@ -7587,6 +7697,7 @@
         updateMarkersVisibility();
         updateHud();
         updateMapAtmosphere();
+        setBootProgress(66);
         map.easeTo({
           zoom: 1.65,
           pitch: 0,
@@ -7707,7 +7818,11 @@
                 setPaint(id, "line-color", COLORS.path);
                 setPaint(id, "line-opacity", 1);
               } else {
-                setPaint(id, "line-color", COLORS.road);
+                setPaint(
+                  id,
+                  "line-color",
+                  isMajorRoad ? COLORS.majorRoad : COLORS.road
+                );
                 setPaint(id, "line-opacity", 1);
               }
             } else if (
@@ -7806,6 +7921,7 @@
         recolorMap();
         applyLabelLanguage();
         updateMapAtmosphere();
+        updateThemeToggle();
       }
 
       function updateMapAtmosphere() {
@@ -7813,6 +7929,67 @@
           "globe-atmosphere",
           Boolean(map && map.getZoom() < 5.2)
         );
+      }
+
+      function updateThemeToggle() {
+        const toggle = $("#mapThemeToggle");
+        if (!toggle) return;
+        const effective = detectMapTheme();
+        const glyph = $("#mapThemeGlyph");
+        if (glyph) glyph.textContent = effective === "dark" ? "🌙" : "☀️";
+        toggle.classList.toggle("is-auto", themeMode === "auto");
+        const autoLabel =
+          currentLang === "en"
+            ? effective === "dark" ? "night" : "day"
+            : effective === "dark" ? "ночь" : "день";
+        const label =
+          themeMode === "auto"
+            ? currentLang === "en"
+              ? "Map theme: auto, " + autoLabel
+              : "Тема карты: авто, " + autoLabel
+            : themeMode === "day"
+              ? currentLang === "en" ? "Map theme: day" : "Тема карты: день"
+              : currentLang === "en" ? "Map theme: night" : "Тема карты: ночь";
+        toggle.setAttribute("aria-label", label);
+        toggle.setAttribute("title", label);
+      }
+
+      function updateThemeToggleVisibility() {
+        const toggle = $("#mapThemeToggle");
+        if (!toggle) return;
+        toggle.classList.toggle(
+          "is-visible",
+          Boolean(homeCity) && activeScreen === "map" && !document.body.classList.contains("home-locked")
+        );
+      }
+
+      function cycleThemeMode() {
+        themeMode =
+          themeMode === "auto"
+            ? autoThemeForNow() === "light" ? "night" : "day"
+            : themeMode === "day"
+              ? "night"
+              : "auto";
+        try {
+          localStorage.setItem("reshaps_map_theme", themeMode);
+        } catch (e) {}
+        applyMapTheme();
+        updateThemeToggleVisibility();
+      }
+
+      function setupThemeToggle() {
+        const toggle = $("#mapThemeToggle");
+        if (!toggle) return;
+        toggle.addEventListener("click", () => {
+          lightHaptic();
+          cycleThemeMode();
+        });
+        updateThemeToggle();
+        updateThemeToggleVisibility();
+        window.setInterval(() => {
+          if (themeMode !== "auto") return;
+          if (autoThemeForNow() !== mapTheme) applyMapTheme();
+        }, 60000);
       }
 
       function applyLabelLanguage() {
@@ -8855,13 +9032,22 @@
         updateHomePill();
       }
 
+      let bootProgress = 0;
+
+      function setBootProgress(value) {
+        bootProgress = Math.max(bootProgress, Math.min(100, Number(value) || 0));
+        const fill = $("#bootProgressFill");
+        if (fill) fill.style.width = bootProgress.toFixed(0) + "%";
+      }
+
       function hideBootOverlay() {
         const overlay = $("#boot-screen");
-        if (!overlay) return;
+        if (!overlay || overlay.classList.contains("is-hidden")) return;
+        setBootProgress(100);
         overlay.classList.add("is-hidden");
         window.setTimeout(() => {
           overlay.setAttribute("aria-hidden", "true");
-        }, 450);
+        }, 480);
       }
 
       function revealBootAfterMapIdle() {
@@ -8871,7 +9057,8 @@
         const reveal = () => {
           if (revealed) return;
           revealed = true;
-          hideBootOverlay();
+          setBootProgress(100);
+          window.setTimeout(hideBootOverlay, 120);
         };
         if (map && typeof map.once === "function") {
           try {
@@ -8972,6 +9159,7 @@
         } catch (error) {
           console.warn("Apply home map:", error);
         }
+        setBootProgress(82);
         revealBootAfterMapIdle();
       }
 
@@ -9096,6 +9284,7 @@
         showScreen("city");
         document.querySelector("#cityScreen")?.classList.add("onboarding-mode");
         updateOnboardingUI();
+        setBootProgress(100);
         hideBootOverlay();
       }
 
@@ -9160,14 +9349,13 @@
       async function bootstrapApp() {
         if (bootQueryStarted) return;
         bootQueryStarted = true;
-        const status = $("#bootStatus");
+        setBootProgress(12);
         if (!sb) {
           bootExisting = null;
           bootResolved = true;
           applyBootState();
           return;
         }
-        if (status) status.textContent = "Проверяем твой профиль…";
         try {
           const query = sb
             .from("players")
@@ -9183,11 +9371,7 @@
           console.warn("Load player:", error?.message || error);
         }
         bootResolved = true;
-        if (status) {
-          status.textContent = bootExisting
-            ? "Восстанавливаем твою карту…"
-            : "Готовим первый вход…";
-        }
+        setBootProgress(46);
         applyBootState();
       }
 
@@ -9590,6 +9774,7 @@
           name === "ether" ? 1 : name === "signals" ? 2 : name === "profile" ? 3 : 0;
         setDockActive(index);
         if (isMap) window.setTimeout(updateMarkersVisibility, 30);
+        updateThemeToggleVisibility();
       }
 
       function returnToOrbit() {
@@ -11588,6 +11773,7 @@
       startEventTimer();
       startPlayerRotationTimer();
       initLanguage();
+      setupThemeToggle();
       setupProfileUI();
       setupOnboarding();
       window.setInterval(updateShopActiveTimers, 1000);
