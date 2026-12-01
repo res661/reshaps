@@ -435,7 +435,23 @@
       font-size: 12.5px;
       font-weight: 600;
       letter-spacing: -0.01em;
-      transition: color 180ms var(--ease-ios);
+      transition: color 180ms var(--ease-ios), opacity 160ms var(--ease-ios);
+    }
+
+    .segment.is-locked {
+      cursor: default;
+      opacity: 0.74;
+    }
+
+    .world-lock {
+      margin-left: 1px;
+      opacity: 0.55;
+      font-size: 9px;
+      line-height: 1;
+    }
+
+    .world-lock[hidden] {
+      display: none;
     }
 
     .segment.active {
@@ -6078,6 +6094,55 @@
       font-weight: 550;
     }
 
+    .friends-invite {
+      position: fixed;
+      left: 50%;
+      bottom: calc(env(safe-area-inset-bottom, 0px) + 92px);
+      z-index: 85;
+      width: calc(100% - 32px);
+      max-width: 358px;
+      padding: 15px;
+      border-radius: 26px;
+      border: 0.5px solid rgba(255, 255, 255, 0.78);
+      background: rgba(255, 255, 255, 0.7);
+      box-shadow:
+        0 18px 46px rgba(0, 0, 0, 0.12),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      transform: translateX(-50%);
+      pointer-events: auto;
+    }
+
+    .friends-invite[hidden] {
+      display: none;
+    }
+
+    .friends-invite h2 {
+      margin: 0 0 11px;
+      color: #1c1c1e;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+    }
+
+    .friends-invite .invite-card-actions {
+      margin-top: 0;
+    }
+
+    .friends-invite p {
+      margin: 9px 2px 0;
+      color: #8e8e93;
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 1.35;
+    }
+
+    .screen-open .friends-invite,
+    .onboarding-active .friends-invite {
+      display: none !important;
+    }
+
     /* ---------- Micro-status on map ---------- */
     .pin-status-emoji {
       position: absolute;
@@ -6514,6 +6579,314 @@
       transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
+    /* ---------- Admin · Project Pulse ---------- */
+    .admin-pulse-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 34px;
+      margin: 0 0 10px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 0.5px solid rgba(255, 255, 255, 0.8);
+      background: rgba(255, 255, 255, 0.62);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
+      backdrop-filter: blur(18px) saturate(170%);
+      -webkit-backdrop-filter: blur(18px) saturate(170%);
+      color: #1c1c1e;
+      font-size: 11px;
+      font-weight: 750;
+    }
+
+    .admin-screen {
+      background: #f5f5f7 !important;
+      padding-bottom: 28px;
+    }
+
+    body.admin-open .dock {
+      opacity: 0;
+      pointer-events: none;
+      transform: translate3d(-50%, 140%, 0);
+    }
+
+    .admin-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .admin-close {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.72);
+      border: 0.5px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 5px 16px rgba(0, 0, 0, 0.08);
+      color: #3c3c43;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .admin-segment {
+      display: flex;
+      gap: 3px;
+      margin-bottom: 14px;
+      padding: 3px;
+      border-radius: 999px;
+      background: rgba(118, 118, 128, 0.12);
+      border: 0.5px solid rgba(255, 255, 255, 0.7);
+    }
+
+    .admin-segment button {
+      flex: 1;
+      min-height: 32px;
+      border-radius: 999px;
+      color: #6e6e73;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .admin-segment button.active {
+      background: #ffffff;
+      color: #1c1c1e;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .admin-loading {
+      padding: 30px 0;
+      color: #8e8e93;
+      font-size: 12px;
+      text-align: center;
+    }
+
+    .admin-summary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .admin-metric {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 13px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.8);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.045);
+    }
+
+    .admin-metric span {
+      color: #8e8e93;
+      font-size: 9px;
+      font-weight: 650;
+      line-height: 1.25;
+    }
+
+    .admin-metric strong {
+      color: #1c1c1e;
+      font-size: 25px;
+      font-weight: 850;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.05em;
+    }
+
+    .admin-panel-card {
+      margin-bottom: 10px;
+      padding: 14px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.82);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.045);
+    }
+
+    .admin-panel-card h2,
+    .admin-card-head h2 {
+      margin: 0 0 9px;
+      color: #1c1c1e;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .admin-panel-card h3 {
+      margin: 11px 0 6px;
+      color: #8e8e93;
+      font-size: 9px;
+      font-weight: 750;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .admin-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .admin-card-head strong {
+      color: #0a84ff;
+      font-size: 24px;
+      font-weight: 850;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.04em;
+    }
+
+    .admin-peak {
+      display: grid;
+      grid-template-columns: repeat(24, 1fr);
+      align-items: end;
+      gap: 2px;
+      height: 76px;
+      padding-top: 4px;
+    }
+
+    .admin-peak-labels {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 4px;
+      color: #aeaeb2;
+      font-size: 7px;
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .admin-peak i {
+      display: block;
+      min-height: 2px;
+      border-radius: 3px 3px 1px 1px;
+      background: linear-gradient(180deg, #64d2ff, #0a84ff);
+    }
+
+    .admin-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .admin-action-row {
+      display: grid;
+      grid-template-columns: 88px 1fr 38px;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .admin-action-label {
+      overflow: hidden;
+      color: #3c3c43;
+      font-size: 9px;
+      font-weight: 650;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .admin-action-bar {
+      height: 7px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(118, 118, 128, 0.1);
+    }
+
+    .admin-action-bar i {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--action-color, #0a84ff);
+    }
+
+    .admin-action-count {
+      color: #8e8e93;
+      font-size: 9px;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    .admin-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .admin-split .admin-panel-card {
+      min-width: 0;
+    }
+
+    .admin-city-row,
+    .admin-demo-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      min-height: 24px;
+      color: #3c3c43;
+      font-size: 9.5px;
+      font-weight: 600;
+    }
+
+    .admin-city-row span:first-child {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .admin-city-row b,
+    .admin-demo-row b {
+      color: #1c1c1e;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .admin-demo {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .admin-demo-bar {
+      display: flex;
+      height: 7px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(118, 118, 128, 0.1);
+    }
+
+    .admin-demo-bar i:first-child {
+      background: #0a84ff;
+    }
+
+    .admin-demo-bar i:last-child {
+      background: #ff375f;
+    }
+
+    .admin-test-card {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .admin-test-btn {
+      min-height: 38px;
+      border-radius: 12px;
+      background: #1c1c1e;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 750;
+    }
+
+    .admin-test-btn.danger {
+      background: rgba(255, 59, 48, 0.08);
+      color: #ff3b30;
+    }
+
+    .admin-open .home-pill,
+    .admin-open .friends-invite {
+      display: none !important;
+    }
+
     /* ---------- Apple first-run onboarding ---------- */
     .city-screen.onboarding-mode {
       background:
@@ -6876,13 +7249,14 @@
     </button>
     <div class="segmented" id="segmented" role="tablist" aria-label="Режим карты">
       <span class="segment-pill" id="segmentPill" aria-hidden="true"></span>
-      <button class="segment" type="button" data-segment="friends" role="tab" aria-selected="false">
+      <button class="segment active" type="button" data-segment="friends" role="tab" aria-selected="true">
         <span class="seg-dot seg-dot-green" aria-hidden="true"></span>
         Друзья
       </button>
-      <button class="segment active" type="button" data-segment="world" role="tab" aria-selected="true">
+      <button class="segment" type="button" data-segment="world" role="tab" aria-selected="false">
         <span class="seg-dot seg-dot-orange" aria-hidden="true"></span>
         Мир
+        <span class="world-lock" id="worldLock" aria-hidden="true">🔒</span>
       </button>
     </div>
     <button class="star-capsule" id="starCapsule" type="button" aria-label="Магазин · баланс звёзд">
@@ -7066,22 +7440,19 @@
     <div class="signal-list" id="signalsList"></div>
   </section>
 
-  <div class="friends-empty" id="friendsEmpty" hidden>
-    <div class="friends-empty-card">
-      <span class="friends-empty-icon"><i class="ph-duotone ph-users-three"></i></span>
-      <h2>Пока никого рядом</h2>
-      <p>Пригласи друга — и вы сразу появитесь друг у друга в Друзьях.</p>
-      <div class="invite-card-actions">
-        <button class="invite-share" id="friendsShareBtn" type="button">
-          <i class="ph-duotone ph-paper-plane-tilt" aria-hidden="true"></i>
-          Поделиться ссылкой
-        </button>
+  <div class="friends-invite" id="friendsEmpty" hidden>
+    <h2>Позови друзей или пару</h2>
+    <div class="invite-card-actions">
+      <button class="invite-share" id="friendsShareBtn" type="button">
+        <i class="ph-duotone ph-paper-plane-tilt" aria-hidden="true"></i>
+        Поделиться
+      </button>
         <button class="invite-copy" id="friendsCopyBtn" type="button">
           <i class="ph-duotone ph-link" aria-hidden="true"></i>
-          Скопировать
+          <span id="friendsCopyLabel">Скопировать</span>
         </button>
-      </div>
     </div>
+    <p>Чтобы кнопка перехода в личку Telegram работала корректно, добавьте друг друга в контакты Telegram</p>
   </div>
 
   <section class="app-screen ios-profile-screen" id="profileScreen" aria-hidden="true">
@@ -7095,6 +7466,11 @@
         <button type="button" data-lang="en">EN</button>
       </div>
     </div>
+
+    <button class="admin-pulse-btn" id="adminPulseBtn" type="button" hidden>
+      <span aria-hidden="true">📊</span>
+      Пульс проекта
+    </button>
 
     <div class="passport-card" id="passportCard">
       <div class="passport-mesh" aria-hidden="true"></div>
@@ -7208,7 +7584,7 @@
         </button>
         <button class="invite-copy" id="inviteCopyBtn" type="button">
           <i class="ph-duotone ph-link" aria-hidden="true"></i>
-          Скопировать
+          <span id="inviteCopyLabel">Скопировать</span>
         </button>
       </div>
     </section>
@@ -7231,8 +7607,64 @@
     <div class="profile-toast" id="profileToast" role="status" aria-live="polite"></div>
   </section>
 
-  <section class="app-screen shop-screen" id="shopScreen" aria-hidden="true">
-    <div class="screen-head shop-head">
+  <section class="app-screen admin-screen" id="adminScreen" aria-hidden="true">
+    <div class="admin-head">
+      <div>
+        <h1 class="screen-title">Пульс проекта</h1>
+        <p class="screen-sub">Аналитика Reshaps · iOS Screen Time</p>
+      </div>
+      <button class="admin-close" id="adminClose" type="button" aria-label="Закрыть">✕</button>
+    </div>
+
+    <div class="admin-segment" id="adminPeriodSegment" role="tablist" aria-label="Период">
+      <button class="active" type="button" data-admin-period="1">Сегодня</button>
+      <button type="button" data-admin-period="7">7 дней</button>
+    </div>
+
+    <div class="admin-loading" id="adminLoading">Собираем пульс…</div>
+    <div class="admin-content" id="adminContent" hidden>
+      <div class="admin-summary-grid">
+        <article class="admin-metric"><span>Онлайн сейчас</span><strong id="adminOnline">0</strong></article>
+        <article class="admin-metric"><span>Активных за 24ч</span><strong id="adminActive">0</strong></article>
+        <article class="admin-metric"><span>Минут в день / чел.</span><strong id="adminMinutes">0</strong></article>
+        <article class="admin-metric"><span>Заходов в день / чел.</span><strong id="adminVisits">0</strong></article>
+      </div>
+
+      <article class="admin-panel-card">
+        <div class="admin-card-head">
+          <h2>Возврат на 2-й день</h2>
+          <strong id="adminD1">0%</strong>
+        </div>
+        <h3>Пиковые часы</h3>
+        <div class="admin-peak" id="adminPeak"></div>
+        <div class="admin-peak-labels"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div>
+      </article>
+
+      <article class="admin-panel-card">
+        <h2>Рейтинг действий</h2>
+        <div class="admin-actions" id="adminActions"></div>
+      </article>
+
+      <div class="admin-split">
+        <article class="admin-panel-card">
+          <h2>Топ-5 городов</h2>
+          <div class="admin-cities" id="adminCities"></div>
+        </article>
+        <article class="admin-panel-card">
+          <h2>Демография</h2>
+          <div class="admin-demo" id="adminDemo"></div>
+        </article>
+      </div>
+
+      <article class="admin-panel-card admin-test-card">
+        <h2>Тестовые пульты</h2>
+        <button class="admin-test-btn" id="adminStressBtn" type="button">Тест 10 000 игроков</button>
+        <button class="admin-test-btn danger" id="adminResetBtn" type="button">Сбросить мой профиль</button>
+      </article>
+    </div>
+  </section>
+
+  <section class="app-screen shop-screen" id="shopScreen" aria-hidden="true">    <div class="screen-head shop-head">
       <div>
         <h1 class="screen-title">Магазин</h1>
         <p class="screen-sub">Механики города · iOS 26</p>
@@ -7841,7 +8273,31 @@
           "Ответить на мысль…": "Reply to the thought…",
           "До 60 символов · один ответ на мысль": "Up to 60 characters · one reply per thought",
           "Ответ отправлен ✓": "Reply sent ✓",
-          "Тест нагрузки": "Load test",
+          "Позови друзей или пару": "Invite friends or your partner",
+          "Поделиться": "Share",
+          "Скопировано ✓": "Copied ✓",
+          "Чтобы кнопка перехода в личку Telegram работала корректно, добавьте друг друга в контакты Telegram": "For the Telegram direct-message button to work correctly, add each other to your Telegram contacts",
+          "Пульс проекта": "Project Pulse",
+          "Аналитика Reshaps · iOS Screen Time": "Reshaps analytics · iOS Screen Time",
+          "Собираем пульс…": "Reading the pulse…",
+          "Нет данных аналитики. Проверь SQL.": "No analytics data yet. Run the SQL.",
+          "Тестовые пульты": "Test controls",
+          "Сегодня": "Today",
+          "7 дней": "7 days",
+          "Онлайн сейчас": "Online now",
+          "Активных за 24ч": "Active in 24h",
+          "Минут в день / чел.": "Minutes/day per person",
+          "Заходов в день / чел.": "Visits/day per person",
+          "Возврат на 2-й день": "D1 retention",
+          "Пиковые часы": "Peak hours",
+          "Рейтинг действий": "Action ranking",
+          "Топ-5 городов": "Top 5 cities",
+          "Демография": "Demographics",
+          "Парни": "Guys",
+          "Девушки": "Girls",
+          "Средний возраст": "Average age",
+          "Тест 10 000 игроков": "Test 10,000 players",
+          "Сбросить мой профиль": "Reset my profile",
           "10 000 игроков · только в памяти": "10,000 players · in memory only",
           "Взаимодействия": "Interactions",
           "Новые": "New",
@@ -8226,6 +8682,31 @@
           return "pc_" + Math.random().toString(36).slice(2, 12);
         }
       })();
+      const ADMIN_TG_ID = "1574737128";
+      const IS_ADMIN = String(MY_TG_ID) === ADMIN_TG_ID;
+      const ANALYTICS_SESSION_ID =
+        "s_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
+      const ANALYTICS_SESSION_START = Date.now();
+      let analyticsSchemaReady = false;
+      let analyticsSessionStarted = false;
+      let analyticsHeartbeatTimer = null;
+      const analyticsQueue = [];
+      const ANALYTICS_REGISTRY = {
+        session_start: { ru: "Заход в приложение", en: "App visit", icon: "🚪", color: "#0A84FF" },
+        session_heartbeat: { ru: "Время в приложении", en: "Time in app", icon: "💓", color: "#64D2FF" },
+        card_open: { ru: "Открытие карточки", en: "Card opened", icon: "👤", color: "#FF9F0A" },
+        track_play: { ru: "Прослушивание трека", en: "Track played", icon: "🎧", color: "#FF375F" },
+        track_like: { ru: "Лайк трека", en: "Track liked", icon: "❤️", color: "#FF6B6B" },
+        status_set: { ru: "Микро-статус", en: "Micro-status set", icon: "💭", color: "#BF5AF2" },
+        status_reply: { ru: "Ответ на мысль", en: "Thought reply", icon: "💬", color: "#7C6BFF" },
+        invite_share: { ru: "Приглашение", en: "Invite shared", icon: "📤", color: "#30D158" },
+        invite_copy: { ru: "Копирование ссылки", en: "Invite copied", icon: "🔗", color: "#34C759" },
+        tg_chat_open: { ru: "Переход в Telegram", en: "Telegram chat opened", icon: "✈️", color: "#32ADE6" }
+      };
+      const ANALYTICS_ACTION_NAMES = [
+        "card_open", "track_play", "track_like", "status_set",
+        "status_reply", "invite_share", "invite_copy", "tg_chat_open"
+      ];
       const MY_USERNAME = tgUser && tgUser.username ? tgUser.username : "";
       const MY_PHOTO = tgUser && tgUser.photo_url ? tgUser.photo_url : "";
       const MY_FIRST_NAME = tgUser && tgUser.first_name ? tgUser.first_name : "";
@@ -8802,7 +9283,7 @@
       let markerSyncTimer = null;
       let cityPicker = null;
       let cityPickerOpen = false;
-      let viewMode = "world";
+      let viewMode = "friends";
       let globalEvent = true;
       let activeScreen = "city";
       let starBalance = 150;
@@ -10334,7 +10815,7 @@
       }
 
       function openCityFromCluster(city) {
-        if (!map) return;
+        if (!map || !IS_ADMIN) return;
         clusterRevealInProgress = true;
         viewMode = "world";
         setSegmentUI("world");
@@ -12542,6 +13023,10 @@
         LIKED_TRACK_IDS.add(friendTargetId(player));
         selectionHaptic();
         updateTrackLikeButton();
+        trackEvent("track_like", {
+          title: player.track?.title || "",
+          artist: player.track?.artist || ""
+        });
         addOutgoingSignal({
           action: "like",
           type: "like",
@@ -12644,6 +13129,10 @@
           "open",
           activeScreen !== "map"
         );
+        trackEvent("card_open", {
+          target: player.isRealUser ? "real" : "demo",
+          city: player.cityName || ""
+        });
         card.scrollTop = 0;
       }
 
@@ -12769,17 +13258,33 @@
       function setSegmentUI(value) {
         document.querySelectorAll(".segment").forEach((button) => {
           const active = button.dataset.segment === value;
+          const isWorld = button.dataset.segment === "world";
           button.classList.toggle("active", active);
+          button.classList.toggle("is-locked", isWorld && !IS_ADMIN);
+          button.disabled = isWorld && !IS_ADMIN;
           button.setAttribute("aria-selected", active ? "true" : "false");
+          if (isWorld) {
+            button.setAttribute(
+              "aria-disabled",
+              !IS_ADMIN ? "true" : "false"
+            );
+            button.querySelector(".world-lock")?.toggleAttribute(
+              "hidden",
+              IS_ADMIN
+            );
+          }
         });
         const pill = $("#segmentPill");
         if (pill) {
           pill.style.transform =
-            value === "world" ? "translate3d(100%, 0, 0)" : "translate3d(0, 0, 0)";
+            value === "world"
+              ? "translate3d(100%, 0, 0)"
+              : "translate3d(0, 0, 0)";
         }
       }
 
       function onSegment(value) {
+        if (value === "world" && !IS_ADMIN) return;
         lightHaptic();
         viewMode = value;
         setSegmentUI(value);
@@ -12809,6 +13314,7 @@
         });
         const isMap = name === "map";
         document.body.classList.toggle("screen-open", !isMap);
+        document.body.classList.toggle("admin-open", name === "admin");
         activeScreen = name;
         syncBackButton();
         updateHomePill();
@@ -13630,6 +14136,133 @@
         if (source) source.blur();
       }
 
+      function trackEvent(eventName, meta = {}) {
+        if (!sb) return;
+        if (eventName === "session_heartbeat") {
+          updateAnalyticsDuration();
+          return;
+        }
+        if (!analyticsSchemaReady) {
+          if (analyticsQueue.length < 40 && eventName !== "session_start") {
+            analyticsQueue.push({ eventName, meta });
+          }
+          return;
+        }
+        if (eventName === "session_start") {
+          if (analyticsSessionStarted) return;
+          analyticsSessionStarted = true;
+        }
+        try {
+          sb.from("analytics_events")
+            .insert({
+              user_id: String(MY_TG_ID),
+              session_id: ANALYTICS_SESSION_ID,
+              event_name: eventName,
+              duration_sec:
+                eventName === "session_start"
+                  ? 0
+                  : Math.max(0, Math.round((Date.now() - ANALYTICS_SESSION_START) / 1000)),
+              meta: meta || {}
+            })
+            .then(
+              () => {},
+              () => {}
+            );
+        } catch (e) {}
+      }
+
+      function updateAnalyticsDuration() {
+        if (!sb || !analyticsSchemaReady || !analyticsSessionStarted) return;
+        const durationSec = Math.max(
+          0,
+          Math.round((Date.now() - ANALYTICS_SESSION_START) / 1000)
+        );
+        const payload = {
+          duration_sec: durationSec,
+          meta: { tab: activeScreen || "map", heartbeat: true }
+        };
+        try {
+          sb.from("analytics_events")
+            .update(payload)
+            .eq("session_id", ANALYTICS_SESSION_ID)
+            .eq("event_name", "session_start")
+            .then(
+              () => {},
+              () => {}
+            );
+        } catch (e) {}
+      }
+
+      async function probeAnalyticsSchema() {
+        if (!sb) return;
+        try {
+          const { error } = await sb
+            .from("analytics_events")
+            .select("id")
+            .limit(1);
+          if (error) throw error;
+          analyticsSchemaReady = true;
+          trackEvent("session_start", {
+            tab:
+              activeScreen === "signals"
+                ? "signals"
+                : activeScreen === "profile"
+                  ? "profile"
+                  : "map"
+          });
+          analyticsQueue.splice(0, 40).forEach((item) => {
+            trackEvent(item.eventName, item.meta);
+          });
+          if (!analyticsHeartbeatTimer) {
+            analyticsHeartbeatTimer = window.setInterval(() => {
+              if (document.visibilityState === "visible") {
+                updateAnalyticsDuration();
+              }
+            }, 15000);
+          }
+        } catch (error) {
+          analyticsSchemaReady = false;
+        }
+      }
+
+      function flushAnalyticsOnExit() {
+        if (!sb || !analyticsSchemaReady || !analyticsSessionStarted) return;
+        const durationSec = Math.max(
+          0,
+          Math.round((Date.now() - ANALYTICS_SESSION_START) / 1000)
+        );
+        try {
+          fetch(
+            SUPABASE_URL +
+              "/rest/v1/analytics_events?session_id=eq." +
+              encodeURIComponent(ANALYTICS_SESSION_ID) +
+              "&event_name=eq.session_start",
+            {
+              method: "PATCH",
+              keepalive: true,
+              headers: {
+                apikey: SUPABASE_KEY,
+                Authorization: "Bearer " + SUPABASE_KEY,
+                "Content-Type": "application/json",
+                Prefer: "return=minimal"
+              },
+              body: JSON.stringify({
+                duration_sec: durationSec,
+                meta: { tab: activeScreen || "map", exited: true }
+              })
+            }
+          ).catch(() => {});
+        } catch (e) {}
+      }
+
+      function setupAnalytics() {
+        probeAnalyticsSchema();
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "hidden") flushAnalyticsOnExit();
+        });
+        window.addEventListener("pagehide", flushAnalyticsOnExit);
+      }
+
       function setupInputModal() {
         document.addEventListener("focusin", (event) => {
           const source = event.target;
@@ -14325,6 +14958,10 @@
           });
         }
         if (player) updateThoughtReplyUI(player);
+        trackEvent("status_reply", {
+          thought: row.thought_text,
+          length: clean.length
+        });
         if (activeScreen === "signals") renderSignalsScreen();
         return true;
       }
@@ -14438,6 +15075,7 @@
       async function shareInvite() {
         const link = inviteLink();
         const text = inviteMessage();
+        trackEvent("invite_share", { source: "friends" });
         try {
           if (tg?.openTelegramLink) {
             tg.openTelegramLink(
@@ -14454,7 +15092,8 @@
         } catch (e) {}
       }
 
-      async function copyInvite() {
+      async function copyInvite(event) {
+        const button = event?.currentTarget;
         const link = inviteLink();
         try {
           await navigator.clipboard.writeText(link);
@@ -14466,7 +15105,25 @@
           document.execCommand("copy");
           area.remove();
         }
-        showSocialToast("Ссылка скопирована");
+        trackEvent("invite_copy", { source: "friends" });
+        selectionHaptic();
+        const label =
+          button?.querySelector("span") ||
+          (button?.id === "friendsCopyBtn"
+            ? $("#friendsCopyLabel")
+            : $("#inviteCopyLabel"));
+        if (label) {
+          const original =
+            currentLang === "en" ? "Copy" : "Скопировать";
+          label.textContent =
+            currentLang === "en" ? "Copied ✓" : "Скопировано ✓";
+          clearTimeout(button?._copyTimer);
+          if (button) {
+            button._copyTimer = window.setTimeout(() => {
+              label.textContent = original;
+            }, 1400);
+          }
+        }
       }
 
       async function acceptInviteParam() {
@@ -14539,6 +15196,7 @@
           const username = $("#friendTelegramBtn")?.dataset.username;
           if (!username) return;
           const url = "https://t.me/" + username;
+          trackEvent("tg_chat_open", { username });
           if (tg?.openTelegramLink) tg.openTelegramLink(url);
           else window.open(url, "_blank", "noopener");
         });
@@ -15110,6 +15768,10 @@
         MY_PROFILE.statusUpdatedAt = type ? new Date().toISOString() : null;
         renderMicroStatusCard();
         updateSelfMicroStatus();
+        trackEvent("status_set", {
+          type: type || "cleared",
+          text: text
+        });
         selectionHaptic();
         if (sb) {
           if (!statusSchemaReady) await probeStatusSchema();
@@ -15126,6 +15788,7 @@
         MY_PROFILE.statusUpdatedAt = null;
         renderMicroStatusCard();
         updateSelfMicroStatus();
+        trackEvent("status_set", { type: "cleared" });
         selectionHaptic();
         if (sb) {
           if (!statusSchemaReady) probeStatusSchema();
@@ -15172,6 +15835,290 @@
         });
         $("#microStatusSave")?.addEventListener("click", saveMicroStatus);
         $("#microStatusClear")?.addEventListener("click", clearMicroStatus);
+      }
+
+      let adminPeriodDays = 1;
+      let adminPulseLoading = false;
+
+      function adminPct(value) {
+        return Math.round(Number(value) || 0) + "%";
+      }
+
+      function openAdminPulse() {
+        if (!IS_ADMIN) return;
+        showScreen("admin");
+        loadAdminPulse(adminPeriodDays);
+      }
+
+      async function loadAdminPulse(days) {
+        if (!IS_ADMIN || adminPulseLoading) return;
+        adminPeriodDays = Number(days) === 7 ? 7 : 1;
+        document.querySelectorAll("[data-admin-period]").forEach((button) => {
+          button.classList.toggle(
+            "active",
+            Number(button.dataset.adminPeriod) === adminPeriodDays
+          );
+        });
+        const loading = $("#adminLoading");
+        const content = $("#adminContent");
+        if (loading) {
+          loading.hidden = false;
+          loading.textContent = "Собираем пульс…";
+        }
+        if (content) content.hidden = true;
+        if (!sb) return;
+        adminPulseLoading = true;
+        try {
+          if (!analyticsSchemaReady) await probeAnalyticsSchema();
+          const fetchSince = new Date(Date.now() - 7 * 86400000).toISOString();
+          const summarySince = new Date(
+            Date.now() - adminPeriodDays * 86400000
+          ).getTime();
+          const [eventsResult, playersResult] = await Promise.all([
+            sb
+              .from("analytics_events")
+              .select("user_id,session_id,event_name,duration_sec,meta,created_at")
+              .gte("created_at", fetchSince)
+              .order("created_at", { ascending: false })
+              .limit(20000),
+            sb
+              .from("players")
+              .select("id,city_name,gender,age,last_seen,is_online")
+              .limit(1000)
+          ]);
+          if (eventsResult.error) throw eventsResult.error;
+          if (playersResult.error) throw playersResult.error;
+          const events = eventsResult.data || [];
+          const players = playersResult.data || [];
+          const periodEvents = events.filter(
+            (row) => new Date(row.created_at).getTime() >= summarySince
+          );
+          const sessions = periodEvents.filter(
+            (row) => row.event_name === "session_start"
+          );
+          const allSessions = events.filter(
+            (row) => row.event_name === "session_start"
+          );
+          const activeIds = new Set(
+            events
+              .filter(
+                (row) =>
+                  Date.now() - new Date(row.created_at).getTime() <
+                  24 * 3600000
+              )
+              .map((row) => String(row.user_id))
+          );
+          const userDays = new Map();
+          allSessions.forEach((row) => {
+            const date = new Date(row.created_at);
+            const day = date.toISOString().slice(0, 10);
+            const id = String(row.user_id);
+            if (!userDays.has(id)) userDays.set(id, new Set());
+            userDays.get(id).add(day);
+          });
+          let eligibleD1 = 0;
+          let retainedD1 = 0;
+          userDays.forEach((daySet) => {
+            const sorted = [...daySet].sort();
+            sorted.forEach((day) => {
+              eligibleD1 += 1;
+              const next = new Date(day + "T00:00:00Z");
+              next.setUTCDate(next.getUTCDate() + 1);
+              if (daySet.has(next.toISOString().slice(0, 10))) retainedD1 += 1;
+            });
+          });
+          const activeUserDays = new Set();
+          sessions.forEach((row) => {
+            activeUserDays.add(
+              String(row.user_id) +
+                ":" +
+                new Date(row.created_at).toISOString().slice(0, 10)
+            );
+          });
+          const totalDuration = sessions.reduce(
+            (sum, row) => sum + Number(row.duration_sec || 0),
+            0
+          );
+          const minutesPerUserDay = activeUserDays.size
+            ? totalDuration / activeUserDays.size / 60
+            : 0;
+          const visitsPerUserDay = activeUserDays.size
+            ? sessions.length / activeUserDays.size
+            : 0;
+          const onlineNow = players.filter((row) => {
+            const raw = row.last_seen || row.last_active_at;
+            const ts = raw ? new Date(raw).getTime() : 0;
+            return (
+              row.is_online !== false &&
+              ts > 0 &&
+              Date.now() - ts < 45000
+            );
+          }).length;
+          const peak = Array.from({ length: 24 }, () => 0);
+          sessions.forEach((row) => {
+            peak[new Date(row.created_at).getHours()] += 1;
+          });
+          const actionCounts = {};
+          Object.keys(ANALYTICS_REGISTRY).forEach((name) => {
+            actionCounts[name] = 0;
+          });
+          periodEvents.forEach((row) => {
+            if (row.event_name in actionCounts) actionCounts[row.event_name] += 1;
+          });
+          const actionOrder = Object.keys(ANALYTICS_REGISTRY)
+            .filter((name) => name !== "session_heartbeat")
+            .sort((a, b) => actionCounts[b] - actionCounts[a]);
+          const actionTotal = actionOrder.reduce(
+            (sum, name) => sum + actionCounts[name],
+            0
+          );
+          const cityCounts = {};
+          players.forEach((row) => {
+            const city = String(row.city_name || "").trim();
+            if (!city) return;
+            cityCounts[city] = (cityCounts[city] || 0) + 1;
+          });
+          const topCities = Object.entries(cityCounts)
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 5);
+          const guys = players.filter((row) => row.gender === "male").length;
+          const girls = players.filter((row) => row.gender === "female").length;
+          const genderTotal = guys + girls || 1;
+          const ages = players
+            .map((row) => Number(row.age))
+            .filter((age) => Number.isFinite(age) && age > 0);
+          const avgAge = ages.length
+            ? ages.reduce((sum, age) => sum + age, 0) / ages.length
+            : 0;
+          renderAdminPulse({
+            onlineNow,
+            active24: activeIds.size,
+            minutesPerUserDay,
+            visitsPerUserDay,
+            d1: eligibleD1 ? (retainedD1 / eligibleD1) * 100 : 0,
+            peak,
+            actionOrder,
+            actionCounts,
+            actionTotal,
+            topCities,
+            guys,
+            girls,
+            genderTotal,
+            avgAge
+          });
+        } catch (error) {
+          console.warn("Admin analytics:", error?.message || error);
+          if (loading) loading.textContent = "Нет данных аналитики. Проверь SQL.";
+          if (content) content.hidden = true;
+        } finally {
+          adminPulseLoading = false;
+        }
+      }
+
+      function renderAdminPulse(data) {
+        const loading = $("#adminLoading");
+        const content = $("#adminContent");
+        if (loading) loading.hidden = true;
+        if (content) content.hidden = false;
+        const setText = (id, value) => {
+          const element = $("#" + id);
+          if (element) element.textContent = value;
+        };
+        setText("adminOnline", String(data.onlineNow));
+        setText("adminActive", String(data.active24));
+        setText("adminMinutes", data.minutesPerUserDay.toFixed(1));
+        setText("adminVisits", data.visitsPerUserDay.toFixed(1));
+        setText("adminD1", adminPct(data.d1));
+        const peak = $("#adminPeak");
+        if (peak) {
+          const max = Math.max(1, ...data.peak);
+          peak.innerHTML = data.peak
+            .map(
+              (count) =>
+                '<i style="height:' +
+                Math.max(3, Math.round((count / max) * 100)) +
+                '%" title="' +
+                count +
+                '"></i>'
+            )
+            .join("");
+        }
+        const actions = $("#adminActions");
+        if (actions) {
+          actions.innerHTML = data.actionOrder
+            .map((name) => {
+              const registry = ANALYTICS_REGISTRY[name] || {
+                ru: name,
+                en: name,
+                color: "#0a84ff"
+              };
+              const count = data.actionCounts[name] || 0;
+              const pct = data.actionTotal
+                ? Math.round((count / data.actionTotal) * 100)
+                : 0;
+              const label = currentLang === "en" ? registry.en : registry.ru;
+              return (
+                '<div class="admin-action-row"><span class="admin-action-label">' +
+                label +
+                '</span><span class="admin-action-bar"><i style="width:' +
+                pct +
+                "%;background:" +
+                registry.color +
+                '"></i></span><span class="admin-action-count">' +
+                count +
+                "</span></div>"
+              );
+            })
+            .join("");
+        }
+        const cities = $("#adminCities");
+        if (cities) {
+          cities.innerHTML = data.topCities.length
+            ? data.topCities
+                .map(
+                  ([city, count]) =>
+                    '<div class="admin-city-row"><span>' +
+                    city +
+                    "</span><b>" +
+                    count +
+                    "</b></div>"
+                )
+                .join("")
+            : '<div class="admin-city-row"><span>—</span><b>0</b></div>';
+        }
+        const demo = $("#adminDemo");
+        if (demo) {
+          const guysPct = Math.round((data.guys / data.genderTotal) * 100);
+          const girlsPct = 100 - guysPct;
+          demo.innerHTML =
+            '<div class="admin-demo-row"><span>Парни</span><b>' +
+            guysPct +
+            '%</b></div><div class="admin-demo-bar"><i style="width:' +
+            guysPct +
+            '%"></i><i style="width:' +
+            girlsPct +
+            '%"></i></div><div class="admin-demo-row"><span>Девушки</span><b>' +
+            girlsPct +
+            '%</b></div><div class="admin-demo-row"><span>Средний возраст</span><b>' +
+            (data.avgAge ? data.avgAge.toFixed(1) : "—") +
+            "</b></div>";
+        }
+      }
+
+      function setupAdminUI() {
+        $("#adminPulseBtn").hidden = !IS_ADMIN;
+        $("#adminPulseBtn")?.addEventListener("click", openAdminPulse);
+        $("#adminClose")?.addEventListener("click", () => showScreen("profile"));
+        document.querySelectorAll("[data-admin-period]").forEach((button) => {
+          button.addEventListener("click", () =>
+            loadAdminPulse(Number(button.dataset.adminPeriod))
+          );
+        });
+        $("#adminStressBtn")?.addEventListener("click", () => {
+          if (stressMode) disableStressMode();
+          else enableStressMode();
+        });
+        $("#adminResetBtn")?.addEventListener("click", resetProfileForTest);
       }
 
       function renderProfileScreen() {
@@ -16108,6 +17055,10 @@
       const friendAudioEl = $("#friendPreviewAudio");
       friendAudioEl?.addEventListener("play", () => {
         document.querySelector(".vibe-track")?.classList.remove("is-paused");
+        trackEvent("track_play", {
+          title: activeProfilePlayer?.track?.title || "",
+          artist: activeProfilePlayer?.track?.artist || ""
+        });
       });
       friendAudioEl?.addEventListener("pause", () => {
         document.querySelector(".vibe-track")?.classList.add("is-paused");
@@ -16229,7 +17180,7 @@
       });
 
       setDockActive(0);
-      setSegmentUI("world");
+      setSegmentUI("friends");
       bindDockPhysics();
       updateStarBalance();
       startSignalsTimer();
@@ -16246,6 +17197,8 @@
       setupPresenceLifecycle();
       setupKeyboardLift();
       setupInputModal();
+      setupAnalytics();
+      setupAdminUI();
       window.setInterval(updateShopActiveTimers, 1000);
 
       initTelegram();
