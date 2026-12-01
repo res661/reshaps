@@ -75,6 +75,26 @@
         radial-gradient(circle at 50% 50%, #f8fbff 0%, #dfeeff 65%, #cbe3ff 100%);
     }
 
+    .map-atmosphere {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(
+        ellipse at 50% 48%,
+        rgba(88, 166, 255, 0) 42%,
+        rgba(88, 166, 255, 0.08) 62%,
+        rgba(88, 166, 255, 0.3) 84%,
+        rgba(88, 166, 255, 0.62) 100%
+      );
+      transition: opacity 0.65s ease;
+    }
+
+    body.globe-atmosphere .map-atmosphere {
+      opacity: 1;
+    }
+
     .maplibregl-canvas {
       background: transparent !important;
     }
@@ -543,7 +563,7 @@
       justify-content: center;
       gap: 9px;
       background:
-        radial-gradient(circle at 50% 36%, rgba(255, 255, 255, 0.96), rgba(246, 248, 251, 0.98) 58%, #eef4fb);
+        radial-gradient(circle at 50% 36%, #ffffff 0%, #f8fafc 58%, #eef4fb 100%);
       color: #1c1c1e;
       opacity: 1;
       pointer-events: auto;
@@ -559,15 +579,33 @@
     .boot-mark {
       display: grid;
       place-items: center;
-      width: 68px;
-      height: 68px;
+      width: 72px;
+      height: 72px;
       border-radius: 22px;
-      background: linear-gradient(145deg, #ffb45c, #ff5a7e 58%, #bf7cff);
+      background: transparent;
       color: #ffffff;
-      font-size: 34px;
-      box-shadow:
-        0 18px 42px rgba(255, 120, 110, 0.28),
-        inset 0 1px 0 rgba(255, 255, 255, 0.5);
+      transform: translateZ(0);
+      animation: boot-breathe 2.8s ease-in-out infinite;
+      will-change: transform, opacity;
+    }
+
+    .boot-logo {
+      display: block;
+      width: 72px;
+      height: 72px;
+      border-radius: 18px;
+      filter: drop-shadow(0 16px 30px rgba(47, 124, 246, 0.26));
+    }
+
+    @keyframes boot-breathe {
+      0%, 100% {
+        transform: scale(0.97);
+        opacity: 0.88;
+      }
+      50% {
+        transform: scale(1.03);
+        opacity: 1;
+      }
     }
 
     .boot-overlay strong {
@@ -5331,13 +5369,23 @@
 </head>
 <body>
   <div id="map" aria-label="Карта Одессы"></div>
-  <div class="boot-overlay" id="bootOverlay" aria-live="polite">
+  <div class="map-atmosphere" id="mapAtmosphere" aria-hidden="true"></div>
+  <div class="boot-overlay" id="boot-screen" aria-live="polite">
     <div class="boot-mark" aria-hidden="true">
-      <i class="ph-duotone ph-globe-hemisphere-west"></i>
+      <svg class="boot-logo" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+        <rect width="64" height="64" rx="16" fill="#2f7cf6" />
+        <path
+          d="M18 33.5 27 42.5 46 21.5"
+          fill="none"
+          stroke="#ffffff"
+          stroke-width="7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
     </div>
     <strong>Reshaps</strong>
     <span id="bootStatus">Загружаем твою карту…</span>
-    <div class="boot-spinner" aria-hidden="true"></div>
   </div>
   <div class="cloud-cover" id="cloudCover" aria-hidden="true">
     <span></span><span></span><span></span><span></span>
@@ -6529,21 +6577,106 @@
         } catch (e) {}
       };
 
-      const COLORS = {
-        background: "#F8F7F4",
-        water: "#B5E0FF",
-        park: "#D8F3DC",
-        parkEdge: "#CBEBD3",
-        cream: "#F8F7F4",
-        road: "#FFFFFF",
-        casing: "#E6E4DF",
-        building: "#FFFFFF",
-        buildingEdge: "#E6E4DF",
-        boundary: "#D9D6CF",
-        label: "#6E6E73",
-        labelStrong: "#3C3C43",
-        halo: "#F8F7F4"
+      const MAP_THEMES = {
+        light: {
+          background: "#edf3e8",
+          water: "#2b85f0",
+          park: "#bce6b4",
+          parkEdge: "#a2d69a",
+          cream: "#edf3e8",
+          road: "#ffffff",
+          casing: "#e8dfcf",
+          majorCasing: "#efd39c",
+          minorCasing: "#e8e2d7",
+          path: "#f6f2e9",
+          building: "#ffffff",
+          buildingEdge: "#e5e4dd",
+          boundary: "#cbd5c5",
+          label: "#5c6a60",
+          labelStrong: "#26362b",
+          halo: "#f8fbf4",
+          waterLabel: "#1f6fc4",
+          roadLabel: "#7a8178",
+          cemetery: "#e6efdf",
+          hospital: "#f3f7f2",
+          sand: "#f0eadc",
+          ice: "#f0f6fa",
+          lightColor: "#ffffff",
+          lightIntensity: 0.55,
+          fogColor: "#58a6ff",
+          fogHigh: "#8ec8ff",
+          fogSpace: "#dcefff",
+          fogHorizon: 0.14,
+          fogStar: 0,
+          atmosphere: "#58a6ff",
+          atmosphereSpace: "#d7ecff",
+          skyColor: "#58a6ff",
+          horizonColor: "#d7ecff",
+          skyFog: "#58a6ff",
+          skyGroundBlend: 0.08,
+          skyHorizonBlend: 0.42,
+          skyHorizonBlendTop: 0.56,
+          atmosphereBlend: 1
+        },
+        dark: {
+          background: "#162133",
+          water: "#0c284e",
+          park: "#15332d",
+          parkEdge: "#1b3d33",
+          cream: "#162133",
+          road: "#2c405e",
+          casing: "#0b1728",
+          majorCasing: "#8a744c",
+          minorCasing: "#22344a",
+          path: "#22364a",
+          building: "#1c2b40",
+          buildingEdge: "#0e1b2c",
+          boundary: "#2b4058",
+          label: "#a9bdd4",
+          labelStrong: "#e5effa",
+          halo: "#0b1624",
+          waterLabel: "#5a9ce0",
+          roadLabel: "#9aabc0",
+          cemetery: "#1a2b25",
+          hospital: "#1d2d3e",
+          sand: "#2a2e2d",
+          ice: "#193247",
+          lightColor: "#b9d6ff",
+          lightIntensity: 0.35,
+          fogColor: "#58a6ff",
+          fogHigh: "#1c4c7a",
+          fogSpace: "#050e1a",
+          fogHorizon: 0.2,
+          fogStar: 0.45,
+          atmosphere: "#58a6ff",
+          atmosphereSpace: "#050e1a",
+          skyColor: "#0b1d30",
+          horizonColor: "#58a6ff",
+          skyFog: "#0c284e",
+          skyGroundBlend: 0.16,
+          skyHorizonBlend: 0.5,
+          skyHorizonBlendTop: 0.48,
+          atmosphereBlend: 1
+        }
       };
+
+      const themeMedia = window.matchMedia
+        ? window.matchMedia("(prefers-color-scheme: dark)")
+        : null;
+
+      function detectMapTheme() {
+        const telegramThemeActive = Boolean(
+          tg?.initData || tg?.initDataUnsafe?.user
+        );
+        if (telegramThemeActive) {
+          if (tg?.colorScheme === "dark") return "dark";
+          if (tg?.colorScheme === "light") return "light";
+        }
+        return themeMedia?.matches ? "dark" : "light";
+      }
+
+      let mapTheme = detectMapTheme();
+      const COLORS = { ...MAP_THEMES[mapTheme] };
 
       const AVATAR_NAMES = [
         "Александра", "Марк", "Лера", "Тимур", "Соня",
@@ -7043,6 +7176,7 @@
       let bootResolved = false;
       let bootMapLoaded = false;
       let bootApplied = false;
+      let bootRevealStarted = false;
       let bootExisting = null;
       let bootQueryStarted = false;
       let pendingHomeRestore = false;
@@ -7387,6 +7521,17 @@
         });
 
         map.on("load", onMapLoad);
+        map.on("style.load", () => {
+          applyMapTheme();
+        });
+        if (themeMedia?.addEventListener) {
+          themeMedia.addEventListener("change", applyMapTheme);
+        }
+        if (tg?.onEvent) {
+          try {
+            tg.onEvent("themeChanged", applyMapTheme);
+          } catch (e) {}
+        }
         map.on("click", () => {
           closeSelfActions();
           if ($("#profileCard").classList.contains("open")) {
@@ -7398,6 +7543,7 @@
           resetOrbitCamera();
           focusViewportCity();
           updateMarkersVisibility();
+          updateMapAtmosphere();
         });
         map.on("move", () => {
           ensureOrbitFlat();
@@ -7405,6 +7551,7 @@
           syncMarkers();
           updateGlobeSides();
           updateHomePill();
+          updateMapAtmosphere();
         });
         map.on("moveend", () => {
           if (map.getZoom() >= 8.8) focusViewportCity();
@@ -7431,21 +7578,7 @@
       function onMapLoad() {
         map.setProjection({ type: "globe" });
         map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
-        try {
-          map.setSky({
-            "sky-color": "#E6F2FF",
-            "horizon-color": "#8CC8FF",
-            "fog-color": "#E6F2FF",
-            "fog-ground-blend": 0.08,
-            "horizon-fog-blend": 0.42,
-            "sky-horizon-blend": 0.56,
-            "atmosphere-blend": 1
-          });
-        } catch (e) {}
-
-        recolorMap();
-        setPaint("background", "background-color", "rgba(0,0,0,0)");
-        applyLabelLanguage();
+        applyMapTheme();
         try {
           map.setLayerZoomRange("label_city", 2, 24);
           map.setLayerZoomRange("label_city_capital", 2, 24);
@@ -7453,6 +7586,7 @@
         addCityClusters();
         updateMarkersVisibility();
         updateHud();
+        updateMapAtmosphere();
         map.easeTo({
           zoom: 1.65,
           pitch: 0,
@@ -7492,6 +7626,8 @@
           const type = layer.type;
 
           if (
+            id === "natural_earth" ||
+            id.startsWith("hillshade") ||
             id.startsWith("poi") ||
             id.startsWith("housenumber") ||
             id.includes("shield") ||
@@ -7529,13 +7665,13 @@
                 } catch (e) {}
               }
             } else if (id === "landuse_cemetery") {
-              setPaint(id, "fill-color", "#E8EFE5");
+              setPaint(id, "fill-color", COLORS.cemetery);
             } else if (id === "landuse_hospital" || id === "landuse_school") {
-              setPaint(id, "fill-color", "#F3F6F7");
+              setPaint(id, "fill-color", COLORS.hospital);
             } else if (id === "landcover_sand") {
-              setPaint(id, "fill-color", "#F1ECE2");
+              setPaint(id, "fill-color", COLORS.sand);
             } else if (id === "landcover_ice") {
-              setPaint(id, "fill-color", "#F2F8FB");
+              setPaint(id, "fill-color", COLORS.ice);
             } else if (id === "building") {
               setPaint(id, "fill-color", COLORS.building);
               setPaint(id, "fill-opacity", 0.8);
@@ -7556,11 +7692,19 @@
               setPaint(id, "line-color", COLORS.boundary);
               setPaint(id, "line-opacity", 0.8);
             } else if (id.startsWith("road_")) {
+              const isMajorRoad =
+                id.includes("motorway") ||
+                id.includes("trunk") ||
+                id.includes("primary");
               if (id.includes("casing")) {
-                setPaint(id, "line-color", COLORS.casing);
+                setPaint(
+                  id,
+                  "line-color",
+                  isMajorRoad ? COLORS.majorCasing : COLORS.minorCasing
+                );
                 setPaint(id, "line-opacity", 1);
               } else if (id.includes("path") || id.includes("pedestrian")) {
-                setPaint(id, "line-color", "#F1EFEA");
+                setPaint(id, "line-color", COLORS.path);
                 setPaint(id, "line-opacity", 1);
               } else {
                 setPaint(id, "line-color", COLORS.road);
@@ -7587,11 +7731,11 @@
                 id,
                 "text-color",
                 id === "label_state"
-                  ? "#8E8E93"
+                  ? COLORS.label
                   : id === "label_city" || id === "label_city_capital"
-                    ? "#3C3C43"
+                    ? COLORS.labelStrong
                     : id.startsWith("label_country")
-                      ? "#3C3C43"
+                      ? COLORS.labelStrong
                       : COLORS.label
               );
               setPaint(id, "text-halo-color", COLORS.halo);
@@ -7601,12 +7745,12 @@
               setPaint(id, "text-halo-color", COLORS.halo);
               setPaint(id, "text-halo-width", 1.2);
             } else if (id.startsWith("water_name")) {
-              setPaint(id, "text-color", "#7FA8C9");
-              setPaint(id, "text-halo-color", "#FFFFFF");
+              setPaint(id, "text-color", COLORS.waterLabel);
+              setPaint(id, "text-halo-color", COLORS.halo);
               setPaint(id, "text-halo-width", 1.2);
             } else if (id.includes("road") || id.startsWith("highway-name")) {
-              setPaint(id, "text-color", "#8E8E93");
-              setPaint(id, "text-halo-color", "#FFFFFF");
+              setPaint(id, "text-color", COLORS.roadLabel);
+              setPaint(id, "text-halo-color", COLORS.halo);
               setPaint(id, "text-halo-width", 1);
             }
           }
@@ -7624,31 +7768,51 @@
 
         map.setLight({
           anchor: "viewport",
-          color: "#ffffff",
-          intensity: 0.45
+          color: COLORS.lightColor,
+          intensity: COLORS.lightIntensity
         });
 
         try {
           map.setFog({
-            color: "#E8F4FF",
-            "high-color": "#E8F4FF",
-            "space-color": "#E8F4FF",
-            "horizon-blend": 0.12,
-            "star-intensity": 0
+            color: COLORS.fogColor,
+            "high-color": COLORS.fogHigh,
+            "space-color": COLORS.fogSpace,
+            "horizon-blend": COLORS.fogHorizon,
+            "star-intensity": COLORS.fogStar
           });
         } catch (e) {}
 
         try {
           map.setSky({
-            "sky-color": "#E8F4FF",
-            "horizon-color": "#E8F4FF",
-            "fog-color": "#E8F4FF",
-            "fog-ground-blend": 0.12,
-            "horizon-fog-blend": 0.5,
-            "sky-horizon-blend": 0.5,
-            "atmosphere-blend": 1
+            "sky-color": COLORS.skyColor,
+            "horizon-color": COLORS.horizonColor,
+            "fog-color": COLORS.skyFog,
+            "fog-ground-blend": COLORS.skyGroundBlend,
+            "horizon-fog-blend": COLORS.skyHorizonBlend,
+            "sky-horizon-blend": COLORS.skyHorizonBlendTop,
+            "atmosphere-blend": COLORS.atmosphereBlend
           });
         } catch (e) {}
+      }
+
+      function applyMapTheme() {
+        mapTheme = detectMapTheme();
+        Object.assign(COLORS, MAP_THEMES[mapTheme]);
+        const mapElement = document.getElementById("map");
+        if (mapElement) {
+          mapElement.style.background = COLORS.background;
+        }
+        if (!map) return;
+        recolorMap();
+        applyLabelLanguage();
+        updateMapAtmosphere();
+      }
+
+      function updateMapAtmosphere() {
+        document.body.classList.toggle(
+          "globe-atmosphere",
+          Boolean(map && map.getZoom() < 5.2)
+        );
       }
 
       function applyLabelLanguage() {
@@ -8692,12 +8856,33 @@
       }
 
       function hideBootOverlay() {
-        const overlay = $("#bootOverlay");
+        const overlay = $("#boot-screen");
         if (!overlay) return;
         overlay.classList.add("is-hidden");
         window.setTimeout(() => {
           overlay.setAttribute("aria-hidden", "true");
         }, 450);
+      }
+
+      function revealBootAfterMapIdle() {
+        if (bootRevealStarted) return;
+        bootRevealStarted = true;
+        let revealed = false;
+        const reveal = () => {
+          if (revealed) return;
+          revealed = true;
+          hideBootOverlay();
+        };
+        if (map && typeof map.once === "function") {
+          try {
+            map.once("idle", reveal);
+          } catch (e) {
+            reveal();
+          }
+        } else {
+          reveal();
+        }
+        window.setTimeout(reveal, 2500);
       }
 
       function cityForSavedPlayer(row) {
@@ -8769,10 +8954,13 @@
       function completeHomeRestore() {
         if (!pendingHomeRestore || !map || !homeCity) return;
         pendingHomeRestore = false;
+        const center = APP_STATE.homeCoords
+          ? [APP_STATE.homeCoords.lng, APP_STATE.homeCoords.lat]
+          : homeCity.center;
         try {
           map.jumpTo({
-            center: homeCity.center,
-            zoom: CITY_VIEW.zoom,
+            center,
+            zoom: 12.6,
             pitch: CITY_VIEW.pitch,
             bearing: CITY_VIEW.bearing
           });
@@ -8784,6 +8972,7 @@
         } catch (error) {
           console.warn("Apply home map:", error);
         }
+        revealBootAfterMapIdle();
       }
 
       function restoreExistingPlayer(row) {
@@ -8805,7 +8994,6 @@
         addCityCluster(city, cityClusters.length);
         unlockAppAfterHome();
         showScreen("map");
-        hideBootOverlay();
         if (map && typeof map.isStyleLoaded === "function" && map.isStyleLoaded()) {
           completeHomeRestore();
         }
