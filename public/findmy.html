@@ -11554,6 +11554,9 @@
           item.marker.setOpacity(visible ? 1 : 0, 0);
           item.el.style.pointerEvents = visible ? "auto" : "none";
           item.el.setAttribute("aria-hidden", visible ? "false" : "true");
+          item.el
+            .querySelector(".pin-online")
+            ?.classList.toggle("is-offline", !checkIsOnline(item.player));
           item.el.classList.toggle(
             "show-thought",
             visible && zoom >= 10.5 && item.el.classList.contains("has-micro-thought")
@@ -13565,6 +13568,17 @@
         });
         window.addEventListener("pagehide", markPlayerOffline);
         window.addEventListener("beforeunload", markPlayerOffline);
+        window.setInterval(() => {
+          [...cityMarkers, ...stressMarkers].forEach((item) => {
+            item.el
+              ?.querySelector(".pin-online")
+              ?.classList.toggle("is-offline", !checkIsOnline(item.player));
+          });
+          if (activeProfilePlayer) {
+            refreshProfilePresence(activeProfilePlayer);
+            updateProfilePresenceDom(activeProfilePlayer);
+          }
+        }, 10000);
       }
 
       const INPUT_MODAL_META = {

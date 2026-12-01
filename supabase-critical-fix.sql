@@ -51,6 +51,12 @@ create table if not exists public.friendships (
 
 alter table public.friendships enable row level security;
 
+create index if not exists friendships_user_idx
+  on public.friendships (user_id, status);
+
+create index if not exists friendships_friend_idx
+  on public.friendships (friend_id, status);
+
 drop policy if exists "friendships public read" on public.friendships;
 create policy "friendships public read"
   on public.friendships for select using (true);
