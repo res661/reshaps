@@ -6440,6 +6440,7 @@
         }
         updateLanguageCapsule();
         updateAvatarInitials();
+        refreshMapLanguage();
         document.title =
           currentLang === "en" ? "Reshaps — Odesa" : "Reshaps — Одесса";
       }
@@ -7651,21 +7652,69 @@
       }
 
       function applyLabelLanguage() {
-        const layers = map.getStyle().layers || [];
+        if (!map || typeof map.getStyle !== "function") return;
+        const field =
+          currentLang === "en"
+            ? [
+                "coalesce",
+                ["get", "name:en"],
+                ["get", "name:latin"],
+                ["get", "name"]
+              ]
+            : ["coalesce", ["get", "name:ru"], ["get", "name"]];
+        let layers = [];
+        try {
+          layers = map.getStyle().layers || [];
+        } catch (e) {
+          return;
+        }
         for (const layer of layers) {
           if (
             layer.type === "symbol" &&
             layer.layout &&
             layer.layout["text-field"] !== undefined
           ) {
-            setLayout(layer.id, "text-field", [
-              "coalesce",
-              ["get", "name:ru"],
-              ["get", "name:latin"],
-              ["get", "name"]
-            ]);
+            try {
+              map.setLayoutProperty(layer.id, "text-field", field);
+            } catch (e) {
+              console.warn("Map label language:", layer.id, e?.message || e);
+            }
           }
         }
+        try {
+          map.triggerRepaint();
+        } catch (e) {}
+      }
+
+      function refreshMapLanguage() {
+        if (!map) return;
+        const apply = () => {
+          applyLabelLanguage();
+          updateCityAriaLabels();
+        };
+        try {
+          if (map.isStyleLoaded && map.isStyleLoaded()) {
+            apply();
+          } else {
+            map.once("load", apply);
+          }
+        } catch (e) {
+          apply();
+        }
+      }
+
+      function cityAriaText(city, count) {
+        const name =
+          currentLang === "en" ? translateCityName(city.name) : city.name;
+        return name + ", " + count + (currentLang === "en" ? " people" : " человек");
+      }
+
+      function updateCityAriaLabels() {
+        if (!cityClusters.length) return;
+        cityClusters.forEach((item) => {
+          const count = clusterCountForCity(item.city);
+          item.el.setAttribute("aria-label", cityAriaText(item.city, count));
+        });
       }
 
       /* ---------- Orbit pins / city pins ---------- */
@@ -7831,7 +7880,7 @@
           if (item.count) item.count.textContent = "+" + count;
           item.el.setAttribute(
             "aria-label",
-            item.city.name + ", " + count + " человек"
+            cityAriaText(item.city, count)
           );
         });
         for (let i = cityClusters.length - 1; i >= 0; i -= 1) {
@@ -7992,7 +8041,7 @@
         parts.el.style.pointerEvents = "none";
         parts.scale.style.transform = "scale(0.5)";
         parts.el.setAttribute("aria-hidden", "true");
-        parts.el.setAttribute("aria-label", city.name + ", " + clusterCountForCity(city) + " человек");
+        parts.el.setAttribute("aria-label", cityAriaText(city, clusterCountForCity(city)));
         parts.el.addEventListener("click", (event) => {
           event.stopPropagation();
           openCityFromCluster(parts.clickCity || city);
@@ -10870,7 +10919,9 @@
         const photonUrl =
           "https://photon.komoot.io/api/?q=" +
           encodeURIComponent(query) +
-          "&limit=6&osm_tag=place";
+          "&limit=6&lang=" +
+          (currentLang === "en" ? "en" : "ru") +
+          "&osm_tag=place";
 
         const [openMeteoResult, photonResult] = await Promise.allSettled([
           fetch(openMeteoUrl, { signal: controller.signal }).then((response) => response.json()),
