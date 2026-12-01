@@ -200,7 +200,7 @@
       top: calc(
         var(--tg-safe-area-inset-top, 12px) +
         var(--tg-content-safe-area-inset-top, 0px) +
-        88px
+        52px
       );
       left: 50%;
       z-index: 90;
@@ -233,60 +233,6 @@
       opacity: 1;
       pointer-events: auto;
       transform: translate(-50%, 0);
-    }
-
-    .people-island {
-      position: fixed;
-      top: calc(
-        var(--tg-safe-area-inset-top, 12px) +
-        var(--tg-content-safe-area-inset-top, 0px) +
-        52px
-      );
-      left: 50%;
-      z-index: 89;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      min-width: 132px;
-      height: 28px;
-      padding: 0 11px;
-      border-radius: 999px;
-      border: 0.5px solid rgba(255, 255, 255, 0.72);
-      background: rgba(255, 255, 255, 0.68);
-      box-shadow: 0 5px 18px rgba(0, 0, 0, 0.08);
-      backdrop-filter: blur(18px) saturate(170%);
-      -webkit-backdrop-filter: blur(18px) saturate(170%);
-      color: #3c3c43;
-      font-size: 10.5px;
-      font-weight: 650;
-      font-variant-numeric: tabular-nums;
-      letter-spacing: -0.01em;
-      white-space: nowrap;
-      opacity: 1;
-      pointer-events: none;
-      transform: translateX(-50%);
-      transition: opacity 0.22s ease;
-    }
-
-    .people-dot {
-      display: none;
-      flex: none;
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: #34c759;
-      box-shadow: 0 0 0 2px rgba(52, 199, 89, 0.12);
-    }
-
-    .people-island.is-city .people-dot {
-      display: block;
-    }
-
-    .screen-open .people-island,
-    .home-locked .people-island,
-    body.onboarding-active .people-island {
-      opacity: 0;
     }
 
     .screen-open .home-pill,
@@ -2329,6 +2275,22 @@
     }
 
     /* ---------- iOS profile sheet ---------- */
+    .profile-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 109;
+      background: rgba(0, 0, 0, 0.28);
+      backdrop-filter: blur(14px) saturate(120%);
+      -webkit-backdrop-filter: blur(14px) saturate(120%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+
+    .profile-backdrop.open {
+      opacity: 1;
+    }
+
     .profile-card {
       position: fixed;
       left: 50%;
@@ -2338,7 +2300,7 @@
       width: calc(100% - 20px);
       max-width: 420px;
       max-width: min(420px, 100vw);
-      height: min(500px, calc(100dvh - 330px));
+      height: min(440px, calc(100dvh - 330px));
       min-height: 280px;
       padding: 10px 24px 24px;
       border-radius: 32px;
@@ -5056,8 +5018,17 @@
       position: absolute;
       top: 0;
       right: 0;
-      width: 32px;
-      height: 32px;
+      width: 36px;
+      height: 36px;
+      background: rgba(255, 255, 255, 0.64);
+      border: 0.5px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+      backdrop-filter: blur(18px) saturate(170%);
+      -webkit-backdrop-filter: blur(18px) saturate(170%);
+    }
+
+    .spatial-streak[hidden] {
+      display: none !important;
     }
 
     .spatial-avatar {
@@ -5135,15 +5106,14 @@
     }
 
     .gender-badge {
-      height: 21px;
-      padding: 0 8px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.72);
-      border: 0.5px solid rgba(0, 0, 0, 0.05);
-      color: #5a5a5f;
-      font-size: 10px;
-      font-weight: 700;
-      line-height: 21px;
+      height: auto;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: #8e8e93;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.2;
       white-space: nowrap;
     }
 
@@ -5265,6 +5235,11 @@
 
     .vibe-track.is-playable {
       cursor: pointer;
+    }
+
+    .vibe-track.is-paused .eq i {
+      animation-play-state: paused;
+      opacity: 0.42;
     }
 
     .track-cover.has-cover {
@@ -6115,15 +6090,15 @@
       left: 50%;
       bottom: calc(100% + 3px);
       z-index: 3;
-      max-width: 150px;
+      max-width: 96px;
       padding: 4px 8px;
       overflow: hidden;
       border-radius: 999px;
-      border: 0.5px solid rgba(255, 255, 255, 0.78);
-      background: rgba(255, 255, 255, 0.72);
+      border: 0.5px solid rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.88);
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
-      backdrop-filter: blur(12px) saturate(160%);
-      -webkit-backdrop-filter: blur(12px) saturate(160%);
+      backdrop-filter: blur(12px) saturate(180%);
+      -webkit-backdrop-filter: blur(12px) saturate(180%);
       color: #1c1c1e;
       font-size: 11px;
       font-weight: 600;
@@ -6142,6 +6117,13 @@
     .pin-marker.show-thought .pin-thought {
       opacity: 1;
       transform: translateX(-50%) translateY(0) scale(1);
+    }
+
+    .self-thought {
+      bottom: calc(100% + 24px);
+      z-index: 8;
+      background: rgba(255, 255, 255, 0.88);
+      color: #1c1c1e;
     }
 
     .pin-marker.fomo-fresh .pin-avatar {
@@ -6410,6 +6392,27 @@
       background: #1c1c1e;
       color: #ffffff;
       font-size: 12px;
+    }
+
+    /* ---------- Native keyboard lift ---------- */
+    :root {
+      --keyboard-shift: 0px;
+    }
+
+    body.keyboard-open .onboarding-card,
+    body.keyboard-open .city-screen.onboarding-mode .onboarding-card {
+      transform: translateY(calc(-1 * var(--keyboard-shift)));
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    body.keyboard-open .ios-sheet-layer.open .ios-sheet {
+      transform: translate3d(-50%, calc(-1 * var(--keyboard-shift)), 0);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    body.keyboard-open .profile-card.open {
+      transform: translate3d(-50%, calc(-1 * var(--keyboard-shift)), 0);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     /* ---------- Apple first-run onboarding ---------- */
@@ -6789,11 +6792,6 @@
     </button>
   </div>
 
-  <div class="people-island" id="peopleIsland" aria-live="polite">
-    <span class="people-dot" aria-hidden="true"></span>
-    <span id="peopleIslandText">В мире: 0 человек</span>
-  </div>
-
   <button class="home-pill" id="homePill" type="button" aria-label="Вернуться домой" aria-hidden="true">
     <span aria-hidden="true">↩</span> Домой
   </button>
@@ -6871,15 +6869,13 @@
 
       <div class="onboarding-step onboarding-only">
         <span class="onboarding-step-number">1</span>
-        <div><strong>Твой пол</strong><small>Цвет ауры на карте</small></div>
+        <div><strong>Твой пол</strong></div>
       </div>
       <div class="onboarding-gender-row onboarding-only">
         <button class="onboarding-gender" type="button" data-onboarding-gender="male">
-          <i class="ph-duotone ph-gender-male" aria-hidden="true"></i>
           <span>Парень</span>
         </button>
         <button class="onboarding-gender" type="button" data-onboarding-gender="female">
-          <i class="ph-duotone ph-gender-female" aria-hidden="true"></i>
           <span>Девушка</span>
         </button>
       </div>
@@ -7261,6 +7257,8 @@
   </div>
 
 
+  <div class="profile-backdrop" id="profileBackdrop" aria-hidden="true"></div>
+
   <article class="profile-card" id="profileCard" aria-hidden="true">
     <div class="sheet-handle" aria-hidden="true"></div>
     <div class="spatial-glow" id="profileGlow" aria-hidden="true"></div>
@@ -7286,22 +7284,6 @@
       </button>
     </div>
 
-    <div class="spatial-actions">
-      <button class="spatial-tile" id="waveTile" type="button">
-        <span class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12c1.5-3 2.8-4.5 4.3-4.5 1.8 0 2.2 2.2 3.2 3.2 1.4 1.4 3.3-.4 3.3-2.2"></path><path d="M5 17c2-2 4.4-3 7-3 3 0 5.2 1 7 3"></path></svg></span>
-        <span class="tile-label" id="waveLabel">Помахать</span>
-      </button>
-      <button class="spatial-tile" id="cloudTile" type="button">
-        <span class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.5 3.8 3.8 0 0 0 7 17Z"></path></svg></span>
-        <span class="tile-label">Туча</span>
-        <span class="tile-price">15 ⭐</span>
-      </button>
-      <button class="spatial-tile" id="blitzTile" type="button">
-        <span class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4.5 13H11l-1 9L19.5 11H13V2Z"></path></svg></span>
-        <span class="tile-label">Блиц-вайб</span>
-      </button>
-    </div>
-
     <div class="vibe-track-label">Трек дня</div>
     <div class="vibe-track">
       <div class="track-cover" id="trackCover" aria-hidden="true"><span>♪</span></div>
@@ -7319,15 +7301,6 @@
       <span class="skeleton-track-copy"><i></i><i></i></span>
     </div>
 
-    <button class="friend-action" id="friendActionBtn" type="button">
-      <i class="ph-duotone ph-user-plus" aria-hidden="true"></i>
-      <span id="friendActionLabel">Добавить в друзья</span>
-    </button>
-    <button class="friend-telegram" id="friendTelegramBtn" type="button" hidden>
-      <i class="ph-duotone ph-telegram-logo" aria-hidden="true"></i>
-      <span>Написать в Telegram</span>
-    </button>
-
     <div class="thought-reply" id="thoughtReply" hidden>
       <div class="thought-reply-head">
         <span class="thought-reply-quote" id="thoughtReplyQuote"></span>
@@ -7338,6 +7311,15 @@
       </div>
       <p class="thought-reply-note" id="thoughtReplyNote">До 60 символов · один ответ на мысль</p>
     </div>
+
+    <button class="friend-action" id="friendActionBtn" type="button">
+      <i class="ph-duotone ph-user-plus" aria-hidden="true"></i>
+      <span id="friendActionLabel">Добавить в друзья</span>
+    </button>
+    <button class="friend-telegram" id="friendTelegramBtn" type="button" hidden>
+      <i class="ph-duotone ph-telegram-logo" aria-hidden="true"></i>
+      <span>Написать в Telegram</span>
+    </button>
 
     <div class="spatial-location">
       <div class="location-row">
@@ -7749,6 +7731,7 @@
           "Новые": "New",
           "Ранее": "Earlier",
           "Не в сети": "Offline",
+          "Не в сети · был(а) недавно": "Offline · seen recently",
           "В друзьях": "Friends",
           "Заявка в друзья отправлена": "Friend request sent",
           "Теперь вы друзья": "You're now friends",
@@ -8061,7 +8044,6 @@
         updateAvatarInitials();
         updateThemeToggle();
         refreshMapLanguage();
-        updatePeopleIsland();
         if (activeScreen === "signals") renderSignalsScreen();
         document.title =
           currentLang === "en" ? "Reshaps — Odesa" : "Reshaps — Одесса";
@@ -8690,7 +8672,6 @@
       let profileCameraPadding = false;
       let map = null;
       let markerSyncTimer = null;
-      let lastVisiblePeopleCount = 0;
       let cityPicker = null;
       let cityPickerOpen = false;
       let viewMode = "world";
@@ -8719,6 +8700,7 @@
       const STATUS_REPLY_SENT = new Set();
       let statusSchemaReady = false;
       let statusRepliesReady = false;
+      let trackSchemaReady = false;
       let statusDraftType = null;
       let statusDraftText = "";
       let statusRepliesChannel = null;
@@ -8888,6 +8870,32 @@
       let remoteSearchTimer = null;
       let remoteSearchAbort = null;
       let remoteSearchRequestId = 0;
+      const CITY_SEARCH_CACHE = new Map();
+      try {
+        const cached = JSON.parse(
+          localStorage.getItem("reshaps_city_search_cache") || "{}"
+        );
+        Object.keys(cached).forEach((key) => {
+          if (Array.isArray(cached[key])) CITY_SEARCH_CACHE.set(key, cached[key]);
+        });
+      } catch (e) {}
+      function rememberCityResults(query, cities) {
+        const key = String(query || "").trim().toLowerCase();
+        if (!key || !Array.isArray(cities) || !cities.length) return;
+        CITY_SEARCH_CACHE.set(key, cities.slice(0, 10));
+        try {
+          const payload = {};
+          Array.from(CITY_SEARCH_CACHE.entries())
+            .slice(-40)
+            .forEach(([cacheKey, value]) => {
+              payload[cacheKey] = value;
+            });
+          localStorage.setItem(
+            "reshaps_city_search_cache",
+            JSON.stringify(payload)
+          );
+        } catch (e) {}
+      }
       let pendingRemoteCity = null;
       let playerRotationTimer = null;
       let activeDock = 0;
@@ -10085,10 +10093,10 @@
           timezone: city ? timezoneForCity(city) : "Europe/Kyiv",
           interests: row.vibe || row.username || "",
           track: {
-            title: track.title || "Nightcall",
-            artist: track.artist || "Kavinsky",
-            cover: track.cover || "",
-            previewUrl: track.previewUrl || "",
+            title: row.track_title || track.title || "Nightcall",
+            artist: row.track_artist || track.artist || "Kavinsky",
+            cover: row.track_cover || track.cover || "",
+            previewUrl: row.track_preview_url || track.previewUrl || "",
             colors: [gradient[0], gradient[1]]
           },
           online: presence.online,
@@ -10120,8 +10128,10 @@
           activeProfilePlayer?.isRealUser &&
           String(activeProfilePlayer.realId) === String(row.id)
         ) {
+          Object.assign(activeProfilePlayer, statusFieldsFromRow(row));
           refreshProfilePresence(activeProfilePlayer);
           updateProfilePresenceDom(activeProfilePlayer);
+          updateThoughtReplyUI(activeProfilePlayer);
         }
       }
 
@@ -10739,7 +10749,6 @@
       function clearStressMarkers() {
         stressMarkers.forEach((item) => item.marker.remove());
         stressMarkers = [];
-        updatePeopleIsland();
       }
 
       function renderStressMarkers() {
@@ -10793,7 +10802,6 @@
           });
           stressMarkers.push(parts);
         });
-        updatePeopleIsland();
       }
 
       function scheduleStressSync() {
@@ -11056,8 +11064,38 @@
         }
 
         updateSelfBadge();
+        updateSelfMicroStatus();
         updateSelfMarkerVisibility();
         applyShopEffectsToSelf();
+      }
+
+      function updateSelfMicroStatus() {
+        if (!selfMarker) return;
+        const avatar = selfMarker.el.querySelector(".self-avatar");
+        if (avatar) {
+          avatar.querySelector(".pin-status-emoji")?.remove();
+        }
+        selfMarker.el.querySelector(".self-thought")?.remove();
+        const micro = activeMicroStatus(MY_PROFILE);
+        if (!micro) {
+          selfMarker.el.classList.remove("show-thought");
+          return;
+        }
+        if (micro.type === "emoji" && avatar) {
+          const badge = document.createElement("span");
+          badge.className = "pin-status-emoji";
+          badge.textContent = micro.text;
+          avatar.appendChild(badge);
+        } else if (micro.type === "text") {
+          const thought = document.createElement("span");
+          thought.className = "pin-thought self-thought";
+          thought.textContent = micro.text;
+          selfMarker.el.appendChild(thought);
+          selfMarker.el.classList.toggle(
+            "show-thought",
+            Boolean(map && map.getZoom() >= 10.5)
+          );
+        }
       }
 
       function updateSelfBadge() {
@@ -11352,6 +11390,12 @@
             "show-thought",
             visible && zoom >= 10.5 && item.el.classList.contains("has-micro-thought")
           );
+          if (selfMarker) {
+            selfMarker.el.classList.toggle(
+              "show-thought",
+              zoom >= 10.5 && Boolean(selfMarker.el.querySelector(".self-thought"))
+            );
+          }
           const wasVisible = item._wasVisible === true;
           item._wasVisible = visible;
           if (visible && !wasVisible) {
@@ -11371,10 +11415,6 @@
           }
         });
 
-        lastVisiblePeopleCount = stressMode
-          ? stressMarkers.length
-          : cityMarkers.filter((item) => item._inBounds).length;
-        updatePeopleIsland();
         updateSelfMarkerVisibility();
       }
 
@@ -11542,10 +11582,11 @@
         MY_PROFILE.photoUrl = row.photo_url || MY_PHOTO || "";
         userVibe = row.vibe || "Кофе";
         const savedTrack = row.track && typeof row.track === "object" ? row.track : {};
-        PROFILE_MUSIC.title = savedTrack.title || "Nightcall";
-        PROFILE_MUSIC.artist = savedTrack.artist || "Kavinsky";
-        PROFILE_MUSIC.cover = savedTrack.cover || "";
-        PROFILE_MUSIC.previewUrl = savedTrack.previewUrl || "";
+        PROFILE_MUSIC.title = savedTrack.title || row.track_title || "Nightcall";
+        PROFILE_MUSIC.artist = savedTrack.artist || row.track_artist || "Kavinsky";
+        PROFILE_MUSIC.cover = savedTrack.cover || row.track_cover || "";
+        PROFILE_MUSIC.previewUrl =
+          savedTrack.previewUrl || row.track_preview_url || "";
         restoreActiveShopEffect(row);
       }
 
@@ -11655,6 +11696,19 @@
         });
       }
 
+      let ageWheelOffsets = [];
+      let ageWheelButtons = [];
+      let ageWheelTargetAge = null;
+
+      function measureAgeWheel() {
+        const wheel = $("#onboardAgeWheel");
+        if (!wheel) return;
+        ageWheelButtons = [...wheel.querySelectorAll("[data-age]")];
+        ageWheelOffsets = ageWheelButtons.map(
+          (button) => button.offsetLeft + button.offsetWidth / 2
+        );
+      }
+
       function scrollAgeTo(age, smooth = true, silent = false) {
         const wheel = $("#onboardAgeWheel");
         if (!wheel) return;
@@ -11668,32 +11722,45 @@
         }
       }
 
-      function selectAgeFromWheel(silent = false) {
+      function setAgeSelection(age) {
         const wheel = $("#onboardAgeWheel");
         if (!wheel) return;
-        const bounds = wheel.getBoundingClientRect();
-        const center = bounds.left + bounds.width / 2;
-        let closest = null;
-        let distance = Infinity;
         wheel.querySelectorAll("[data-age]").forEach((button) => {
-          const rect = button.getBoundingClientRect();
-          const d = Math.abs(rect.left + rect.width / 2 - center);
+          button.classList.toggle(
+            "selected",
+            Number(button.dataset.age) === Number(age)
+          );
+        });
+        onboardingAge = Number(age);
+        MY_PROFILE.age = Number(age);
+      }
+
+      function selectAgeFromWheel(silent = false) {
+        if (ageWheelTargetAge !== null) return;
+        const wheel = $("#onboardAgeWheel");
+        if (!wheel) return;
+        if (!ageWheelOffsets.length) measureAgeWheel();
+        if (!ageWheelOffsets.length) return;
+        const center = wheel.scrollLeft + wheel.clientWidth / 2;
+        let closestIndex = 0;
+        let distance = Infinity;
+        for (let i = 0; i < ageWheelOffsets.length; i += 1) {
+          const d = Math.abs(ageWheelOffsets[i] - center);
           if (d < distance) {
             distance = d;
-            closest = button;
+            closestIndex = i;
           }
-        });
-        if (!closest) return;
-        const age = Number(closest.dataset.age);
+        }
+        const closest = ageWheelButtons[closestIndex];
+        const age = Number(closest?.dataset.age);
         if (!age) return;
-        wheel.querySelectorAll("[data-age]").forEach((button) => {
+        ageWheelButtons.forEach((button) => {
           button.classList.toggle("selected", button === closest);
         });
         if (age !== onboardingAge) {
           onboardingAge = age;
           MY_PROFILE.age = age;
           if (!silent) selectionHaptic();
-          updateOnboardingUI();
         }
       }
 
@@ -11712,10 +11779,10 @@
             onboardingAge = age;
             MY_PROFILE.age = age;
             scrollAgeTo(age, true);
-            updateOnboardingUI();
           });
           wheel.appendChild(button);
         }
+        requestAnimationFrame(measureAgeWheel);
         wheel.addEventListener(
           "scroll",
           () => {
@@ -11727,6 +11794,10 @@
           },
           { passive: true }
         );
+        window.addEventListener("resize", () => {
+          measureAgeWheel();
+          if (onboardingActive) selectAgeFromWheel(true);
+        });
       }
 
       function setAgeWheelValue(age, silent = true) {
@@ -11734,13 +11805,19 @@
           ONBOARDING_AGE_MAX,
           Math.max(ONBOARDING_AGE_MIN, Number(age) || ONBOARDING_AGE_DEFAULT)
         );
-        onboardingAge = value;
-        MY_PROFILE.age = value;
+        setAgeSelection(value);
+        ageWheelTargetAge = value;
         const wheel = $("#onboardAgeWheel");
         if (!wheel) return;
         requestAnimationFrame(() => {
-          scrollAgeTo(value, false, silent);
-          selectAgeFromWheel(true);
+          measureAgeWheel();
+          scrollAgeTo(value, false, true);
+          setAgeSelection(value);
+          window.setTimeout(() => {
+            measureAgeWheel();
+            setAgeSelection(value);
+            ageWheelTargetAge = null;
+          }, 260);
         });
       }
 
@@ -11997,79 +12074,8 @@
         });
       }
 
-      function worldPeopleCount() {
-        if (stressMode) return stressPlayers.length;
-        const synthetic = CITIES.reduce(
-          (sum, city) => sum + cityPointCount(city),
-          0
-        );
-        return REAL_PLAYERS.size + synthetic;
-      }
-
-      function peopleInViewport() {
-        if (!map) return 0;
-        if (stressMode) {
-          const bounds = map.getBounds();
-          return stressCities.reduce((sum, city) => {
-            const inside =
-              city.center[0] >= bounds.getWest() &&
-              city.center[0] <= bounds.getEast() &&
-              city.center[1] >= bounds.getSouth() &&
-              city.center[1] <= bounds.getNorth();
-            return inside ? sum + city.count : sum;
-          }, 0);
-        }
-        const bounds = map.getBounds();
-        return cityClusters.reduce((sum, cluster) => {
-          const inside =
-            cluster.city.center[0] >= bounds.getWest() &&
-            cluster.city.center[0] <= bounds.getEast() &&
-            cluster.city.center[1] >= bounds.getSouth() &&
-            cluster.city.center[1] <= bounds.getNorth();
-          return inside ? sum + clusterCountForCity(cluster.city) : sum;
-        }, 0);
-      }
-
-      function cityPeopleCount() {
-        if (stressMode) {
-          const city = nearestStressCity();
-          return city?.count || 0;
-        }
-        if (!currentCity) return peopleInViewport();
-        return cityPointCount(currentCity) + realCountForCity(currentCity);
-      }
-
-      function updatePeopleIsland() {
-        const island = $("#peopleIsland");
-        const label = $("#peopleIslandText");
-        if (!island || !label || !map) return;
-        const zoom = map.getZoom();
-        let text = "";
-        let inCity = false;
-        if (zoom < 4) {
-          text =
-            currentLang === "en"
-              ? "Worldwide: " + worldPeopleCount() + " people"
-              : "В мире: " + worldPeopleCount() + " человек";
-        } else if (zoom <= 8.5) {
-          text =
-            currentLang === "en"
-              ? "In this area: " + peopleInViewport()
-              : "В этой области: " + peopleInViewport();
-        } else {
-          inCity = true;
-          text =
-            currentLang === "en"
-              ? "In the city: " + cityPeopleCount()
-              : "В городе: " + cityPeopleCount();
-        }
-        island.classList.toggle("is-city", inCity);
-        if (label.textContent !== text) label.textContent = text;
-      }
-
       function updateHud() {
         updateHomeCapsule();
-        updatePeopleIsland();
         if (activeScreen === "profile") renderProfileScreen();
       }
 
@@ -12243,16 +12249,59 @@
             vibeTrack.style.opacity = "1";
           });
         }
+        if (!(autoplay && track.previewUrl)) {
+          vibeTrack?.classList.add("is-paused");
+        } else {
+          vibeTrack?.classList.remove("is-paused");
+        }
         if (skeleton) skeleton.hidden = true;
       }
 
       function beginTrackLoad(player) {
         clearTrackCard();
-        if (player.isRealUser || player.track.previewUrl) {
-          renderTrackCard(player, !player.isRealUser);
+        if (player.isRealUser) {
+          if (player.track.previewUrl) {
+            renderTrackCard(player, false);
+          } else {
+            refreshRealTrackPreview(player);
+          }
+          return;
+        }
+        if (player.track.previewUrl) {
+          renderTrackCard(player, true);
           return;
         }
         hydrateDemoTrack(player);
+      }
+
+      function refreshRealTrackPreview(player) {
+        const track = player?.track;
+        if (!player?.isRealUser || !track || track._refreshing) return;
+        const query = [track.artist, track.title].filter(Boolean).join(" ").trim();
+        if (!query) {
+          renderTrackCard(player, false);
+          return;
+        }
+        track._refreshing = true;
+        searchMusicTracks(query, (tracks) => {
+          track._refreshing = false;
+          const picked =
+            tracks.find((item) => item.previewUrl && item.artwork) ||
+            tracks.find((item) => item.previewUrl);
+          if (picked) {
+            track.cover = picked.artwork || track.cover || "";
+            track.previewUrl = picked.previewUrl || "";
+            track.title = picked.trackName || track.title;
+            track.artist = picked.artistName || track.artist;
+          }
+          if (
+            activeProfilePlayer !== player ||
+            !$("#profileCard").classList.contains("open")
+          ) {
+            return;
+          }
+          renderTrackCard(player, false);
+        });
       }
 
       function updateTrackLikeButton() {
@@ -12304,6 +12353,8 @@
           status.textContent = "В сети сейчас";
         } else if (player.lastSeen > 0) {
           status.textContent = "Был(а) " + player.lastSeen + " мин назад";
+        } else if (player.lastActiveAt) {
+          status.textContent = "Не в сети · был(а) недавно";
         } else {
           status.textContent = "Не в сети";
         }
@@ -12321,11 +12372,13 @@
         avatar.style.background = avatar.classList.contains("has-photo")
           ? 'url("' + String(player.photoUrl).replace(/"/g, "%22") + '") center / cover no-repeat'
           : "linear-gradient(145deg, " + player.gradient[0] + ", " + player.gradient[1] + ")";
-        $("#profileName").textContent = player.name;
-        $("#profileAge").textContent = String(player.age || 24);
+        $("#profileName").textContent =
+          player.name + ", " + String(player.age || 24);
+        $("#profileAge").textContent = "";
+        $("#profileAge").hidden = true;
         $("#profileInitial").textContent = initialFor(player.name);
         $("#profileGender").textContent =
-          player.gender === "male" ? "♂ Мужской" : "♀ Женский";
+          player.gender === "male" ? "Парень" : "Девушка";
         refreshProfilePresence(player);
         updateProfilePresenceDom(player);
         $("#profileCity").textContent =
@@ -12334,15 +12387,15 @@
         $("#profileInterests").textContent = player.interests || "";
         $("#profileStreakDays").textContent =
           (player.streakDays || 7) + " дн.";
+        const friendNow = player.isRealUser
+          ? FRIEND_IDS.has(String(player.realId))
+          : false;
+        $("#profileStreak").hidden = !friendNow;
         beginTrackLoad(player);
         activeTrackLiked = LIKED_TRACK_IDS.has(friendTargetId(player));
         updateTrackLikeButton();
         updateFriendAction(player);
         updateThoughtReplyUI(player);
-        $("#waveTile").classList.remove("sent");
-        $("#waveLabel").textContent = "Помахать";
-        $("#cloudTile").classList.remove("cloud-active");
-        $("#blitzTile").classList.remove("blitz-active");
         $("#cloudCover").classList.remove("is-visible");
 
         updateProfileClock();
@@ -12351,6 +12404,10 @@
 
         card.classList.add("open");
         card.setAttribute("aria-hidden", "false");
+        $("#profileBackdrop")?.classList.toggle(
+          "open",
+          activeScreen !== "map"
+        );
         card.scrollTop = 0;
       }
 
@@ -12385,6 +12442,7 @@
         const wasOpen = card.classList.contains("open");
         card.classList.remove("open");
         card.setAttribute("aria-hidden", "true");
+        $("#profileBackdrop")?.classList.remove("open");
         activeProfilePlayer = null;
         if (profileClockTimer) {
           clearInterval(profileClockTimer);
@@ -13187,6 +13245,12 @@
           payload.status_text = MY_PROFILE.statusText || null;
           payload.status_updated_at = MY_PROFILE.statusUpdatedAt || null;
         }
+        if (trackSchemaReady) {
+          payload.track_title = PROFILE_MUSIC.title || null;
+          payload.track_artist = PROFILE_MUSIC.artist || null;
+          payload.track_cover = PROFILE_MUSIC.cover || null;
+          payload.track_preview_url = PROFILE_MUSIC.previewUrl || null;
+        }
         return payload;
       }
 
@@ -13222,7 +13286,109 @@
         if (playerHeartbeatTimer) return;
         playerHeartbeatTimer = window.setInterval(() => {
           if (document.visibilityState === "visible") syncMyPlayer();
-        }, 30000);
+        }, 25000);
+      }
+
+      function markPlayerOffline() {
+        if (!sb) return;
+        const payload = {
+          last_active_at: new Date(Date.now() - 60000).toISOString(),
+          updated_at: new Date().toISOString()
+        };
+        try {
+          fetch(
+            SUPABASE_URL +
+              "/rest/v1/players?id=eq." +
+              encodeURIComponent(String(MY_TG_ID)),
+            {
+              method: "PATCH",
+              keepalive: true,
+              headers: {
+                apikey: SUPABASE_KEY,
+                Authorization: "Bearer " + SUPABASE_KEY,
+                "Content-Type": "application/json",
+                Prefer: "return=minimal"
+              },
+              body: JSON.stringify(payload)
+            }
+          ).catch(() => {});
+        } catch (e) {}
+      }
+
+      function setupPresenceLifecycle() {
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "hidden") {
+            markPlayerOffline();
+          } else if (document.visibilityState === "visible") {
+            syncMyPlayer();
+          }
+        });
+        window.addEventListener("pagehide", markPlayerOffline);
+      }
+
+      function setupKeyboardLift() {
+        const viewport = window.visualViewport;
+        let focusedField = null;
+
+        const updateLift = () => {
+          if (!viewport) return;
+          const overlap = Math.max(
+            0,
+            window.innerHeight - viewport.height - (viewport.offsetTop || 0)
+          );
+          const shift = overlap > 40 ? Math.min(320, overlap + 8) : 0;
+          document.documentElement.style.setProperty(
+            "--keyboard-shift",
+            shift + "px"
+          );
+          document.body.classList.toggle("keyboard-open", shift > 0);
+          if (shift > 0 && focusedField) {
+            window.setTimeout(() => {
+              const rect = focusedField.getBoundingClientRect();
+              if (rect.bottom > viewport.height - 12) {
+                focusedField.scrollIntoView({
+                  block: "center",
+                  behavior: "smooth"
+                });
+              }
+            }, 80);
+          }
+        };
+
+        document.addEventListener("focusin", (event) => {
+          const field = event.target;
+          if (!(field instanceof HTMLInputElement) &&
+              !(field instanceof HTMLTextAreaElement)) {
+            return;
+          }
+          focusedField = field;
+          updateLift();
+          window.setTimeout(updateLift, 120);
+        });
+
+        document.addEventListener("focusout", () => {
+          window.setTimeout(() => {
+            const active = document.activeElement;
+            if (
+              active instanceof HTMLInputElement ||
+              active instanceof HTMLTextAreaElement
+            ) {
+              return;
+            }
+            focusedField = null;
+            document.documentElement.style.setProperty("--keyboard-shift", "0px");
+            document.body.classList.remove("keyboard-open");
+          }, 140);
+        });
+
+        viewport?.addEventListener("resize", updateLift);
+        viewport?.addEventListener("scroll", updateLift);
+        window.addEventListener("resize", updateLift);
+        if (tg && typeof tg.onEvent === "function") {
+          try {
+            tg.onEvent("viewportChanged", updateLift);
+          } catch (e) {}
+        }
       }
 
       function showDynamicToast(title, meta, icon, tone) {
@@ -13471,12 +13637,14 @@
           return;
         }
         const state = friendStateFor(player);
-        button.hidden = state === "self";
+        const hasTelegram = Boolean(player.username);
+        const acceptedWithTelegram = state === "accepted" && hasTelegram;
+        button.hidden = state === "self" || acceptedWithTelegram;
         button.classList.toggle("is-friend", state === "accepted");
         button.classList.toggle("is-requested", state === "outgoing");
         button.dataset.friendState = state;
         if (telegram) {
-          telegram.hidden = !(state === "accepted" && Boolean(player.username));
+          telegram.hidden = !acceptedWithTelegram;
           if (player.username) {
             telegram.dataset.username = String(player.username).replace(/^@/, "");
           }
@@ -13845,7 +14013,7 @@
         const micro = activeMicroStatus(player);
         const isSelf =
           String(player?.realId || player?.id || "") === String(MY_TG_ID);
-        if (!micro || isSelf) {
+        if (!micro || micro.type !== "text" || isSelf) {
           wrap.hidden = true;
           return;
         }
@@ -13853,8 +14021,7 @@
         const quote = $("#thoughtReplyQuote");
         if (quote) {
           quote.textContent =
-            (micro.type === "emoji" ? micro.text + " · " : "«" + micro.text + "» · ") +
-            "ответ до 60 символов";
+            "«" + micro.text + "» · ответ до 60 символов";
         }
         const already = statusReplyForPlayer(player);
         const input = $("#thoughtReplyInput");
@@ -14556,6 +14723,18 @@
           schedulePlayerSync();
           loadStatusReplies();
         }
+        try {
+          const { error: trackError } = await sb
+            .from("players")
+            .select(
+              "track_title,track_artist,track_cover,track_preview_url"
+            )
+            .limit(1);
+          trackSchemaReady = !trackError;
+          if (trackSchemaReady) schedulePlayerSync();
+        } catch (e) {
+          trackSchemaReady = false;
+        }
       }
 
       async function saveMicroStatus() {
@@ -14574,6 +14753,7 @@
         MY_PROFILE.statusText = text;
         MY_PROFILE.statusUpdatedAt = type ? new Date().toISOString() : null;
         renderMicroStatusCard();
+        updateSelfMicroStatus();
         selectionHaptic();
         if (sb) {
           if (!statusSchemaReady) await probeStatusSchema();
@@ -14589,6 +14769,7 @@
         MY_PROFILE.statusText = "";
         MY_PROFILE.statusUpdatedAt = null;
         renderMicroStatusCard();
+        updateSelfMicroStatus();
         selectionHaptic();
         if (sb) {
           if (!statusSchemaReady) probeStatusSchema();
@@ -15121,7 +15302,13 @@
           return;
         }
 
-        const local = CITIES.filter((city) => {
+        const localPool = CITIES.slice();
+        try {
+          quickOnboardingCities().forEach((city) => {
+            if (!localPool.some((item) => item.id === city.id)) localPool.push(city);
+          });
+        } catch (e) {}
+        const local = localPool.filter((city) => {
           const haystack = [
             city.name,
             city.country,
@@ -15136,7 +15323,8 @@
         const seen = new Set(
           local.map((city) => city.name + "|" + city.center[0].toFixed(2) + "|" + city.center[1].toFixed(2))
         );
-        (remoteResults || []).forEach((city) => {
+        const cachedResults = CITY_SEARCH_CACHE.get(normalized) || [];
+        [...cachedResults, ...(remoteResults || [])].forEach((city) => {
           const key =
             city.name + "|" + city.center[0].toFixed(2) + "|" + city.center[1].toFixed(2);
           if (seen.has(key)) return;
@@ -15168,6 +15356,7 @@
           results.appendChild(button);
         });
         results.classList.toggle("visible", combined.length > 0);
+        return combined.length;
       }
 
       async function searchRemoteCities(query, requestId) {
@@ -15248,7 +15437,9 @@
           });
         }
 
-        renderCityResults(query, remote.filter((city) => city.name));
+        const merged = remote.filter((city) => city.name);
+        rememberCityResults(query, merged);
+        renderCityResults(query, merged);
       }
 
       function openCityPicker() {
@@ -15321,7 +15512,7 @@
         const slots = cityOrganicSlots(city, center, width, height, target);
         const isSeed = CITIES.some((entry) => entry.id === city.id);
         const large = city.isLarge !== undefined ? city.isLarge : isSeed;
-        const spacing = large ? 34 : 48;
+        const spacing = large ? 112 : 84;
         const found = [];
         for (const slot of slots) {
           const x = slot[0];
@@ -15427,7 +15618,7 @@
         const slots = cityOrganicSlots(city, center, width, height, target);
         const isSeed = CITIES.some((entry) => entry.id === city.id);
         const large = city.isLarge !== undefined ? city.isLarge : isSeed;
-        const spacing = large ? 34 : 48;
+        const spacing = large ? 112 : 84;
 
         for (const slot of slots) {
           const x = slot[0];
@@ -15488,7 +15679,7 @@
         const slots = cityOrganicSlots(city, center, width, height, target);
         const isSeed = CITIES.some((entry) => entry.id === city.id);
         const large = city.isLarge !== undefined ? city.isLarge : isSeed;
-        const spacing = large ? 34 : 48;
+        const spacing = large ? 112 : 84;
 
         for (const slot of slots) {
           const x = slot[0];
@@ -15531,9 +15722,6 @@
         closeProfile();
       });
 
-      $("#waveTile").addEventListener("click", waveToPlayer);
-      $("#cloudTile").addEventListener("click", sendCloud);
-      $("#blitzTile").addEventListener("click", sendBlitz);
       $("#trackLikeBtn").addEventListener("click", (event) => {
         event.stopPropagation();
         likeCurrentTrack();
@@ -15552,12 +15740,31 @@
           if (!audio) return;
           if (audio.paused) {
             audio.play().catch(() => {});
+            cardTrack.classList.remove("is-paused");
             successHaptic();
           } else {
             audio.pause();
+            cardTrack.classList.add("is-paused");
           }
         });
       }
+
+      const friendAudioEl = $("#friendPreviewAudio");
+      friendAudioEl?.addEventListener("play", () => {
+        document.querySelector(".vibe-track")?.classList.remove("is-paused");
+      });
+      friendAudioEl?.addEventListener("pause", () => {
+        document.querySelector(".vibe-track")?.classList.add("is-paused");
+      });
+      friendAudioEl?.addEventListener("ended", () => {
+        document.querySelector(".vibe-track")?.classList.add("is-paused");
+      });
+      friendAudioEl?.addEventListener("error", () => {
+        if (!friendAudioEl.getAttribute("src")) return;
+        if (activeProfilePlayer?.isRealUser) {
+          refreshRealTrackPreview(activeProfilePlayer);
+        }
+      });
 
       document.querySelectorAll(".spatial-tile").forEach((tile) => {
         tile.addEventListener("pointerdown", () => tile.classList.add("is-pressed"));
@@ -15644,7 +15851,7 @@
 
       $("#citySearch").addEventListener("input", (event) => {
         const query = event.target.value;
-        renderCityResults(query);
+        const localCount = renderCityResults(query);
         clearTimeout(remoteSearchTimer);
         if (remoteSearchAbort) remoteSearchAbort.abort();
         remoteSearchRequestId += 1;
@@ -15652,11 +15859,11 @@
           setCitySkeleton(false);
           return;
         }
-        setCitySkeleton(true);
+        setCitySkeleton(localCount === 0);
         const requestId = remoteSearchRequestId;
         remoteSearchTimer = setTimeout(() => {
           searchRemoteCities(query.trim(), requestId);
-        }, 320);
+        }, 140);
       });
 
       $("#eventConnect").addEventListener("click", () => {
@@ -15680,6 +15887,8 @@
       setupStressUI();
       setupProfileUI();
       setupOnboarding();
+      setupPresenceLifecycle();
+      setupKeyboardLift();
       window.setInterval(updateShopActiveTimers, 1000);
 
       initTelegram();
