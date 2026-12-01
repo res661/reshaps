@@ -6159,6 +6159,11 @@
           const saved = localStorage.getItem("reshaps_lang");
           if (saved === "en" || saved === "ru") return saved;
         } catch (e) {}
+        const telegramLang =
+          window.Telegram?.WebApp?.initDataUnsafe?.user?.language_code || "";
+        if (telegramLang && !["ru", "uk", "be"].includes(telegramLang)) {
+          return "en";
+        }
         return "ru";
       })();
       const LOCALE_ORIGINALS = new WeakMap();
@@ -6416,6 +6421,13 @@
             localStorage.setItem("reshaps_lang", currentLang);
           } catch (e) {}
         }
+        if (options.syncUrl) {
+          try {
+            const url = new URL(window.location.href);
+            url.searchParams.delete("lang");
+            window.history.replaceState({}, "", url.pathname + url.search + url.hash);
+          } catch (e) {}
+        }
         if (currentLang === "en") {
           localizeDom(document.body);
           startLocaleObserver();
@@ -6444,7 +6456,7 @@
           button.addEventListener("click", () => {
             if (button.dataset.lang === currentLang) return;
             lightHaptic();
-            setLanguage(button.dataset.lang);
+            setLanguage(button.dataset.lang, { syncUrl: true });
           });
         });
         setLanguage(currentLang, { persist: true });
