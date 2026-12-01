@@ -2825,6 +2825,123 @@
     }
 
     /* ---------- iOS 26 profile ---------- */
+    .lang-capsule {
+      display: inline-flex;
+      flex: none;
+      align-items: center;
+      gap: 2px;
+      height: 32px;
+      padding: 3px;
+      border-radius: 999px;
+      border: 0.5px solid rgba(255, 255, 255, 0.72);
+      background: rgba(118, 118, 128, 0.12);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.55),
+        0 6px 16px rgba(0, 0, 0, 0.05);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+    }
+
+    .lang-capsule button {
+      min-width: 37px;
+      height: 26px;
+      padding: 0 7px;
+      border-radius: 999px;
+      color: #6e6e73;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      transition:
+        background 0.2s var(--ease-ios),
+        color 0.2s var(--ease-ios),
+        box-shadow 0.2s var(--ease-ios);
+    }
+
+    .lang-capsule button.active {
+      color: #1c1c1e;
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.09);
+    }
+
+    .shop-screen,
+    .ios-profile-screen {
+      overflow-x: hidden;
+    }
+
+    .shop-card h3,
+    .shop-card p,
+    .shop-feature h2,
+    .shop-feature p,
+    .signal-title,
+    .bonfire-title,
+    .ios-toggle-row > span,
+    .ios-action-row > span,
+    .onboarding-gender span {
+      overflow-wrap: break-word;
+      word-break: normal;
+    }
+
+    html[lang="en"] .dock-btn {
+      font-size: 9px;
+      letter-spacing: -0.015em;
+    }
+
+    html[lang="en"] .onboarding-hero-copy h1 {
+      font-size: 22px;
+      line-height: 1.08;
+      white-space: normal;
+    }
+
+    html[lang="en"] .onboarding-gender span {
+      font-size: 12px;
+    }
+
+    html[lang="en"] .onboarding-login {
+      font-size: 14px;
+    }
+
+    html[lang="en"] .shop-card h3 {
+      font-size: 12px;
+      line-height: 1.16;
+    }
+
+    html[lang="en"] .shop-card p {
+      font-size: 9px;
+      line-height: 1.3;
+    }
+
+    html[lang="en"] .shop-card-sub {
+      font-size: 9px;
+    }
+
+    html[lang="en"] .tile-label {
+      font-size: 9.5px;
+    }
+
+    html[lang="en"] .bridge-button {
+      font-size: 12px;
+    }
+
+    html[lang="en"] .ios-toggle-row > span {
+      font-size: 12.5px;
+    }
+
+    html[lang="en"] .ios-action-row > span {
+      font-size: 12px;
+    }
+
+    html[lang="en"] .event-connect {
+      font-size: 13px;
+    }
+
+    html[lang="en"] .signal-title {
+      font-size: 15px;
+    }
+
+    html[lang="en"] .screen-sub {
+      font-size: 13px;
+    }
+
     .ios-profile-screen {
       padding-bottom: calc(130px + env(safe-area-inset-bottom, 0px));
       overflow-y: auto;
@@ -5413,6 +5530,10 @@
         <h1 class="screen-title">Профиль</h1>
         <p class="screen-sub">Личный конструктор · iOS 26</p>
       </div>
+      <div class="lang-capsule" id="langCapsule" role="group" aria-label="Язык интерфейса">
+        <button type="button" data-lang="ru">RU</button>
+        <button type="button" data-lang="en">EN</button>
+      </div>
     </div>
 
     <div class="passport-card" id="passportCard">
@@ -5707,6 +5828,569 @@
 
       const $ = (selector) => document.querySelector(selector);
       const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+
+      /* ============================================================
+         I18N — единый словарь RU / EN.
+         Ключ — русская строка, значение — английская.
+         ============================================================ */
+      const I18N = {
+        ru: {},
+        en: {
+          "Reshaps — Одесса": "Reshaps — Odesa",
+          "Загружаем твою карту…": "Loading your map…",
+          "Проверяем твой профиль…": "Checking your profile…",
+          "Восстанавливаем твою карту…": "Restoring your map…",
+          "Готовим первый вход…": "Getting your first visit ready…",
+          "Друзья": "Friends",
+          "Мир": "World",
+          "Домой": "Home",
+          "Новый сигнал": "New signal",
+          "Карта": "Map",
+          "Эфир": "Live",
+          "Сигналы": "Signals",
+          "Профиль": "Profile",
+          "Первый вход": "Welcome",
+          "Привет!": "Welcome!",
+          "Соберём твою карту за три шага": "Set up your map in three steps",
+          "Выбери свой город": "Choose your city",
+          "Найди свой город — от мегаполиса до деревни": "Find your city — from a metropolis to a village",
+          "Твой город": "Your city",
+          "От мегаполиса до деревни": "From a metropolis to a village",
+          "Твой пол": "Your gender",
+          "Цвет ауры на карте": "Your aura color on the map",
+          "Парень": "Guy",
+          "Девушка": "Girl",
+          "Твой возраст": "Your age",
+          "Покажем его в профиле": "Shown on your profile",
+          "Возраст": "Age",
+          "Выбери": "Select",
+          "Войти на карту": "Enter the Map",
+          "Имя и фото берём из Telegram. Всё можно изменить позже в Профиле.": "Your name and photo come from Telegram. You can change everything later in Profile.",
+          "События мира · сегодня": "World events · today",
+          "Мировая волна": "Global Wave",
+          "Ночной Токио ↔ Европа": "Tokyo by night ↔ Europe",
+          "Подключиться в 1 тап": "Join in one tap",
+          "Вы в эфире": "You're live",
+          "Завершено": "Ended",
+          "Локальные костры ·": "Local Bonfires ·",
+          "Импульсы и события рядом": "Signals and events nearby",
+          "Личный конструктор · iOS 26": "Personal builder · iOS 26",
+          "Изменить": "Edit",
+          "Сейчас играет": "Now playing",
+          "Вайб на карте": "Map Vibe",
+          "на 1 час": "for 1 hour",
+          "Цвет свечения": "Glow Color",
+          "Локация": "Location",
+          "6 д 23 ч": "6d 23h",
+          "Мой Дом": "My Home",
+          "Бесплатная смена Дома — раз в 7 дней": "Free Home change every 7 days",
+          "Билет туриста · 24 ч": "Tourist Ticket · 24h",
+          "Сменить Дом сейчас": "Change Home Now",
+          "Приватность и уведомления": "Privacy & Notifications",
+          "Виден всем в мире": "Visible to everyone",
+          "Показывать мой возраст": "Show My Age",
+          "Режим призрака": "Ghost Mode",
+          "Уведомления от бота": "Bot Notifications",
+          "Пригласить друзей в Reshaps": "Invite Friends to Reshaps",
+          "Заморозить мой экран ❄️": "Freeze My Screen ❄️",
+          "Карта: © OpenStreetMap · OpenFreeMap · Поиск: Open-Meteo · Photon": "Map: © OpenStreetMap · OpenFreeMap · Search: Open-Meteo · Photon",
+          "Магазин": "Shop",
+          "Механики города · iOS 26": "City mechanics · iOS 26",
+          "Живая примерка": "Live Preview",
+          "Тапни карточку — механика оживёт": "Tap a card to bring it to life",
+          "Редактировать профиль": "Edit Profile",
+          "Отмена": "Cancel",
+          "Имя": "Name",
+          "Пол": "Gender",
+          "Короткий статус": "Short status",
+          "Сохранить": "Save",
+          "Найти трек": "Find a Track",
+          "Закрыть": "Close",
+          "Помахать": "Wave",
+          "Туча": "Freeze",
+          "Блиц-вайб": "Blitz Vibe",
+          "7 дн.": "7 days",
+          "на одной волне": "on the same wave",
+          "Плюс к заметности импульсов • не сгорает при пропуске 1 дня": "Boosts signal visibility • won't reset if you miss a day",
+          "Зажечь мост на 24 ч": "Light a 24h Bridge",
+          "Отправлено": "Sent",
+          "Мост зажжён на 24 ч": "Bridge lit for 24h",
+          "♂ Мужской": "♂ Male",
+          "♀ Женский": "♀ Female",
+          "В сети сейчас": "Online now",
+          "Был(а)": "Last seen",
+          "мин назад": "min ago",
+          "дн.": "days",
+          "Рядом": "Nearby",
+          "Рядом и открыт к знакомствам": "Nearby and open to meeting people",
+          "Только что": "Just now",
+          "только что": "just now",
+          "2 минуты назад": "2 min ago",
+          "5 минут назад": "5 min ago",
+          "недавно": "recently",
+          "8 минут назад": "8 min ago",
+          "3 минуты назад": "3 min ago",
+          "6 минут назад": "6 min ago",
+          "12 минут назад": "12 min ago",
+          "4 минуты назад": "4 min ago",
+          "7 минут назад": "7 min ago",
+          "Костёр у воды": "Bonfire by the Water",
+          "21:30 · сбор у набережной": "21:30 · meet at the waterfront",
+          "Ночная волна": "Night Wave",
+          "22:00 · музыка у площади": "22:00 · music at the square",
+          "сбор у набережной": "meet at the waterfront",
+          "музыка у площади": "music at the square",
+          "Присоединиться →": "Join →",
+          "Вы идёте ✓": "You're going ✓",
+          "Аня помахала вам": "Anya waved at you",
+          "Одесса • центр": "Odesa • center",
+          "VIP-сигнал от Марка": "VIP signal from Mark",
+          "Киев • мост открыт": "Kyiv • bridge open",
+          "Шалость от Леры": "Prank from Lera",
+          "Одесса • 300 м": "Odesa • 300 m",
+          "Ответить": "Reply",
+          "истёк": "expired",
+          "доступна": "available",
+          "Reshaps • сейчас": "Reshaps • now",
+          "Telegram • сейчас": "Telegram • now",
+          "Друг": "Friend",
+          "Тебя заморозили!": "You've been frozen!",
+          "Растирай лёд пальцем": "Rub the ice with your finger",
+          "Растирай лёд пальцем, чтобы освободиться": "Rub the ice with your finger to break free",
+          "Тебе помахали": "Someone waved at you",
+          "Тебя накрыло тучей": "You've been clouded",
+          "Мост зажжён": "Bridge lit",
+          "VIP-импульс": "VIP signal",
+          "Активно •": "Active •",
+          "Купить": "Buy",
+          "Недостаточно ⭐️": "Not enough ⭐️",
+          "активирован": "activated",
+          "на 1 час": "for 1 hour",
+          "ещё": "left",
+          "мин": "min",
+          "Выбери трек": "Choose a track",
+          "Рядом и открыт к знакомствам": "Nearby and open to meeting people",
+          "Профиль обновлён": "Profile updated",
+          "Ничего не нашлось": "Nothing found",
+          "Без названия": "Untitled",
+          "Трек сохранён": "Track saved",
+          "У этого трека нет превью": "This track has no preview",
+          "Виден всем": "Visible to everyone",
+          "Скрыт из мира": "Hidden from the world",
+          "Нужно 35 ⭐️": "Need 35 ⭐️",
+          "Режим призрака включён": "Ghost Mode on",
+          "Снова виден": "Visible again",
+          "Нужно 25 ⭐️": "Need 25 ⭐️",
+          "Билет туриста активен 24 ч": "Tourist Ticket active for 24h",
+          "Нужно 50 ⭐️": "Need 50 ⭐️",
+          "Загляни в Reshaps — карта людей рядом": "Check out Reshaps — a map of people nearby",
+          "Ссылка скопирована": "Link copied",
+          "Ссылка:": "Link:",
+          "рядом": "nearby",
+          "Новый Дом": "New Home",
+          "Выбери свой город": "Choose your city",
+          "Все": "All",
+          "Механики": "Mechanics",
+          "Защита": "Defense",
+          "Перелёты": "Travel",
+          "Детектор взглядов": "Gaze Detector",
+          "разово": "one-time",
+          "Кто открывал твой профиль и слушал твой вайб-трек.": "See who viewed your profile and listened to your vibe track.",
+          "Зеркальный Крио-щит": "Mirror Cryo-Shield",
+          "24 ч": "24h",
+          "Отражает заморозку и тучу обратно в атакующего друга.": "Reflects freezes and clouds back to the friend who sent them.",
+          "Радар вайбов": "Vibe Radar",
+          "2 ч": "2h",
+          "Подсвечивает людей с таким же статусом и музыкой.": "Highlights people with the same status and music.",
+          "Билет туриста": "Tourist Ticket",
+          "Мгновенный перелёт в любой город без ожидания 7 дней.": "Instant travel to any city — no 7-day wait.",
+          "Режим Призрака": "Ghost Mode",
+          "Невидимка на карте: ты видишь всех, тебя — никто.": "Invisible on the map: you see everyone, no one sees you.",
+          "Орбитальный Маяк": "Orbital Beacon",
+          "Золотой луч над городом, видимый с орбиты, + 3 VIP-импульса.": "A golden beam over the city, visible from orbit, plus 3 VIP signals.",
+          "Выбор вечера": "Evening Pick",
+          "вечер": "evening",
+          "Крио-щит + Радар вайбов: вечер без заморозок и с нужными людьми рядом.": "Cryo-Shield + Vibe Radar: an evening without freezes, with the right people nearby.",
+          "Крио-щит": "Cryo-Shield",
+          "Радар": "Radar",
+          "Рядом": "Nearby",
+          "Одесса": "Odesa",
+          "Киев": "Kyiv",
+          "Варшава": "Warsaw",
+          "Берлин": "Berlin",
+          "Токио": "Tokyo",
+          "Дубай": "Dubai",
+          "Лондон": "London",
+          "Париж": "Paris",
+          "Рим": "Rome",
+          "Стамбул": "Istanbul",
+          "Сеул": "Seoul",
+          "Нью-Йорк": "New York",
+          "Лос-Анджелес": "Los Angeles",
+          "Торонто": "Toronto",
+          "Сидней": "Sydney",
+          "Белая Церковь": "Bila Tserkva",
+          "Калиш": "Kalisz",
+          "Умань": "Uman",
+          "Ирпень": "Irpin",
+          "Украина": "Ukraine",
+          "Польша": "Poland",
+          "Германия": "Germany",
+          "Япония": "Japan",
+          "ОАЭ": "UAE",
+          "Великобритания": "United Kingdom",
+          "Франция": "France",
+          "Италия": "Italy",
+          "Турция": "Türkiye",
+          "Южная Корея": "South Korea",
+          "США": "USA",
+          "Канада": "Canada",
+          "Австралия": "Australia",
+          "Центр Одессы": "Odesa center",
+          "Центр Киева": "Kyiv center",
+          "Центр Варшавы": "Warsaw center",
+          "Центр Берлина": "Berlin center",
+          "Центр Токио": "Tokyo center",
+          "Центр Дубая": "Dubai center",
+          "Кофе · музыка · прогулки": "Coffee · music · walks",
+          "Кино · вино · закаты": "Cinema · wine · sunsets",
+          "Спорт · путешествия · кофе": "Sports · travel · coffee",
+          "Фотография · архитектура": "Photography · architecture",
+          "Книги · джаз · вечерние огни": "Books · jazz · evening lights",
+          "Сёрфинг · йога · рынки": "Surfing · yoga · markets",
+          "Кофе": "Coffee",
+          "Гуляю": "Out",
+          "Музыка": "Music",
+          "Игры": "Games",
+          "Не сплю": "Awake",
+          "Чилл": "Chill",
+          "Игрок": "Player",
+          "Ищу компанию на вечерний кофе": "Looking for company over evening coffee",
+          "Язык интерфейса": "Interface language",
+          "Карта Одессы": "Map of Odesa",
+          "Поиск города": "Search city",
+          "Город или посёлок": "City or village",
+          "Песня или исполнитель": "Song or artist",
+          "Категории товаров": "Product categories",
+          "Баланс звёзд": "Star balance",
+          "Магазин · баланс звёзд": "Shop · star balance",
+          "Режим карты": "Map mode",
+          "Навигация": "Navigation",
+          "Вернуться домой": "Back home",
+          "Открыть магазин": "Open shop",
+          "Карта Одессы": "Map of Odesa",
+          "Первый вход": "Welcome",
+          "Александра": "Alexandra",
+          "А": "A"
+        }
+      };
+      Object.keys(I18N.en).forEach((source) => {
+        I18N.ru[source] = source;
+      });
+      const RU_TO_EN = I18N.en;
+      const NAME_EN = {
+        "Аня": "Anya", "Марк": "Mark", "Лера": "Lera", "Тимур": "Timur",
+        "Соня": "Sonya", "Никита": "Nikita", "Мила": "Mila", "Артём": "Artem",
+        "Кира": "Kira", "Даниил": "Daniil", "Александра": "Alexandra",
+        "Друг": "Friend"
+      };
+      let currentLang = (() => {
+        try {
+          const queryLang = new URLSearchParams(window.location.search).get("lang");
+          if (queryLang === "en" || queryLang === "ru") return queryLang;
+          const saved = localStorage.getItem("reshaps_lang");
+          if (saved === "en" || saved === "ru") return saved;
+        } catch (e) {}
+        return "ru";
+      })();
+      const LOCALE_ORIGINALS = new WeakMap();
+      let localeObserver = null;
+      let localeScheduled = false;
+
+      function t(source, vars) {
+        let value = (I18N[currentLang] && I18N[currentLang][source]) || source;
+        if (vars) {
+          Object.keys(vars).forEach((name) => {
+            value = value.replaceAll("{" + name + "}", vars[name]);
+          });
+        }
+        return value;
+      }
+
+      function translateCityName(name) {
+        return I18N.en[name] || name;
+      }
+
+      function translateTimePhrase(value) {
+        if (I18N.en[value]) return I18N.en[value];
+        let match = value.match(/^(\d+) мин(?:ута|уты|ут)? назад$/);
+        if (match) return match[1] + " min ago";
+        match = value.match(/^(\d+) час(?:а|ов)? назад$/);
+        if (match) return match[1] + " hr ago";
+        return value;
+      }
+
+      function translateName(name) {
+        return NAME_EN[name] || name;
+      }
+
+      function displayNameFor(name) {
+        if (currentLang === "en") {
+          return I18N.en[name] || NAME_EN[name] || name;
+        }
+        return name;
+      }
+
+      function initialFor(name) {
+        const displayName = displayNameFor(name || "");
+        return displayName ? displayName.charAt(0).toUpperCase() : "?";
+      }
+
+      function updateAvatarInitials() {
+        const initial = initialFor(MY_PROFILE.name);
+        ["#onboardingInitial", "#profileScreenAvatar", "#shopStageInitial"].forEach(
+          (selector) => {
+            const element = document.querySelector(selector);
+            if (element) element.textContent = initial;
+          }
+        );
+        if (activeProfilePlayer) {
+          const friendInitial = document.querySelector("#profileInitial");
+          if (friendInitial) friendInitial.textContent = initialFor(activeProfilePlayer.name);
+        }
+        if (selfMarker) {
+          const selfAvatar = selfMarker.el.querySelector(".self-avatar");
+          if (selfAvatar) selfAvatar.textContent = initial;
+        }
+      }
+
+      function translateEnText(source) {
+        if (!source || !/[А-Яа-яЁё]/.test(source)) return source;
+        if (I18N.en[source]) return I18N.en[source];
+        let match;
+
+        if ((match = source.match(/^Привет, (.+)$/))) {
+          return "Welcome, " + translateName(match[1]) + "!";
+        }
+        if ((match = source.match(/^(\d+) человек$/))) {
+          return match[1] + " people";
+        }
+        if ((match = source.match(/^(.+), (\d+) человек$/))) {
+          return translateCityName(match[1]) + ", " + match[2] + " people";
+        }
+        if ((match = source.match(/^(\d+) рядом$/))) {
+          return match[1] + " nearby";
+        }
+        if ((match = source.match(/^Был\(а\) (.+)$/))) {
+          return "Last seen " + translateTimePhrase(match[1]);
+        }
+        if ((match = source.match(/^Рядом • (.+)$/))) {
+          return "Nearby • " + translateTimePhrase(match[1]);
+        }
+        if ((match = source.match(/^Активно • (.+)$/))) {
+          return "Active • " + match[1];
+        }
+        if ((match = source.match(/^✓ (.+)$/))) {
+          return "✓ " + translateCityName(match[1]);
+        }
+        if ((match = source.match(/^(.+) • Reshaps$/))) {
+          return translateName(match[1]) + " • Reshaps";
+        }
+        if ((match = source.match(/^(\d+) д (\d+) ч$/))) {
+          return match[1] + "d " + match[2] + "h";
+        }
+        if ((match = source.match(/^(\d+) дн\.$/))) {
+          return match[1] + " days";
+        }
+        if ((match = source.match(/^ещё (\d+) мин$/))) {
+          return match[1] + " min left";
+        }
+        if ((match = source.match(/^(.+) активирован$/))) {
+          return translateEnText(match[1]) + " activated";
+        }
+        if ((match = source.match(/^(.+) прислал\(а\) заморозку$/))) {
+          return translateName(match[1]) + " sent you a freeze";
+        }
+        if ((match = source.match(/^(.+) заморозил\(а\) тебя$/))) {
+          return translateName(match[1]) + " froze you";
+        }
+        if ((match = source.match(/^(.+) накрыл\(а\) тебя тучей$/))) {
+          return translateName(match[1]) + " clouded you";
+        }
+        if ((match = source.match(/^(.+) зажёг\(а\) мост$/))) {
+          return translateName(match[1]) + " lit a bridge";
+        }
+        if ((match = source.match(/^(.+) помахал\(а\) тебе$/))) {
+          return translateName(match[1]) + " waved at you";
+        }
+        if ((match = source.match(/^VIP-импульс от (.+)$/))) {
+          return "VIP signal from " + translateName(match[1]);
+        }
+        if ((match = source.match(/^(.+), (.+)$/))) {
+          const city = translateCityName(match[1]);
+          const country = I18N.en[match[2]] || match[2];
+          if (city !== match[1] || country !== match[2]) {
+            return city + ", " + country;
+          }
+        }
+        if ((match = source.match(/^(.+) · (.+) · (.+)$/))) {
+          const city = translateCityName(match[1]);
+          const middle = I18N.en[match[2]] || match[2];
+          const tail = I18N.en[match[3]] || match[3];
+          if (city !== match[1]) return city + " · " + middle + " · " + tail;
+        }
+        if ((match = source.match(/^(.+) · (.+)$/))) {
+          const city = translateCityName(match[1]);
+          const tail = I18N.en[match[2]] || match[2];
+          if (city !== match[1]) return city + " · " + tail;
+        }
+        if ((match = source.match(/^(.+) • (.+)$/))) {
+          const city = translateCityName(match[1]);
+          const tail = I18N.en[match[2]] || match[2];
+          if (city !== match[1]) return city + " • " + tail;
+        }
+        return source;
+      }
+
+      function localizeTextNode(node) {
+        const raw = node.nodeValue;
+        const key = raw.trim();
+        if (!key) return;
+        const translated = translateEnText(key);
+        if (!translated || translated === key) return;
+        const start = raw.indexOf(key);
+        const prefix = raw.slice(0, start);
+        const suffix = raw.slice(start + key.length);
+        LOCALE_ORIGINALS.set(node, { key, prefix, suffix });
+        node.nodeValue = prefix + translated + suffix;
+      }
+
+      function restoreTextNode(node) {
+        const original = LOCALE_ORIGINALS.get(node);
+        if (!original) return;
+        node.nodeValue = original.prefix + original.key + original.suffix;
+      }
+
+      function localizeAttributes(root) {
+        root.querySelectorAll("[placeholder], [aria-label], [title]").forEach((element) => {
+          ["placeholder", "aria-label", "title"].forEach((attribute) => {
+            const store = "data-i18n-ru-" + attribute;
+            if (currentLang === "en") {
+              if (element.hasAttribute(store)) return;
+              const value = element.getAttribute(attribute);
+              if (!value) return;
+              const translated = translateEnText(value);
+              if (translated && translated !== value) {
+                element.setAttribute(store, value);
+                element.setAttribute(attribute, translated);
+              }
+            } else if (element.hasAttribute(store)) {
+              element.setAttribute(attribute, element.getAttribute(store));
+              element.removeAttribute(store);
+            }
+          });
+        });
+      }
+
+      function localizeDom(root = document.body) {
+        if (!root) return;
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+          acceptNode(node) {
+            const parent = node.parentElement;
+            if (!parent) return NodeFilter.FILTER_REJECT;
+            if (parent.closest("script, style, noscript, textarea, code, pre, .lang-capsule")) {
+              return NodeFilter.FILTER_REJECT;
+            }
+            return NodeFilter.FILTER_ACCEPT;
+          }
+        });
+        const nodes = [];
+        while (walker.nextNode()) nodes.push(walker.currentNode);
+        nodes.forEach(localizeTextNode);
+        if (root.querySelectorAll) localizeAttributes(root);
+      }
+
+      function restoreDom(root = document.body) {
+        if (!root) return;
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+          acceptNode(node) {
+            return node.parentElement
+              ? NodeFilter.FILTER_ACCEPT
+              : NodeFilter.FILTER_REJECT;
+          }
+        });
+        const nodes = [];
+        while (walker.nextNode()) nodes.push(walker.currentNode);
+        nodes.forEach(restoreTextNode);
+        if (root.querySelectorAll) localizeAttributes(root);
+      }
+
+      function updateLanguageCapsule() {
+        document.querySelectorAll("#langCapsule [data-lang]").forEach((button) => {
+          const active = button.dataset.lang === currentLang;
+          button.classList.toggle("active", active);
+          button.setAttribute("aria-pressed", active ? "true" : "false");
+        });
+      }
+
+      function startLocaleObserver() {
+        if (localeObserver) return;
+        localeObserver = new MutationObserver(() => {
+          if (currentLang !== "en" || localeScheduled) return;
+          localeScheduled = true;
+          window.requestAnimationFrame(() => {
+            localeScheduled = false;
+            localizeDom(document.body);
+          });
+        });
+        localeObserver.observe(document.body, {
+          subtree: true,
+          childList: true,
+          characterData: true
+        });
+      }
+
+      function setLanguage(lang, options = {}) {
+        currentLang = lang === "en" ? "en" : "ru";
+        document.documentElement.lang = currentLang;
+        if (options.persist !== false) {
+          try {
+            localStorage.setItem("reshaps_lang", currentLang);
+          } catch (e) {}
+        }
+        if (currentLang === "en") {
+          localizeDom(document.body);
+          startLocaleObserver();
+        } else {
+          if (localeObserver) {
+            localeObserver.disconnect();
+            localeObserver = null;
+          }
+          restoreDom(document.body);
+        }
+        updateLanguageCapsule();
+        updateAvatarInitials();
+        document.title =
+          currentLang === "en" ? "Reshaps — Odesa" : "Reshaps — Одесса";
+      }
+
+      function initLanguage() {
+        document.documentElement.lang = currentLang;
+        try {
+          const queryLang = new URLSearchParams(window.location.search).get("lang");
+          if (queryLang === "en" || queryLang === "ru") {
+            localStorage.setItem("reshaps_lang", queryLang);
+          }
+        } catch (e) {}
+        document.querySelectorAll("#langCapsule [data-lang]").forEach((button) => {
+          button.addEventListener("click", () => {
+            if (button.dataset.lang === currentLang) return;
+            lightHaptic();
+            setLanguage(button.dataset.lang);
+          });
+        });
+        setLanguage(currentLang, { persist: true });
+      }
 
       const SUPABASE_URL =
         window.RESHAPS_SUPABASE_URL ||
@@ -6959,7 +7643,7 @@
 
         const initial = document.createElement("span");
         initial.className = "pin-initial";
-        initial.textContent = player.name.charAt(0).toUpperCase();
+        initial.textContent = initialFor(player.name);
 
         const online = document.createElement("span");
         online.className = "pin-online";
@@ -7411,7 +8095,7 @@
             ")";
           const avatar = document.createElement("div");
           avatar.className = "self-avatar";
-          avatar.textContent = MY_PROFILE.name.charAt(0).toUpperCase();
+          avatar.textContent = initialFor(MY_PROFILE.name);
           avatar.style.background =
             MY_PROFILE.gender === "male"
               ? "linear-gradient(145deg, #64d2ff, #0a84ff)"
@@ -8028,7 +8712,7 @@
         const cityChoice = $("#onboardingCityChoice");
         const login = $("#onboardLogin");
         if (initial) {
-          initial.textContent = MY_PROFILE.name.charAt(0).toUpperCase() || "?";
+          initial.textContent = initialFor(MY_PROFILE.name);
         }
         if (hero) {
           hero.classList.toggle("has-photo", Boolean(MY_PROFILE.photoUrl));
@@ -8348,7 +9032,7 @@
           : "linear-gradient(145deg, " + player.gradient[0] + ", " + player.gradient[1] + ")";
         $("#profileName").textContent = player.name;
         $("#profileAge").textContent = String(player.age || 24);
-        $("#profileInitial").textContent = player.name.charAt(0).toUpperCase();
+        $("#profileInitial").textContent = initialFor(player.name);
         $("#profileGender").textContent =
           player.gender === "male" ? "♂ Мужской" : "♀ Женский";
         $("#profileStatus").textContent = player.online
@@ -9085,7 +9769,7 @@
         const info = map[type] || map.wave;
         SIGNAL_DATA.unshift({
           id: "rt-" + id,
-          initials: from.charAt(0).toUpperCase(),
+          initials: translateName(from).charAt(0).toUpperCase(),
           title: info.title,
           meta: "Telegram • сейчас",
           color: info.color,
@@ -9468,7 +10152,7 @@
       function renderShop() {
         const stage = $("#shopStageAvatar");
         if (stage) {
-          const initial = MY_PROFILE.name.charAt(0).toUpperCase();
+          const initial = initialFor(MY_PROFILE.name);
           stage.innerHTML =
             '<span id="shopStageInitial">' + initial + "</span>";
           stage.style.background =
@@ -9509,7 +10193,7 @@
         }
         const avatar = $("#profileScreenAvatar");
         if (avatar) {
-          avatar.textContent = MY_PROFILE.name.charAt(0).toUpperCase();
+          avatar.textContent = initialFor(MY_PROFILE.name);
           avatar.classList.toggle("has-photo", Boolean(MY_PROFILE.photoUrl));
           if (MY_PROFILE.photoUrl) {
             avatar.style.background =
@@ -9626,7 +10310,7 @@
         const city = $("#profileScreenCity");
         const vibe = $("#profileScreenVibe");
         const row = $(".passport-name-row");
-        if (avatar) avatar.textContent = MY_PROFILE.name.charAt(0).toUpperCase();
+        if (avatar) avatar.textContent = initialFor(MY_PROFILE.name);
         if (name) name.textContent = MY_PROFILE.name;
         if (age) age.textContent = String(MY_PROFILE.age);
         if (row) row.classList.toggle("age-hidden", !showMyAge);
@@ -9635,7 +10319,7 @@
         if (vibe) vibe.textContent = userVibe;
         if (selfMarker) {
           const selfAvatar = selfMarker.el.querySelector(".self-avatar");
-          if (selfAvatar) selfAvatar.textContent = MY_PROFILE.name.charAt(0).toUpperCase();
+          if (selfAvatar) selfAvatar.textContent = initialFor(MY_PROFILE.name);
         }
         const homeCurrent = $("#homeCurrent");
         if (homeCurrent) homeCurrent.textContent = cityName;
@@ -10056,7 +10740,15 @@
         }
 
         const local = CITIES.filter((city) => {
-          return (city.name + " " + city.country).toLowerCase().includes(normalized);
+          const haystack = [
+            city.name,
+            city.country,
+            I18N.en[city.name] || "",
+            I18N.en[city.country] || ""
+          ]
+            .join(" ")
+            .toLowerCase();
+          return haystack.includes(normalized);
         });
         const combined = local.slice();
         const seen = new Set(
@@ -10102,7 +10794,9 @@
         const openMeteoUrl =
           "https://geocoding-api.open-meteo.com/v1/search?name=" +
           encodeURIComponent(query) +
-          "&count=6&language=ru&format=json";
+          "&count=6&language=" +
+          (currentLang === "en" ? "en" : "ru") +
+          "&format=json";
         const photonUrl =
           "https://photon.komoot.io/api/?q=" +
           encodeURIComponent(query) +
@@ -10584,6 +11278,7 @@
       startHomeTimer();
       startEventTimer();
       startPlayerRotationTimer();
+      initLanguage();
       setupProfileUI();
       setupOnboarding();
       window.setInterval(updateShopActiveTimers, 1000);
