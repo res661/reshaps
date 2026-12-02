@@ -7235,13 +7235,13 @@
       transition: none !important;
     }
 
-    body.keyboard-open .ios-sheet-layer.open .ios-sheet {
+    body.keyboard-open.keyboard-sheet .ios-sheet-layer.open .ios-sheet {
       transform: translate3d(-50%, calc(-1 * var(--keyboard-shift, 0px)), 0);
       transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1);
       will-change: transform;
     }
 
-    body.keyboard-open .profile-card.open {
+    body.keyboard-open.keyboard-card .profile-card.open {
       transform: translate3d(-50%, calc(-1 * var(--keyboard-shift, 0px)), 0);
       transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1);
       will-change: transform;
@@ -15674,6 +15674,14 @@
           document.documentElement.style.setProperty("--modal-shift", "0px");
           document.documentElement.style.setProperty("--modal-scale", "1");
           document.body.classList.toggle("keyboard-open", keyboardOpen);
+          document.body.classList.toggle(
+            "keyboard-sheet",
+            keyboardOpen && Boolean(activeLayer?.classList.contains("ios-sheet"))
+          );
+          document.body.classList.toggle(
+            "keyboard-card",
+            keyboardOpen && Boolean(activeLayer?.classList.contains("profile-card"))
+          );
           lockRoot();
         };
 
