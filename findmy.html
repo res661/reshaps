@@ -40,7 +40,10 @@
     }
 
     html,
-    body {
+    body,
+    #root {
+      position: fixed;
+      inset: 0;
       width: 100%;
       height: 100%;
       margin: 0;
@@ -48,13 +51,12 @@
       overflow-x: hidden;
       max-width: 100vw;
       touch-action: manipulation;
-      overscroll-behavior-x: none;
+      overscroll-behavior: none;
       background: var(--bg);
       color: var(--ink);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
         "Helvetica Neue", sans-serif;
       -webkit-font-smoothing: antialiased;
-      overscroll-behavior: none;
     }
 
     button {
@@ -6682,6 +6684,17 @@
       color: #0a84ff;
     }
 
+    .edit-age-wheel-wrap {
+      height: 58px;
+      margin: 1px 0 0;
+      border-radius: 13px;
+      background: rgba(245, 245, 247, 0.8);
+    }
+
+    .edit-age-wheel-wrap .onboarding-age-highlight {
+      background: #ffffff;
+    }
+
     /* ---------- Micro-status on map ---------- */
     .pin-status-emoji {
       position: absolute;
@@ -7223,13 +7236,15 @@
     }
 
     body.keyboard-open .ios-sheet-layer.open .ios-sheet {
-      transform: translate3d(-50%, calc(-1 * var(--keyboard-shift)), 0);
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      transform: translate3d(-50%, calc(-1 * var(--keyboard-shift, 0px)), 0);
+      transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+      will-change: transform;
     }
 
     body.keyboard-open .profile-card.open {
-      transform: translate3d(-50%, calc(-1 * var(--keyboard-shift)), 0);
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      transform: translate3d(-50%, calc(-1 * var(--keyboard-shift, 0px)), 0);
+      transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+      will-change: transform;
     }
 
     .onboarding-legal {
@@ -8570,10 +8585,13 @@
         <span>Имя</span>
         <input id="editName" type="text" maxlength="30" autocomplete="off" />
       </label>
-      <label class="ios-field">
+      <div class="ios-field">
         <span>Возраст</span>
-        <input id="editAge" type="number" min="16" max="99" inputmode="numeric" />
-      </label>
+        <div class="onboarding-age-wheel-wrap edit-age-wheel-wrap">
+          <div class="onboarding-age-wheel" id="editAgeWheel" aria-label="Возраст"></div>
+          <span class="onboarding-age-highlight" aria-hidden="true"></span>
+        </div>
+      </div>
       <div class="ios-field">
         <span>Пол</span>
         <div class="ios-segmented" id="editGender">
@@ -15599,77 +15617,98 @@
 
       function setupKeyboardLift() {
         const viewport = window.visualViewport;
-        let focusedField = null;
+        let activeField = null;
+        let activeLayer = null;
+        let currentLift = 0;
+        let focusOutTimer = null;
+
+        const isTextField = (element) =>
+          element instanceof HTMLInputElement ||
+          element instanceof HTMLTextAreaElement ||
+          (element instanceof HTMLElement && element.isContentEditable);
+
+        const findLayer = (field) => {
+          if (!field) return null;
+          if (field.closest("#inputModal")) return null;
+          if (field.closest(".onboarding-card")) return null;
+          const profile = field.closest(".profile-card");
+          if (profile) return profile;
+          const sheet = field.closest(".ios-sheet");
+          if (sheet) return sheet;
+          return null;
+        };
+
+        const lockRoot = () => {
+          if (window.scrollY !== 0 || window.scrollX !== 0) {
+            window.scrollTo(0, 0);
+          }
+          if (document.documentElement.scrollTop !== 0) {
+            document.documentElement.scrollTop = 0;
+          }
+          if (document.body.scrollTop !== 0) document.body.scrollTop = 0;
+        };
 
         const updateLift = () => {
-          if (!viewport) return;
-          const overlap = Math.max(
-            0,
-            window.innerHeight - viewport.height - (viewport.offsetTop || 0)
-          );
-          const shift = overlap > 40 ? Math.min(320, overlap + 8) : 0;
+          const innerHeight = window.innerHeight;
+          const visibleHeight = viewport ? viewport.height : innerHeight;
+          const visibleTop = viewport ? viewport.offsetTop || 0 : 0;
+          const keyboardOpen = visibleHeight < innerHeight - 80;
+          let lift = 0;
+          if (keyboardOpen && activeField && activeLayer) {
+            const rect = activeField.getBoundingClientRect();
+            const safeBottom = visibleTop + visibleHeight - 18;
+            const baseBottom = rect.bottom + currentLift;
+            if (baseBottom > safeBottom) {
+              lift = baseBottom - safeBottom + 12;
+              const layerRect = activeLayer.getBoundingClientRect();
+              const baseTop = layerRect.top + currentLift;
+              const maxLift = Math.max(0, baseTop - visibleTop - 8);
+              lift = Math.min(lift, maxLift, 260);
+            }
+          }
+          currentLift = Math.max(0, Math.round(lift));
           document.documentElement.style.setProperty(
             "--keyboard-shift",
-            shift + "px"
+            currentLift + "px"
           );
-          document.documentElement.style.setProperty(
-            "--modal-shift",
-            Math.min(160, Math.max(0, viewport.offsetTop || 0)) + "px"
-          );
-          document.documentElement.style.setProperty(
-            "--modal-scale",
-            overlap > 40
-              ? Math.max(0.94, viewport.height / window.innerHeight).toFixed(3)
-              : "1"
-          );
-          document.body.classList.toggle("keyboard-open", shift > 0);
-          if (shift > 0 && focusedField) {
-            window.setTimeout(() => {
-              const rect = focusedField.getBoundingClientRect();
-              if (rect.bottom > viewport.height - 12) {
-                focusedField.scrollIntoView({
-                  block: "center",
-                  behavior: "smooth"
-                });
-              }
-            }, 80);
-          }
+          document.documentElement.style.setProperty("--modal-shift", "0px");
+          document.documentElement.style.setProperty("--modal-scale", "1");
+          document.body.classList.toggle("keyboard-open", keyboardOpen);
+          lockRoot();
         };
 
         document.addEventListener("focusin", (event) => {
-          const field = event.target;
-          if (!(field instanceof HTMLInputElement) &&
-              !(field instanceof HTMLTextAreaElement)) {
-            return;
-          }
-          if (field.closest("#inputModal") || INPUT_MODAL_META[field.id]) {
-            return;
-          }
-          focusedField = field;
-          updateLift();
-          window.setTimeout(updateLift, 120);
+          if (!isTextField(event.target)) return;
+          window.clearTimeout(focusOutTimer);
+          activeField = event.target;
+          activeLayer = findLayer(event.target);
+          currentLift = 0;
+          requestAnimationFrame(updateLift);
+          window.setTimeout(updateLift, 90);
+          window.setTimeout(updateLift, 220);
         });
 
         document.addEventListener("focusout", () => {
-          window.setTimeout(() => {
-            const active = document.activeElement;
-            if (
-              active instanceof HTMLInputElement ||
-              active instanceof HTMLTextAreaElement
-            ) {
+          window.clearTimeout(focusOutTimer);
+          focusOutTimer = window.setTimeout(() => {
+            if (isTextField(document.activeElement)) {
+              updateLift();
               return;
             }
-            focusedField = null;
+            activeField = null;
+            activeLayer = null;
+            currentLift = 0;
             document.documentElement.style.setProperty("--keyboard-shift", "0px");
-            document.documentElement.style.setProperty("--modal-shift", "0px");
-            document.documentElement.style.setProperty("--modal-scale", "1");
-            document.body.classList.remove("keyboard-open");
-          }, 140);
+            updateLift();
+            lockRoot();
+          }, 180);
         });
 
         viewport?.addEventListener("resize", updateLift);
         viewport?.addEventListener("scroll", updateLift);
         window.addEventListener("resize", updateLift);
+        window.addEventListener("scroll", lockRoot, { passive: true });
+        document.addEventListener("scroll", lockRoot, { passive: true });
         if (tg && typeof tg.onEvent === "function") {
           try {
             tg.onEvent("viewportChanged", updateLift);
@@ -17653,9 +17692,116 @@
         closeSheet("microStatus");
       }
 
+      let editAgeValue = ONBOARDING_AGE_DEFAULT;
+      let editAgeOffsets = [];
+      let editAgeButtons = [];
+      let editAgeScrollFrame = null;
+
+      function measureEditAgeWheel() {
+        const wheel = $("#editAgeWheel");
+        if (!wheel) return;
+        editAgeButtons = [...wheel.querySelectorAll("[data-edit-age]")];
+        editAgeOffsets = editAgeButtons.map(
+          (button) => button.offsetLeft + button.offsetWidth / 2
+        );
+      }
+
+      function setEditAgeSelection(age) {
+        editAgeValue = Math.max(
+          ONBOARDING_AGE_MIN,
+          Math.min(ONBOARDING_AGE_MAX, Number(age) || ONBOARDING_AGE_DEFAULT)
+        );
+        editAgeButtons.forEach((button) => {
+          button.classList.toggle(
+            "selected",
+            Number(button.dataset.editAge) === editAgeValue
+          );
+        });
+      }
+
+      function scrollEditAgeTo(age, smooth = true, silent = false) {
+        const wheel = $("#editAgeWheel");
+        const button = wheel?.querySelector(
+          '[data-edit-age="' + Number(age) + '"]'
+        );
+        if (!wheel || !button) return;
+        const left =
+          button.offsetLeft - (wheel.clientWidth - button.offsetWidth) / 2;
+        wheel.scrollTo({
+          left: Math.max(0, left),
+          behavior: silent ? "auto" : smooth ? "smooth" : "auto"
+        });
+      }
+
+      function selectEditAgeFromWheel() {
+        const wheel = $("#editAgeWheel");
+        if (!wheel) return;
+        if (!editAgeOffsets.length) measureEditAgeWheel();
+        if (!editAgeOffsets.length) return;
+        const center = wheel.scrollLeft + wheel.clientWidth / 2;
+        let closestIndex = 0;
+        let distance = Infinity;
+        editAgeOffsets.forEach((offset, index) => {
+          const d = Math.abs(offset - center);
+          if (d < distance) {
+            distance = d;
+            closestIndex = index;
+          }
+        });
+        setEditAgeSelection(editAgeButtons[closestIndex]?.dataset.editAge);
+      }
+
+      function buildEditAgeWheel() {
+        const wheel = $("#editAgeWheel");
+        if (!wheel || wheel.dataset.ready === "1") return;
+        wheel.dataset.ready = "1";
+        wheel.innerHTML = "";
+        for (let age = ONBOARDING_AGE_MIN; age <= ONBOARDING_AGE_MAX; age += 1) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.dataset.editAge = String(age);
+          button.textContent = String(age);
+          button.addEventListener("click", () => {
+            selectionHaptic();
+            setEditAgeSelection(age);
+            scrollEditAgeTo(age, true);
+          });
+          wheel.appendChild(button);
+        }
+        requestAnimationFrame(measureEditAgeWheel);
+        wheel.addEventListener(
+          "scroll",
+          () => {
+            if (editAgeScrollFrame) return;
+            editAgeScrollFrame = requestAnimationFrame(() => {
+              editAgeScrollFrame = null;
+              selectEditAgeFromWheel();
+            });
+          },
+          { passive: true }
+        );
+        window.addEventListener("resize", measureEditAgeWheel);
+      }
+
+      function setEditAgeValue(age, silent = true) {
+        setEditAgeSelection(age);
+        const wheel = $("#editAgeWheel");
+        if (!wheel) return;
+        requestAnimationFrame(() => {
+          measureEditAgeWheel();
+          scrollEditAgeTo(editAgeValue, false, true);
+          setEditAgeSelection(editAgeValue);
+          window.setTimeout(() => {
+            measureEditAgeWheel();
+            scrollEditAgeTo(editAgeValue, false, true);
+            setEditAgeSelection(editAgeValue);
+          }, 260);
+        });
+      }
+
       function fillEditSheet() {
         $("#editName").value = MY_PROFILE.name;
-        $("#editAge").value = String(MY_PROFILE.age);
+        setEditAgeValue(MY_PROFILE.age || ONBOARDING_AGE_DEFAULT, true);
         $("#editStatus").value = MY_PROFILE.status;
         $("#editStatusCount").textContent = String(MY_PROFILE.status.length);
         document.querySelectorAll("[data-edit-gender]").forEach((button) => {
@@ -17668,7 +17814,10 @@
 
       function saveProfileEdits() {
         const name = $("#editName").value.trim() || MY_PROFILE.name;
-        const age = Math.max(16, Math.min(99, Number($("#editAge").value) || MY_PROFILE.age));
+        const age = Math.max(
+          ONBOARDING_AGE_MIN,
+          Math.min(99, Number(editAgeValue) || MY_PROFILE.age)
+        );
         const status = ($("#editStatus").value || "").trim().slice(0, 60);
         const gender =
           document.querySelector("[data-edit-gender].active")?.dataset.editGender ||
@@ -17871,6 +18020,7 @@
       }
 
       function setupProfileUI() {
+        buildEditAgeWheel();
         $("#profileEditBtn").addEventListener("click", () => {
           lightHaptic();
           openSheet("edit");
