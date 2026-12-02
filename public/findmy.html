@@ -2023,6 +2023,33 @@
       color: #aeaeb2;
     }
 
+    .picker-search.has-city {
+      background: rgba(10, 132, 255, 0.1);
+      color: #0a84ff;
+    }
+
+    .picker-search.has-city input {
+      color: #0a6fd8;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .city-search-icon[hidden],
+    .city-pin-icon[hidden] {
+      display: none !important;
+    }
+
+    .city-pin-icon {
+      flex: none;
+      color: #0a84ff;
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    #onboardingCityChoice {
+      display: none !important;
+    }
+
     .picker-chips {
       display: flex;
       flex-wrap: wrap;
@@ -6143,71 +6170,226 @@
       display: none !important;
     }
 
-    .add-home-btn {
+    .home-widget {
+      position: relative;
       display: flex;
-      align-items: center;
-      gap: 11px;
-      width: 100%;
-      min-height: 52px;
+      align-items: stretch;
+      gap: 12px;
       margin: 0 0 10px;
-      padding: 9px 13px;
-      border-radius: 18px;
-      border: 0.5px solid rgba(255, 255, 255, 0.82);
-      background: rgba(255, 255, 255, 0.64);
+      padding: 12px;
+      border-radius: 26px;
+      border: 0.5px solid rgba(255, 255, 255, 0.86);
+      background: rgba(255, 255, 255, 0.7);
       box-shadow:
-        0 8px 24px rgba(0, 0, 0, 0.06),
-        inset 0 1px 0 rgba(255, 255, 255, 0.9);
-      backdrop-filter: blur(22px) saturate(180%);
-      -webkit-backdrop-filter: blur(22px) saturate(180%);
-      text-align: left;
+        0 16px 40px rgba(20, 32, 55, 0.1),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      overflow: hidden;
+      transform-origin: top center;
+      transition:
+        opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .add-home-btn[hidden] {
+    .home-widget[hidden] {
       display: none !important;
     }
 
-    .add-home-icon {
+    .home-widget.is-hiding {
+      opacity: 0;
+      transform: translate3d(0, -6px, 0) scale(0.96);
+      pointer-events: none;
+    }
+
+    .home-widget-close {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      z-index: 3;
       display: grid;
       place-items: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: rgba(118, 118, 128, 0.1);
+      color: #8e8e93;
+      font-size: 9px;
+      font-weight: 700;
+    }
+
+    .home-widget-screen {
       flex: none;
-      width: 32px;
-      height: 32px;
-      border-radius: 10px;
-      background: rgba(10, 132, 255, 0.12);
-      color: #0a84ff;
-      font-size: 17px;
-    }
-
-    .add-home-copy {
-      display: flex;
-      flex: 1;
-      flex-direction: column;
-      gap: 1px;
-      min-width: 0;
-    }
-
-    .add-home-copy strong {
+      width: 96px;
+      height: 114px;
+      border-radius: 18px;
+      padding: 6px;
+      background:
+        radial-gradient(circle at 22% 16%, rgba(255, 255, 255, 0.85), transparent 36%),
+        linear-gradient(160deg, #9fd4ff 0%, #5e8bff 42%, #b06bff 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.55),
+        0 10px 24px rgba(68, 101, 190, 0.22);
       overflow: hidden;
-      color: #1c1c1e;
-      font-size: 12px;
+    }
+
+    .home-widget-wallpaper {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      padding: 5px;
+      border-radius: 13px;
+      background:
+        radial-gradient(circle at 75% 82%, rgba(255, 255, 255, 0.2), transparent 35%),
+        linear-gradient(145deg, rgba(255, 255, 255, 0.08), rgba(13, 33, 92, 0.18));
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    }
+
+    .home-widget-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 34px);
+      grid-template-rows: repeat(2, 34px);
+      gap: 7px;
+      place-content: center;
+      height: 100%;
+    }
+
+    .hw-system,
+    .hw-reshaps {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      color: #ffffff;
+      box-shadow:
+        0 4px 10px rgba(16, 30, 70, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+
+    .hw-system {
+      border: 0.5px solid rgba(255, 255, 255, 0.4);
+      background: rgba(255, 255, 255, 0.26);
+      backdrop-filter: blur(8px) saturate(160%);
+      -webkit-backdrop-filter: blur(8px) saturate(160%);
+      font-size: 15px;
+    }
+
+    .hw-reshaps {
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 28% 22%, rgba(255, 255, 255, 0.7), transparent 30%),
+        linear-gradient(145deg, #ffb45c 0%, #ff5a7e 54%, #bf7cff 100%);
+      box-shadow:
+        0 5px 12px rgba(255, 90, 126, 0.3),
+        inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    }
+
+    .hw-reshaps::after {
+      content: "";
+      position: absolute;
+      inset: -40%;
+      background: linear-gradient(
+        115deg,
+        transparent 34%,
+        rgba(255, 255, 255, 0.7) 44%,
+        transparent 54%
+      );
+      transform: translate3d(-120%, 0, 0) rotate(10deg);
+      animation: hwShimmer 4.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+      pointer-events: none;
+    }
+
+    .hw-reshaps-mark {
+      position: relative;
+      z-index: 1;
+      color: #ffffff;
+      font-size: 17px;
+      font-weight: 900;
+      letter-spacing: -0.08em;
+      text-shadow: 0 1px 4px rgba(120, 40, 80, 0.28);
+    }
+
+    .hw-reshaps small {
+      position: absolute;
+      right: 2px;
+      bottom: -1px;
+      left: 2px;
+      z-index: 1;
+      overflow: hidden;
+      color: rgba(255, 255, 255, 0.92);
+      font-size: 4.8px;
       font-weight: 750;
-      letter-spacing: -0.015em;
+      letter-spacing: 0.01em;
+      text-align: center;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
-    .add-home-copy small {
-      color: #8e8e93;
-      font-size: 10px;
-      font-weight: 550;
+    @keyframes hwShimmer {
+      0%,
+      56% {
+        transform: translate3d(-120%, 0, 0) rotate(10deg);
+      }
+      82%,
+      100% {
+        transform: translate3d(120%, 0, 0) rotate(10deg);
+      }
     }
 
-    .add-home-chevron {
-      flex: none;
-      color: #c7c7cc;
-      font-size: 21px;
-      font-weight: 400;
-      line-height: 1;
+    .home-widget-copy {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      min-width: 0;
+      padding: 2px 14px 1px 0;
+    }
+
+    .home-widget-copy h3 {
+      margin: 0;
+      color: #1c1c1e;
+      font-size: 13px;
+      font-weight: 820;
+      line-height: 1.2;
+      letter-spacing: -0.025em;
+    }
+
+    .home-widget-copy p {
+      margin: 3px 0 8px;
+      color: #8e8e93;
+      font-size: 9.5px;
+      font-weight: 550;
+      line-height: 1.3;
+    }
+
+    .home-widget-add {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 29px;
+      padding: 0 13px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #ff9f0a, #ff375f 70%);
+      box-shadow: 0 5px 14px rgba(255, 80, 120, 0.28);
+      color: #ffffff;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      transition: transform 0.16s var(--ease-ios), box-shadow 0.2s ease;
+    }
+
+    .home-widget-add:active {
+      transform: scale(0.95);
+      box-shadow: 0 2px 8px rgba(255, 80, 120, 0.24);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .hw-reshaps::after {
+        animation: none;
+      }
     }
 
     /* ---------- Micro-status on map ---------- */
@@ -6596,16 +6778,19 @@
       overflow-y: auto;
       overscroll-behavior: contain;
       opacity: 0;
-      transform: translate3d(0, 18px, 0) scale(0.985);
+      transform-origin: top center;
+      transform: translate3d(0, calc(18px + var(--modal-shift, 0px)), 0)
+        scale(var(--modal-scale, 1));
       transition:
-        transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
         opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1);
       will-change: transform, opacity;
     }
 
     .input-modal.is-visible .input-modal-card {
       opacity: 1;
-      transform: translate3d(0, 0, 0) scale(1);
+      transform: translate3d(0, var(--modal-shift, 0px), 0)
+        scale(var(--modal-scale, 1));
     }
 
     .input-modal-city {
@@ -6710,6 +6895,147 @@
     body.keyboard-open .profile-card.open {
       transform: translate3d(-50%, calc(-1 * var(--keyboard-shift)), 0);
       transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .onboarding-legal {
+      margin: 9px 0 0;
+      color: #8e8e93;
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 1.45;
+      text-align: center;
+    }
+
+    .onboarding-legal button {
+      display: inline;
+      padding: 0;
+      color: #636366;
+      font-size: inherit;
+      font-weight: 650;
+      line-height: inherit;
+      text-decoration: underline;
+      text-decoration-thickness: 0.5px;
+      text-underline-offset: 2px;
+    }
+
+    .legal-sheet-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 450;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px 12px 0;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .legal-sheet-layer.is-visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .legal-sheet-layer[hidden] {
+      display: none;
+    }
+
+    .legal-sheet-backdrop {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: rgba(0, 0, 0, 0.24);
+      backdrop-filter: blur(12px) saturate(120%);
+      -webkit-backdrop-filter: blur(12px) saturate(120%);
+    }
+
+    .legal-sheet-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      max-width: 420px;
+      max-height: min(82dvh, 660px);
+      padding: 9px 18px calc(16px + env(safe-area-inset-bottom, 0px));
+      border-radius: 28px 28px 0 0;
+      border: 0.5px solid rgba(255, 255, 255, 0.9);
+      border-bottom: 0;
+      background: rgba(255, 255, 255, 0.88);
+      box-shadow: 0 -18px 60px rgba(0, 0, 0, 0.18);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      transform: translate3d(0, 100%, 0);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+
+    .legal-sheet-layer.is-visible .legal-sheet-card {
+      transform: translate3d(0, 0, 0);
+    }
+
+    .legal-sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 7px 0 6px;
+    }
+
+    .legal-sheet-head h2 {
+      margin: 0;
+      color: #1c1c1e;
+      font-size: 20px;
+      font-weight: 850;
+      letter-spacing: -0.035em;
+    }
+
+    .legal-sheet-close {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: rgba(118, 118, 128, 0.1);
+      color: #636366;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .legal-sheet-body {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      padding: 3px 1px 10px;
+      color: #3c3c43;
+      font-size: 12.5px;
+      font-weight: 500;
+      line-height: 1.55;
+    }
+
+    .legal-sheet-body p {
+      margin: 0 0 9px;
+    }
+
+    .legal-sheet-body strong {
+      color: #1c1c1e;
+      font-weight: 750;
+    }
+
+    .legal-sheet-done {
+      flex: none;
+      height: 46px;
+      border-radius: 14px;
+      background: #1c1c1e;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    .legal-sheet-done:active {
+      transform: scale(0.98);
     }
 
     /* ---------- Admin · Project Pulse ---------- */
@@ -7029,12 +7355,41 @@
       background:
         radial-gradient(circle at 18% 8%, rgba(255, 255, 255, 0.72), transparent 38%),
         radial-gradient(circle at 82% 22%, rgba(255, 255, 255, 0.5), transparent 34%),
-        linear-gradient(180deg, rgba(244, 248, 255, 0.52), rgba(245, 245, 247, 0.4) 58%, rgba(238, 245, 252, 0.55)) !important;
+        linear-gradient(180deg, #f7faff 0%, #f5f5f7 58%, #eef4fb 100%) !important;
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
       justify-content: center;
       padding: 18px;
       overflow: hidden !important;
+    }
+
+    .city-screen.onboarding-mode::after {
+      content: "";
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: -60px;
+      z-index: 0;
+      height: calc(100dvh + 60px);
+      background:
+        linear-gradient(180deg, rgba(247, 250, 255, 0.96), #f3f5f9 58%, #eef3fa 100%);
+      pointer-events: none;
+    }
+
+    .city-screen.onboarding-mode .onboarding-card {
+      position: relative;
+      z-index: 2;
+    }
+
+    body.onboarding-active .maplibregl-marker {
+      display: none !important;
+      visibility: hidden !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+
+    body.onboarding-active .map-atmosphere {
+      opacity: 0 !important;
     }
 
     .city-screen.onboarding-mode .city-head .screen-sub {
@@ -7522,11 +7877,12 @@
         <span class="onboarding-step-number">3</span>
         <div><strong>Твой город</strong></div>
       </div>
-      <label class="picker-search">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
+      <label class="picker-search" id="citySearchPlate">
+        <svg class="city-search-icon" id="citySearchIcon" viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="11" cy="11" r="7"></circle>
           <path d="M20 20l-3.2-3.2"></path>
         </svg>
+        <i class="ph-duotone ph-map-pin city-pin-icon" id="citySearchPin" aria-hidden="true" hidden></i>
         <input
           id="citySearch"
           type="text"
@@ -7554,6 +7910,7 @@
       <button class="onboarding-login onboarding-only" id="onboardLogin" type="button" disabled>
         Выйти на карту
       </button>
+      <p class="onboarding-legal onboarding-only" id="onboardingLegal"></p>
     </div>
   </section>
 
@@ -7649,16 +8006,27 @@
       </div>
     </div>
 
-    <button class="add-home-btn" id="addHomeBtn" type="button" hidden>
-      <span class="add-home-icon" aria-hidden="true">
-        <i class="ph-duotone ph-device-mobile"></i>
-      </span>
-      <span class="add-home-copy">
-        <strong>Добавить на экран «Домой»</strong>
-        <small>Reshaps</small>
-      </span>
-      <span class="add-home-chevron" aria-hidden="true">›</span>
-    </button>
+    <section class="home-widget" id="addHomeWidget" hidden aria-label="Add Reshaps to Home Screen">
+      <button class="home-widget-close" id="homeWidgetClose" type="button" aria-label="Скрыть">✕</button>
+      <div class="home-widget-screen" aria-hidden="true">
+        <div class="home-widget-wallpaper">
+          <div class="home-widget-grid">
+            <span class="hw-system hw-camera"><i class="ph-duotone ph-camera"></i></span>
+            <span class="hw-system hw-music"><i class="ph-duotone ph-music-notes"></i></span>
+            <span class="hw-system hw-notes"><i class="ph-duotone ph-note-pencil"></i></span>
+            <span class="hw-reshaps">
+              <span class="hw-reshaps-mark">R</span>
+              <small>Reshaps</small>
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="home-widget-copy">
+        <h3>Вынеси Reshaps на экран</h3>
+        <p>Запуск за 0.5 сек без поиска в чатах</p>
+        <button class="home-widget-add" id="addHomeBtn" type="button">Добавить</button>
+      </div>
+    </section>
 
     <button class="micro-status-card" id="microStatusCard" type="button">
       <span class="micro-status-icon" id="microStatusIcon">✨</span>
@@ -7975,6 +8343,19 @@
       <div class="input-modal-city" id="inputModalCityHome"></div>
       <div class="input-modal-meta"><span id="inputModalCounter"></span></div>
     </div>
+  </div>
+
+  <div class="legal-sheet-layer" id="legalSheet" hidden>
+    <button class="legal-sheet-backdrop" id="legalSheetBackdrop" type="button" aria-label="Закрыть"></button>
+    <section class="legal-sheet-card" role="dialog" aria-modal="true" aria-labelledby="legalSheetTitle">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="legal-sheet-head">
+        <h2 id="legalSheetTitle"></h2>
+        <button class="legal-sheet-close" id="legalSheetClose" type="button" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="legal-sheet-body" id="legalSheetBody"></div>
+      <button class="legal-sheet-done" id="legalSheetDone" type="button">Понятно</button>
+    </section>
   </div>
 
   <article class="profile-card" id="profileCard" aria-hidden="true">
@@ -8449,6 +8830,9 @@
           "Чтобы кнопка перехода в личку Telegram работала корректно, добавьте друг друга в контакты Telegram": "For the Telegram direct-message button to work correctly, add each other to your Telegram contacts",
           "Пульс проекта": "Project Pulse",
           "Добавить на экран «Домой»": "Add to Home Screen",
+          "Вынеси Reshaps на экран": "Add Reshaps to Home Screen",
+          "Запуск за 0.5 сек без поиска в чатах": "Launch in 0.5s without searching chats",
+          "Добавить": "Add",
           "Имя из Telegram — можно изменить в 1 тап": "Name from Telegram — change it in 1 tap",
           "Без слежки по GPS — виден только город": "No GPS tracking — only your city is visible",
           "Аналитика Reshaps · iOS Screen Time": "Reshaps analytics · iOS Screen Time",
@@ -8791,6 +9175,11 @@
         refreshMapLanguage();
         localizeSyntheticPlayers();
         if (activeScreen === "signals") renderSignalsScreen();
+        if (onboardingActive) {
+          renderOnboardingChips();
+          updateOnboardingUI();
+        }
+        renderOnboardingLegal();
         document.title =
           currentLang === "en" ? "Reshaps — Odesa" : "Reshaps — Одесса";
       }
@@ -9900,20 +10289,40 @@
       }
 
       function setupAddToHomeScreen() {
+        const widget = $("#addHomeWidget");
         const button = $("#addHomeBtn");
-        if (!button) return;
+        const close = $("#homeWidgetClose");
+        if (!widget || !button) return;
+        let dismissed = false;
+        try {
+          dismissed =
+            localStorage.getItem("reshaps_home_widget_dismissed") === "1";
+        } catch (e) {}
+        if (dismissed) {
+          widget.hidden = true;
+          return;
+        }
         const webApp = window.Telegram?.WebApp || tg;
         if (!webApp || typeof webApp.addToHomeScreen !== "function") {
-          button.hidden = true;
+          widget.hidden = true;
           return;
         }
         if (
           typeof webApp.isVersionAtLeast === "function" &&
           !webApp.isVersionAtLeast("8.0")
         ) {
-          button.hidden = true;
+          widget.hidden = true;
           return;
         }
+        const showWidget = () => {
+          if (dismissed) return;
+          widget.classList.remove("is-hiding");
+          widget.hidden = false;
+        };
+        const hideWidget = () => {
+          widget.hidden = true;
+          widget.classList.remove("is-hiding");
+        };
         let statusResolved = false;
         let revealTimer = 0;
         const applyStatus = (rawStatus) => {
@@ -9924,13 +10333,13 @@
           if (status === "added" || status === "unsupported") {
             statusResolved = true;
             window.clearTimeout(revealTimer);
-            button.hidden = true;
+            hideWidget();
             return;
           }
           if (status === "missed" || status === "unknown" || !status) {
             statusResolved = true;
             window.clearTimeout(revealTimer);
-            button.hidden = false;
+            showWidget();
           }
         };
         if (typeof webApp.checkHomeScreenStatus === "function") {
@@ -9947,11 +10356,11 @@
           revealTimer = window.setTimeout(() => {
             if (!statusResolved) {
               statusResolved = true;
-              button.hidden = false;
+              showWidget();
             }
           }, 650);
         } else {
-          button.hidden = false;
+          showWidget();
         }
         try {
           webApp.onEvent?.("homeScreenAdded", () => applyStatus("added"));
@@ -9959,9 +10368,20 @@
             applyStatus(status)
           );
         } catch (e) {}
+        close?.addEventListener("click", () => {
+          dismissed = true;
+          try {
+            localStorage.setItem("reshaps_home_widget_dismissed", "1");
+          } catch (e) {}
+          widget.classList.add("is-hiding");
+          window.setTimeout(() => {
+            widget.hidden = true;
+            widget.classList.remove("is-hiding");
+          }, 280);
+        });
         button.addEventListener("click", () => {
           if (typeof webApp.addToHomeScreen !== "function") {
-            button.hidden = true;
+            hideWidget();
             return;
           }
           lightHaptic();
@@ -12541,7 +12961,7 @@
         schedulePlayerSync();
       }
 
-      const ONBOARDING_AGE_MIN = 15;
+      const ONBOARDING_AGE_MIN = 16;
       const ONBOARDING_AGE_MAX = 50;
       const ONBOARDING_AGE_DEFAULT = 21;
       let ageWheelFrame = null;
@@ -12572,6 +12992,13 @@
         });
       }
 
+      function onboardingCityName(city) {
+        if (!city) return "";
+        return currentLang === "en"
+          ? I18N.en[city.name] || city.name
+          : city.name;
+      }
+
       function selectionHaptic() {
         try {
           tg?.HapticFeedback?.selectionChanged?.();
@@ -12585,7 +13012,7 @@
         quickOnboardingCities().forEach((city) => {
           const button = document.createElement("button");
           button.type = "button";
-          button.textContent = city.name;
+          button.textContent = onboardingCityName(city);
           button.dataset.quickCity = city.id;
           button.classList.toggle("active", onboardingCity?.id === city.id);
           button.addEventListener("click", () => {
@@ -12721,6 +13148,99 @@
         });
       }
 
+      const LEGAL_DOCS = {
+        terms: {
+          ru: {
+            title: "Правила",
+            body:
+              "<p><strong>Reshaps — карта для знакомств рядом.</strong> Сервис доступен с 16 лет.</p>" +
+              "<p>Будьте уважительны: без оскорблений, спама, фейковых профилей и преследования.</p>" +
+              "<p>Мы показываем только выбранный город, без GPS-координат.</p>" +
+              "<p>Вы отвечаете за свои фото и текст. Нарушения могут привести к блокировке профиля.</p>"
+          },
+          en: {
+            title: "Terms",
+            body:
+              "<p><strong>Reshaps is a map for meeting people nearby.</strong> The service is available from age 16.</p>" +
+              "<p>Be respectful: no abuse, spam, fake profiles or harassment.</p>" +
+              "<p>We show only your chosen city, never GPS coordinates.</p>" +
+              "<p>You are responsible for your photos and text. Violations may lead to a profile block.</p>"
+          }
+        },
+        privacy: {
+          ru: {
+            title: "Политика конфиденциальности",
+            body:
+              "<p><strong>Мы не запрашиваем GPS.</strong> Другие видят только город, который вы выбрали.</p>" +
+              "<p>Мы используем имя и фото из Telegram, возраст, пол и город — только для работы профиля и карты.</p>" +
+              "<p>Аналитика обезличена. События хранятся не более 14 дней.</p>" +
+              "<p>Данные можно удалить, сбросив профиль в настройках. Мы не продаём данные третьим лицам.</p>"
+          },
+          en: {
+            title: "Privacy Policy",
+            body:
+              "<p><strong>We never request GPS.</strong> Other people only see the city you choose.</p>" +
+              "<p>We use your Telegram name and photo, age, gender and city only to run your profile and the map.</p>" +
+              "<p>Analytics are anonymised. Events are kept for no more than 14 days.</p>" +
+              "<p>You can delete your data by resetting your profile. We do not sell data to third parties.</p>"
+          }
+        }
+      };
+      let legalSheetCloseTimer = null;
+
+      function renderOnboardingLegal() {
+        const line = $("#onboardingLegal");
+        if (!line) return;
+        if (currentLang === "en") {
+          line.innerHTML =
+            'By continuing, you agree to the <button type="button" data-legal="terms">Terms</button> &amp; <button type="button" data-legal="privacy">Privacy Policy</button> (16+)';
+        } else {
+          line.innerHTML =
+            'Продолжая, вы принимаете <button type="button" data-legal="terms">Правила</button> и <button type="button" data-legal="privacy">Политику конфиденциальности</button> (16+)';
+        }
+      }
+
+      function openLegalSheet(kind) {
+        const doc = LEGAL_DOCS[kind]?.[currentLang === "en" ? "en" : "ru"];
+        if (!doc) return;
+        const layer = $("#legalSheet");
+        const title = $("#legalSheetTitle");
+        const body = $("#legalSheetBody");
+        if (!layer || !title || !body) return;
+        window.clearTimeout(legalSheetCloseTimer);
+        title.textContent = doc.title;
+        body.innerHTML = doc.body;
+        body.scrollTop = 0;
+        layer.hidden = false;
+        layer.classList.remove("is-visible");
+        void layer.offsetWidth;
+        requestAnimationFrame(() => layer.classList.add("is-visible"));
+        lightHaptic();
+      }
+
+      function closeLegalSheet() {
+        const layer = $("#legalSheet");
+        if (!layer || layer.hidden) return;
+        layer.classList.remove("is-visible");
+        window.clearTimeout(legalSheetCloseTimer);
+        legalSheetCloseTimer = window.setTimeout(() => {
+          if (!layer.classList.contains("is-visible")) layer.hidden = true;
+        }, 320);
+      }
+
+      function setupOnboardingLegal() {
+        renderOnboardingLegal();
+        $("#onboardingLegal")?.addEventListener("click", (event) => {
+          const trigger = event.target.closest("[data-legal]");
+          if (!trigger) return;
+          event.preventDefault();
+          openLegalSheet(trigger.dataset.legal);
+        });
+        $("#legalSheetClose")?.addEventListener("click", closeLegalSheet);
+        $("#legalSheetDone")?.addEventListener("click", closeLegalSheet);
+        $("#legalSheetBackdrop")?.addEventListener("click", closeLegalSheet);
+      }
+
       function updateOnboardingUI() {
         const avatar = $("#onboardingAvatar");
         const initial = $("#onboardingInitial");
@@ -12748,11 +13268,32 @@
         document.querySelectorAll("[data-quick-city]").forEach((button) => {
           button.classList.toggle("active", button.dataset.quickCity === onboardingCity?.id);
         });
+        const cityInput = $("#citySearch");
+        const cityPlate = $("#citySearchPlate");
+        const cityPin = $("#citySearchPin");
+        const citySearchIcon = $("#citySearchIcon");
+        if (cityInput) {
+          if (onboardingCity) {
+            if (document.activeElement !== cityInput) {
+              cityInput.value = onboardingCityName(onboardingCity);
+            }
+            cityInput.classList.add("has-city");
+            cityPlate?.classList.add("has-city");
+            cityInput.placeholder = onboardingCityName(onboardingCity);
+            if (cityPin) cityPin.hidden = false;
+            if (citySearchIcon) citySearchIcon.style.display = "none";
+          } else {
+            if (document.activeElement !== cityInput) cityInput.value = "";
+            cityInput.classList.remove("has-city");
+            cityPlate?.classList.remove("has-city");
+            cityInput.placeholder = currentLang === "en" ? "City or town" : "Город или посёлок";
+            if (cityPin) cityPin.hidden = true;
+            if (citySearchIcon) citySearchIcon.style.display = "";
+          }
+        }
         if (cityChoice) {
-          cityChoice.hidden = !onboardingCity;
-          cityChoice.textContent = onboardingCity
-            ? "✓ " + onboardingCity.name
-            : "";
+          cityChoice.hidden = true;
+          cityChoice.textContent = "";
         }
         if (login) {
           const hasName = Boolean(($("#onboardName")?.value || MY_PROFILE.name).trim());
@@ -12766,7 +13307,7 @@
         onboardingCity = city;
         renderCityResults("", []);
         const input = $("#citySearch");
-        if (input) input.value = "";
+        if (input) input.value = onboardingCityName(city);
         selectionHaptic();
         updateOnboardingUI();
         if (fromCityModal) closeInputModal();
@@ -14447,8 +14988,9 @@
         if (source) source.blur();
         if (source?.id === "citySearch") {
           const input = $("#citySearch");
-          if (input) input.value = "";
+          if (input) input.value = onboardingCityName(onboardingCity);
           renderCityResults("", []);
+          updateOnboardingUI();
         }
         window.clearTimeout(inputModalCloseTimer);
         inputModalCloseTimer = window.setTimeout(() => {
@@ -14627,6 +15169,16 @@
             "--keyboard-shift",
             shift + "px"
           );
+          document.documentElement.style.setProperty(
+            "--modal-shift",
+            Math.min(160, Math.max(0, viewport.offsetTop || 0)) + "px"
+          );
+          document.documentElement.style.setProperty(
+            "--modal-scale",
+            overlap > 40
+              ? Math.max(0.94, viewport.height / window.innerHeight).toFixed(3)
+              : "1"
+          );
           document.body.classList.toggle("keyboard-open", shift > 0);
           if (shift > 0 && focusedField) {
             window.setTimeout(() => {
@@ -14666,6 +15218,8 @@
             }
             focusedField = null;
             document.documentElement.style.setProperty("--keyboard-shift", "0px");
+            document.documentElement.style.setProperty("--modal-shift", "0px");
+            document.documentElement.style.setProperty("--modal-scale", "1");
             document.body.classList.remove("keyboard-open");
           }, 140);
         });
@@ -16974,12 +17528,16 @@
           const button = document.createElement("button");
           button.type = "button";
           button.className = "picker-result";
-          const countLabel = cityPointCount(city) + " рядом";
+          const countLabel =
+            cityPointCount(city) +
+            (currentLang === "en" ? " nearby" : " рядом");
           button.innerHTML =
             '<span><span class="picker-result-name">' +
-            city.name +
+            onboardingCityName(city) +
             '</span><span class="picker-result-meta">' +
-            (city.country || "Мир") +
+            (currentLang === "en"
+              ? I18N.en[city.country] || city.country || "World"
+              : city.country || "Мир") +
             '</span></span><span class="picker-result-count">' +
             countLabel +
             "</span>";
@@ -17534,6 +18092,7 @@
       setupAnalytics();
       setupAdminUI();
       setupAddToHomeScreen();
+      setupOnboardingLegal();
       window.setInterval(updateShopActiveTimers, 1000);
 
       initTelegram();
