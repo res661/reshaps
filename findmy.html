@@ -6176,16 +6176,15 @@
       margin: 0 0 10px;
       border-radius: 26px;
       border: 1px solid rgba(0, 0, 0, 0.06);
-      background: rgba(255, 255, 255, 0.88);
+      background: rgba(255, 255, 255, 0.92);
       box-shadow:
-        0 14px 36px rgba(20, 32, 55, 0.07),
+        0 14px 36px rgba(20, 32, 55, 0.06),
         inset 0 1px 0 rgba(255, 255, 255, 0.9);
-      backdrop-filter: blur(24px) saturate(130%);
-      -webkit-backdrop-filter: blur(24px) saturate(130%);
+      backdrop-filter: blur(10px) saturate(120%);
+      -webkit-backdrop-filter: blur(10px) saturate(120%);
+      contain: layout paint;
       overflow: hidden;
-      transition:
-        height 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-        border-radius 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      backface-visibility: hidden;
     }
 
     .home-widget[hidden] {
@@ -6203,32 +6202,57 @@
       gap: 12px;
       height: 100%;
       padding: 12px;
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
       transition:
-        opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-        transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+        opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform, opacity;
     }
 
     .home-widget.is-collapsed .hw-expanded {
       opacity: 0;
-      transform: translate3d(0, -4px, 0);
+      transform: translate3d(0, -6px, 0);
       pointer-events: none;
+    }
+
+    .hw-collapse,
+    .hw-expand {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border-radius: 50%;
+      color: #8e8e93;
+      line-height: 0;
     }
 
     .hw-collapse {
       position: absolute;
-      top: 8px;
-      right: 8px;
+      top: 6px;
+      right: 6px;
       z-index: 3;
-      display: grid;
-      place-items: center;
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
       background: rgba(118, 118, 128, 0.08);
-      color: #8e8e93;
-      font-size: 13px;
-      font-weight: 600;
-      line-height: 1;
+    }
+
+    .hw-collapse svg,
+    .hw-expand svg {
+      display: block;
+      width: 14px;
+      height: 14px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: transform 0.25s ease;
+    }
+
+    .hw-expand svg {
+      transform: rotate(180deg);
     }
 
     .hw-mini-screen {
@@ -6351,8 +6375,10 @@
       pointer-events: none;
       transform: translate3d(0, 4px, 0);
       transition:
-        opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-        transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+        opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform, opacity;
+      backface-visibility: hidden;
     }
 
     .home-widget.is-collapsed .hw-collapsed {
@@ -6405,16 +6431,171 @@
       font-size: 9.5px;
     }
 
-    .hw-expand {
+    .self-track-tools {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 27px;
+      margin: -2px 0 8px;
+      padding: 0 2px;
+    }
+
+    .self-track-tools[hidden],
+    .self-thought-row[hidden],
+    .self-city-row[hidden],
+    .self-open-profile[hidden],
+    .friend-action[hidden],
+    .friend-telegram[hidden],
+    .track-like[hidden],
+    .spatial-streak[hidden] {
+      display: none !important;
+    }
+
+    .self-track-tools span {
+      overflow: hidden;
+      color: #8e8e93;
+      font-size: 9px;
+      font-weight: 550;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .self-track-tools button {
+      flex: none;
+      min-height: 26px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: rgba(118, 118, 128, 0.1);
+      color: #3c3c43;
+      font-size: 9px;
+      font-weight: 700;
+    }
+
+    .self-thought-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 48px;
+      margin: 0 0 8px;
+      padding: 8px 10px;
+      border-radius: 14px;
+      border: 0.5px solid rgba(0, 0, 0, 0.04);
+      background: rgba(245, 245, 247, 0.72);
+      text-align: left;
+    }
+
+    .self-thought-symbol {
       display: grid;
       place-items: center;
       flex: none;
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.85);
+      font-size: 14px;
+    }
+
+    .self-thought-copy {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      min-width: 0;
+      gap: 1px;
+    }
+
+    .self-thought-copy small {
       color: #8e8e93;
-      font-size: 13px;
-      font-weight: 600;
+      font-size: 8px;
+      font-weight: 650;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+
+    .self-thought-copy strong {
+      overflow: hidden;
+      color: #1c1c1e;
+      font-size: 11px;
+      font-weight: 650;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .self-thought-row b {
+      flex: none;
+      color: #0a84ff;
+      font-size: 9px;
+      font-weight: 700;
+    }
+
+    .self-open-profile {
+      background: #1c1c1e;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.14);
+    }
+
+    .self-open-profile:active {
+      transform: scale(0.985);
+    }
+
+    .self-city-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 46px;
+      margin: 8px 0 0;
+      padding: 7px 2px 0;
+      border-top: 0.5px solid rgba(0, 0, 0, 0.055);
+      background: transparent;
+      text-align: left;
+    }
+
+    .self-city-row[hidden] {
+      display: none !important;
+    }
+
+    .self-city-icon {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      background: rgba(10, 132, 255, 0.1);
+      color: #0a84ff;
+      font-size: 14px;
+    }
+
+    .self-city-copy {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      min-width: 0;
+      gap: 1px;
+    }
+
+    .self-city-copy small {
+      color: #8e8e93;
+      font-size: 8px;
+      font-weight: 650;
+      text-transform: uppercase;
+    }
+
+    .self-city-copy strong {
+      overflow: hidden;
+      color: #1c1c1e;
+      font-size: 11px;
+      font-weight: 650;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .self-city-row b {
+      flex: none;
+      color: #0a84ff;
+      font-size: 9px;
+      font-weight: 700;
     }
 
     /* ---------- Micro-status on map ---------- */
@@ -8033,7 +8214,9 @@
 
     <section class="home-widget" id="addHomeWidget" hidden aria-label="Add Reshaps to Home Screen">
       <div class="hw-expanded" id="homeWidgetExpanded">
-        <button class="hw-collapse" id="homeWidgetCollapse" type="button" aria-label="Свернуть">⌃</button>
+        <button class="hw-collapse" id="homeWidgetCollapse" type="button" aria-label="Свернуть">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 9.5 8 5l4.5 4.5"></path></svg>
+        </button>
         <div class="hw-mini-screen" aria-hidden="true">
           <div class="hw-mini-grid">
             <span class="hw-shadow-app"><i class="ph-duotone ph-camera"></i></span>
@@ -8056,7 +8239,9 @@
         </span>
         <span class="hw-collapsed-label">Вынести на экран «Домой»</span>
         <button class="hw-mini-add" id="addHomeBtnMini" type="button">Добавить</button>
-        <button class="hw-expand" id="homeWidgetExpand" type="button" aria-label="Развернуть">⌄</button>
+        <button class="hw-expand" id="homeWidgetExpand" type="button" aria-label="Развернуть">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 9.5 8 5l4.5 4.5"></path></svg>
+        </button>
       </div>
     </section>
 
@@ -8432,6 +8617,20 @@
       <span class="skeleton-track-copy"><i></i><i></i></span>
     </div>
 
+    <div class="self-track-tools" id="selfTrackTools" hidden>
+      <span>Твой трек дня · играет по тапу</span>
+      <button id="selfChangeTrackBtn" type="button">Сменить трек</button>
+    </div>
+
+    <button class="self-thought-row" id="selfThoughtRow" type="button" hidden>
+      <span class="self-thought-symbol" id="selfThoughtSymbol">💭</span>
+      <span class="self-thought-copy">
+        <small>Твоя мысль</small>
+        <strong id="selfThoughtText">Добавить мысль</strong>
+      </span>
+      <b id="selfThoughtAction">Добавить</b>
+    </button>
+
     <div class="thought-reply" id="thoughtReply" hidden>
       <div class="thought-reply-head">
         <span class="thought-reply-quote" id="thoughtReplyQuote"></span>
@@ -8451,6 +8650,10 @@
       <i class="ph-duotone ph-telegram-logo" aria-hidden="true"></i>
       <span>Написать в Telegram</span>
     </button>
+    <button class="friend-action self-open-profile" id="selfOpenProfileBtn" type="button" hidden>
+      <i class="ph-duotone ph-user-circle" aria-hidden="true"></i>
+      <span>Открыть профиль</span>
+    </button>
 
     <div class="spatial-location">
       <div class="location-row">
@@ -8459,6 +8662,12 @@
       </div>
       <p id="profileInterests"></p>
     </div>
+
+    <button class="self-city-row" id="selfCityBtn" type="button" hidden>
+      <span class="self-city-icon"><i class="ph-duotone ph-map-pin" aria-hidden="true"></i></span>
+      <span class="self-city-copy"><small>Твой город</small><strong id="selfCityText"></strong></span>
+      <b>Сменить</b>
+    </button>
 
     <div class="spatial-streak" id="profileStreak">
       <div class="streak-flame" aria-hidden="true">
@@ -8864,6 +9073,13 @@
           "Добавить на экран «Домой»": "Add to Home Screen",
           "Вынеси Reshaps на экран": "Add Reshaps to Home Screen",
           "Reshaps всегда под рукой": "Reshaps one tap away",
+          "Твой трек дня · играет по тапу": "Your track of the day · tap to play",
+          "Сменить трек": "Change track",
+          "Твоя мысль": "Your thought",
+          "Добавить мысль": "Add a thought",
+          "Изменить": "Edit",
+          "Сменить": "Change",
+          "Открыть профиль": "Open profile",
           "Открывай карту друзей за 0.5 сек прямо с экрана телефона — без поиска в чатах": "Open your friends map in 0.5s from your home screen — no digging through chats",
           "Вынести на экран «Домой»": "Add to Home Screen",
           "Запуск за 0.5 сек без поиска в чатах": "Launch in 0.5s without searching chats",
@@ -9888,6 +10104,7 @@
       const VIBE_OPTIONS = ["Кофе", "Гуляю", "Музыка", "Игры", "Не сплю", "Чилл"];
       let vibeEnds = 0;
       let selfActionsOpen = false;
+      let reopenSelfCardAfterCity = false;
       let bonfireTimer = null;
       let homePillReturning = false;
       const MY_PROFILE = {
@@ -12341,74 +12558,13 @@
           const shadow = document.createElement("div");
           shadow.className = "self-shadow";
 
-          const actions = document.createElement("div");
-          actions.className = "self-quick-actions";
-          actions.setAttribute("aria-hidden", "true");
-          actions.innerHTML =
-            '<button class="self-quick-action qa-vibe" type="button" data-self-action="vibe" aria-label="Вайб">' +
-            '<svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"></path><path d="M18.5 16.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z"></path></svg>' +
-            '<span class="qa-label">Вайб</span></button>' +
-            '<button class="self-quick-action qa-bonfire" type="button" data-self-action="bonfire" aria-label="Костёр">' +
-            '<svg viewBox="0 0 24 24"><path d="M12 3c2.5 3.5 5 6.1 5 9.2A5 5 0 0 1 7 12c0-2 1-3.4 2.2-4.8.4 1.7 1.2 2.6 2.3 3.1C11.2 7.7 11.4 5.2 12 3Z"></path></svg>' +
-            '<span class="qa-label">Костёр</span></button>' +
-            '<button class="self-quick-action qa-wave" type="button" data-self-action="wave" aria-label="Волна">' +
-            '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 16 0"></path><path d="M7.5 13.5a4.5 4.5 0 0 1 9 0"></path><path d="M3 17c2.2-1.6 4.2-2.4 6-2.4 2.4 0 4.2 1.2 6 2.4 1.8 1.2 3.6 1.2 6 0"></path></svg>' +
-            '<span class="qa-label">Волна</span></button>' +
-            '<button class="self-quick-action qa-track" type="button" data-self-action="track" aria-label="Трек">' +
-            '<svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"></path><circle cx="6" cy="18" r="3"></circle><circle cx="16" cy="16" r="3"></circle></svg>' +
-            '<span class="qa-label">Трек</span></button>';
-
-          const vibePicker = document.createElement("div");
-          vibePicker.className = "self-vibe-picker";
-          vibePicker.innerHTML = VIBE_OPTIONS.map((vibe) => {
-            return (
-              '<button class="self-vibe-option" type="button" data-self-vibe="' +
-              vibe +
-              '">' +
-              vibe +
-              "</button>"
-            );
-          }).join("");
-
           el.appendChild(vibe);
           el.appendChild(aura);
           el.appendChild(shadow);
-          el.appendChild(actions);
-          el.appendChild(vibePicker);
 
           el.addEventListener("click", (event) => {
             event.stopPropagation();
-            if (
-              event.target.closest("[data-self-action]") ||
-              event.target.closest("[data-self-vibe]")
-            ) {
-              return;
-            }
-            toggleSelfActions();
-          });
-
-          actions.addEventListener("click", (event) => {
-            event.stopPropagation();
-            const button = event.target.closest("[data-self-action]");
-            if (!button) return;
-            const action = button.dataset.selfAction;
-            if (action === "vibe") {
-              lightHaptic();
-              vibePicker.classList.toggle("open");
-            } else if (action === "bonfire") {
-              igniteBonfire();
-            } else if (action === "wave") {
-              sendSelfWave();
-            } else if (action === "track") {
-              openMusicFromSelf();
-            }
-          });
-
-          vibePicker.addEventListener("click", (event) => {
-            event.stopPropagation();
-            const button = event.target.closest("[data-self-vibe]");
-            if (!button) return;
-            applyUserVibe(button.dataset.selfVibe);
+            openSelfCard();
           });
 
           const marker = new maplibregl.Marker({
@@ -12420,7 +12576,7 @@
           marker.setOpacity(0, 0);
 
           el.style.zIndex = "6";
-          selfMarker = { marker, el, vibe, aura, actions, vibePicker };
+          selfMarker = { marker, el, vibe, aura };
         } else {
           selfMarker.marker.setLngLat([
             APP_STATE.homeCoords.lng,
@@ -12466,35 +12622,16 @@
       function updateSelfBadge() {
         if (!selfMarker) return;
         selfMarker.vibe.textContent = userVibe;
-        selfMarker.vibePicker
-          .querySelectorAll("[data-self-vibe]")
-          .forEach((button) => {
-            button.classList.toggle(
-              "selected",
-              button.dataset.selfVibe === userVibe
-            );
-          });
       }
 
       function toggleSelfActions(force) {
-        if (!selfMarker) return;
-        selfActionsOpen =
-          typeof force === "boolean" ? force : !selfActionsOpen;
-        selfMarker.el.classList.toggle("actions-open", selfActionsOpen);
-        selfMarker.actions.setAttribute(
-          "aria-hidden",
-          selfActionsOpen ? "false" : "true"
-        );
-        if (!selfActionsOpen) {
-          selfMarker.vibePicker.classList.remove("open");
-        } else {
-          closeProfile();
-        }
+        selfActionsOpen = false;
+        selfMarker?.el.classList.remove("actions-open");
       }
 
       function closeSelfActions() {
-        if (!selfMarker || !selfActionsOpen) return;
-        toggleSelfActions(false);
+        selfActionsOpen = false;
+        selfMarker?.el.classList.remove("actions-open");
       }
 
       function applyUserVibe(vibe) {
@@ -13623,6 +13760,8 @@
 
       function selectCity(city, options) {
         if (!map) return;
+        const shouldReopenSelfCard = reopenSelfCardAfterCity;
+        reopenSelfCardAfterCity = false;
         const fromPicker = Boolean(options && options.fromPicker);
         const fromCluster = Boolean(options && options.fromOrbit);
         const setHome = Boolean(options && options.setHome) || !homeCity;
@@ -13700,6 +13839,11 @@
           }
         }
         schedulePlayerSync();
+        if (shouldReopenSelfCard) {
+          window.setTimeout(() => {
+            if (!activeProfilePlayer) openSelfCard();
+          }, 520);
+        }
       }
 
       /* ---------- Player selection / sheet ---------- */
@@ -13802,6 +13946,11 @@
 
       function beginTrackLoad(player) {
         clearTrackCard();
+        if (player.isSelf) {
+          if (player.track?.previewUrl) renderTrackCard(player, false);
+          else refreshRealTrackPreview(player, false);
+          return;
+        }
         if (player.isRealUser) {
           refreshRealTrackPreview(player, true);
           return;
@@ -13919,6 +14068,117 @@
         status.classList.toggle("is-offline", !online);
       }
 
+      function selfPlayerObject() {
+        const city = homeCity;
+        const coords = APP_STATE.homeCoords ||
+          (city ? { lng: city.center[0], lat: city.center[1] } : null);
+        if (!coords) return null;
+        return {
+          id: String(MY_TG_ID),
+          realId: String(MY_TG_ID),
+          isSelf: true,
+          isRealUser: true,
+          name: MY_PROFILE.name || "Ты",
+          age: MY_PROFILE.age || ONBOARDING_AGE_DEFAULT,
+          gender: MY_PROFILE.gender || "male",
+          photoUrl: MY_PROFILE.photoUrl || "",
+          cityName: city ? onboardingCityName(city) : "Мир",
+          country: city?.country || "",
+          timezone: city?.timezone || "Europe/Warsaw",
+          lng: coords.lng,
+          lat: coords.lat,
+          gradient:
+            MY_PROFILE.gender === "male"
+              ? ["#64d2ff", "#0a84ff"]
+              : ["#ff9f0a", "#ff375f"],
+          status: MY_PROFILE.status || "",
+          statusType: MY_PROFILE.statusType || null,
+          statusText: MY_PROFILE.statusText || "",
+          statusUpdatedAt: MY_PROFILE.statusUpdatedAt || null,
+          is_online: true,
+          last_seen: new Date().toISOString(),
+          interests: "",
+          streakDays: 0,
+          track: {
+            title: PROFILE_MUSIC.title,
+            artist: PROFILE_MUSIC.artist,
+            cover: PROFILE_MUSIC.cover,
+            previewUrl: PROFILE_MUSIC.previewUrl
+          }
+        };
+      }
+
+      function updateSelfCardControls(player) {
+        const self = Boolean(player?.isSelf);
+        $("#selfTrackTools").hidden = !self;
+        $("#selfThoughtRow").hidden = !self;
+        $("#selfCityBtn").hidden = !self;
+        $("#selfOpenProfileBtn").hidden = !self;
+        if (!self) {
+          $("#friendActionBtn").hidden = false;
+          $("#trackLikeBtn").hidden = false;
+          return;
+        }
+        $("#friendActionBtn").hidden = true;
+        $("#friendTelegramBtn").hidden = true;
+        $("#trackLikeBtn").hidden = true;
+        $("#profileStreak").hidden = true;
+        const micro = activeMicroStatus(player);
+        $("#selfThoughtSymbol").textContent =
+          micro?.type === "emoji" ? micro.text : "💭";
+        $("#selfThoughtText").textContent =
+          micro?.text ||
+          (currentLang === "en" ? "Add a thought" : "Добавить мысль");
+        $("#selfThoughtAction").textContent =
+          micro
+            ? currentLang === "en" ? "Edit" : "Изменить"
+            : currentLang === "en" ? "Add" : "Добавить";
+        $("#selfCityText").textContent = player.cityName || "—";
+      }
+
+      function syncSelfCard(options = {}) {
+        const player = activeProfilePlayer;
+        if (!player?.isSelf) return;
+        const fresh = selfPlayerObject();
+        if (!fresh) return;
+        Object.assign(player, fresh);
+        $("#profileName").textContent =
+          player.name + ", " + String(player.age);
+        $("#profileGender").textContent =
+          player.gender === "male"
+            ? currentLang === "en" ? "Guy" : "Парень"
+            : currentLang === "en" ? "Girl" : "Девушка";
+        $("#profileCity").textContent =
+          (player.cityName || "Мир") +
+          (player.country ? ", " + player.country : "");
+        $("#profileInitial").textContent = initialFor(player.name);
+        refreshProfilePresence(player);
+        updateProfilePresenceDom(player);
+        updateSelfCardControls(player);
+        if (options.track) beginTrackLoad(player);
+      }
+
+      function openSelfCard() {
+        if (!homeCity || !APP_STATE.homeCoords || !map) return;
+        const player = selfPlayerObject();
+        if (!player) return;
+        openProfile(player);
+        updateSelfCardControls(player);
+        profileCameraPadding = true;
+        selfMarker?.el.classList.add("is-card-open");
+        map.easeTo({
+          center: [player.lng, player.lat],
+          zoom: Math.max(map.getZoom(), 13),
+          padding: {
+            top: 0,
+            bottom: 340,
+            left: 0,
+            right: 0
+          },
+          duration: 450
+        });
+      }
+
       function openProfile(player) {
         if (tg && tg.BackButton) tg.BackButton.hide();
         closeSelfActions();
@@ -13957,6 +14217,12 @@
         updateTrackLikeButton();
         updateFriendAction(player);
         updateThoughtReplyUI(player);
+        updateSelfCardControls(player);
+        card.classList.toggle("is-self", Boolean(player.isSelf));
+        if (!player.isSelf) {
+          $("#friendActionBtn").hidden = false;
+          $("#trackLikeBtn").hidden = false;
+        }
         $("#cloudCover").classList.remove("is-visible");
 
         updateProfileClock();
@@ -13970,7 +14236,7 @@
           activeScreen !== "map"
         );
         trackEvent("card_open", {
-          target: player.isRealUser ? "real" : "demo",
+          target: player.isSelf ? "self" : player.isRealUser ? "real" : "demo",
           city: player.cityName || ""
         });
         card.scrollTop = 0;
@@ -14009,6 +14275,7 @@
         card.setAttribute("aria-hidden", "true");
         $("#profileBackdrop")?.classList.remove("open");
         activeProfilePlayer = null;
+        selfMarker?.el.classList.remove("is-card-open");
         if (profileClockTimer) {
           clearInterval(profileClockTimer);
           profileClockTimer = null;
@@ -16692,6 +16959,7 @@
         MY_PROFILE.statusUpdatedAt = type ? new Date().toISOString() : null;
         renderMicroStatusCard();
         updateSelfMicroStatus();
+        syncSelfCard({ status: true });
         trackEvent("status_set", {
           type: type || "cleared",
           text: text
@@ -16712,6 +16980,7 @@
         MY_PROFILE.statusUpdatedAt = null;
         renderMicroStatusCard();
         updateSelfMicroStatus();
+        syncSelfCard({ status: true });
         trackEvent("status_set", { type: "cleared" });
         selectionHaptic();
         if (sb) {
@@ -17124,6 +17393,13 @@
           sheet.classList.remove("open");
           sheet.setAttribute("aria-hidden", "true");
         }
+        if (
+          inputModalSource &&
+          sheet &&
+          sheet.contains(inputModalSource)
+        ) {
+          closeInputModal();
+        }
         activeSheet = null;
         if (target === "music") {
           cleanupDeezerSearch();
@@ -17222,6 +17498,7 @@
         closeSheet("music");
         renderMusicWidget();
         schedulePlayerSync();
+        syncSelfCard({ track: true });
         successHaptic();
         showProfileToast("Трек сохранён");
       }
@@ -17699,6 +17976,7 @@
       function closeCityPicker() {
         cityPickerOpen = false;
         homeChangeMode = false;
+        reopenSelfCardAfterCity = false;
         if (activeScreen === "city") showScreen("map");
       }
 
@@ -17963,6 +18241,26 @@
       $("#profileClose").addEventListener("click", () => {
         lightHaptic();
         closeProfile();
+      });
+
+      $("#selfChangeTrackBtn")?.addEventListener("click", () => {
+        lightHaptic();
+        openMusicSheet();
+      });
+      $("#selfThoughtRow")?.addEventListener("click", () => {
+        lightHaptic();
+        openMicroStatusSheet();
+      });
+      $("#selfCityBtn")?.addEventListener("click", () => {
+        lightHaptic();
+        reopenSelfCardAfterCity = true;
+        closeProfile();
+        openCityPicker();
+      });
+      $("#selfOpenProfileBtn")?.addEventListener("click", () => {
+        lightHaptic();
+        closeProfile();
+        showScreen("profile");
       });
 
       $("#trackLikeBtn").addEventListener("click", (event) => {
