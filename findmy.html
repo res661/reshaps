@@ -6569,6 +6569,14 @@
       background: rgba(0, 0, 0, 0.16);
       backdrop-filter: blur(10px) saturate(120%);
       -webkit-backdrop-filter: blur(10px) saturate(120%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .input-modal.is-visible {
+      opacity: 1;
+      pointer-events: auto;
     }
 
     .input-modal[hidden] {
@@ -6577,6 +6585,7 @@
 
     .input-modal-card {
       width: min(100%, 420px);
+      max-height: calc(100vh - 18vh);
       padding: 16px;
       border-radius: 24px;
       border: 0.5px solid rgba(255, 255, 255, 0.86);
@@ -6584,6 +6593,63 @@
       box-shadow: 0 24px 70px rgba(0, 0, 0, 0.2);
       backdrop-filter: blur(22px) saturate(180%);
       -webkit-backdrop-filter: blur(22px) saturate(180%);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      opacity: 0;
+      transform: translate3d(0, 18px, 0) scale(0.985);
+      transition:
+        transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform, opacity;
+    }
+
+    .input-modal.is-visible .input-modal-card {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+
+    .input-modal-city {
+      margin-top: 5px;
+      max-height: min(38dvh, 340px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .input-modal-city:empty {
+      display: none;
+    }
+
+    .input-modal-city .picker-results {
+      display: flex;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate3d(0, -5px, 0);
+      transition:
+        opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .input-modal-city .picker-results.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate3d(0, 0, 0);
+    }
+
+    .input-modal-city .picker-result {
+      min-height: 44px;
+    }
+
+    .input-modal-city .onboarding-city-chips {
+      margin: 6px 0 2px;
+    }
+
+    .input-modal-city .onboarding-city-choice {
+      display: none !important;
+    }
+
+    .input-modal-city .onboarding-city-chips[hidden] {
+      display: none;
     }
 
     .input-modal-head {
@@ -6632,8 +6698,8 @@
 
     body.keyboard-open .onboarding-card,
     body.keyboard-open .city-screen.onboarding-mode .onboarding-card {
-      transform: translateY(calc(-1 * var(--keyboard-shift)));
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      transform: none !important;
+      transition: none !important;
     }
 
     body.keyboard-open .ios-sheet-layer.open .ios-sheet {
@@ -6956,6 +7022,10 @@
 
     /* ---------- Apple first-run onboarding ---------- */
     .city-screen.onboarding-mode {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
       background:
         radial-gradient(circle at 18% 8%, rgba(255, 255, 255, 0.72), transparent 38%),
         radial-gradient(circle at 82% 22%, rgba(255, 255, 255, 0.5), transparent 34%),
@@ -6964,7 +7034,11 @@
       -webkit-backdrop-filter: none;
       justify-content: center;
       padding: 18px;
-      overflow-y: auto;
+      overflow: hidden !important;
+    }
+
+    .city-screen.onboarding-mode .city-head .screen-sub {
+      display: none;
     }
 
     body.onboarding-active .maplibregl-marker {
@@ -6990,6 +7064,7 @@
 
     .city-screen.onboarding-mode .onboarding-card {
       width: min(100%, 390px);
+      max-height: calc(100vh - 36px);
       margin: auto;
       padding: 20px;
       border-radius: 32px;
@@ -7000,7 +7075,14 @@
         inset 0 1px 0 rgba(255, 255, 255, 0.9);
       backdrop-filter: blur(22px) saturate(180%);
       -webkit-backdrop-filter: blur(22px) saturate(180%);
-      overflow: visible;
+      overflow-x: hidden;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .city-screen.onboarding-mode .onboarding-card::-webkit-scrollbar {
+      display: none;
     }
 
     .onboarding-identity {
@@ -7113,7 +7195,8 @@
       padding: 0 calc(50% - 25px);
       overflow-x: auto;
       overflow-y: hidden;
-      scroll-snap-type: x mandatory;
+      scroll-snap-type: x proximity;
+      scroll-behavior: smooth;
       scrollbar-width: none;
       -webkit-overflow-scrolling: touch;
       overscroll-behavior-x: contain;
@@ -7131,20 +7214,21 @@
       scroll-snap-align: center;
       border-radius: 14px;
       background: transparent;
-      color: #b0b0b5;
-      font-size: 15px;
-      font-weight: 650;
+      color: #1c1c1e;
+      font-size: 23px;
+      font-weight: 750;
+      letter-spacing: -0.04em;
+      opacity: 0.32;
+      transform: scale(0.78);
       transition:
-        color 0.18s ease,
-        font-size 0.18s ease,
-        font-weight 0.18s ease;
+        transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform, opacity;
     }
 
     .onboarding-age-wheel button.selected {
-      color: #1c1c1e;
-      font-size: 25px;
-      font-weight: 850;
-      letter-spacing: -0.04em;
+      opacity: 1;
+      transform: scale(1.08);
     }
 
     .onboarding-age-highlight {
@@ -7173,6 +7257,10 @@
     }
 
     .onboarding-city-chips::-webkit-scrollbar {
+      display: none;
+    }
+
+    .onboarding-city-chips[hidden] {
       display: none;
     }
 
@@ -7206,18 +7294,19 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 5px;
-      margin: 9px 4px 10px;
+      gap: 4px;
+      margin: 10px 2px 11px;
       color: #8e8e93;
-      font-size: 9px;
+      font-size: 10px;
       font-weight: 550;
       line-height: 1.3;
+      white-space: nowrap;
       text-align: center;
     }
 
     .onboarding-privacy i {
-      color: #34c759;
-      font-size: 13px;
+      color: #8e8e93;
+      font-size: 11px;
     }
 
     .city-screen.onboarding-mode .onboarding-login {
@@ -7397,7 +7486,7 @@
           placeholder="Твоё имя"
           aria-label="Твоё имя"
         />
-        <p class="onboarding-name-hint">Имя из Telegram — можно изменить в один тап</p>
+        <p class="onboarding-name-hint">Имя из Telegram — можно изменить в 1 тап</p>
       </div>
 
       <div class="screen-head city-head">
@@ -7422,7 +7511,7 @@
 
       <div class="onboarding-step onboarding-only">
         <span class="onboarding-step-number">2</span>
-        <div><strong>Твой возраст</strong><small>Выбери одним движением</small></div>
+        <div><strong>Твой возраст</strong></div>
       </div>
       <div class="onboarding-age-wheel-wrap onboarding-only">
         <div class="onboarding-age-wheel" id="onboardAgeWheel" aria-label="Возраст"></div>
@@ -7431,7 +7520,7 @@
 
       <div class="onboarding-step onboarding-only">
         <span class="onboarding-step-number">3</span>
-        <div><strong>Твой город</strong><small>Найдём его без GPS</small></div>
+        <div><strong>Твой город</strong></div>
       </div>
       <label class="picker-search">
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -7448,16 +7537,18 @@
           aria-label="Поиск города"
         />
       </label>
-      <div class="onboarding-city-chips onboarding-only" id="onboardingCityChips"></div>
-      <div class="onboarding-city-choice" id="onboardingCityChoice" hidden></div>
-      <div class="picker-results" id="cityResults"></div>
-      <div class="city-search-skeleton" id="citySkeleton" hidden aria-hidden="true">
-        <div class="skeleton-result"></div>
-        <div class="skeleton-result"></div>
+      <div id="onboardingCityInline">
+        <div class="onboarding-city-chips onboarding-only" id="onboardingCityChips"></div>
+        <div class="onboarding-city-choice" id="onboardingCityChoice" hidden></div>
+        <div class="picker-results" id="cityResults"></div>
+        <div class="city-search-skeleton" id="citySkeleton" hidden aria-hidden="true">
+          <div class="skeleton-result"></div>
+          <div class="skeleton-result"></div>
+        </div>
       </div>
       <p class="onboarding-privacy onboarding-only">
         <i class="ph-duotone ph-lock-key" aria-hidden="true"></i>
-        Ноль слежки по GPS — другие видят только выбранный город
+        Без слежки по GPS — виден только город
       </p>
 
       <button class="onboarding-login onboarding-only" id="onboardLogin" type="button" disabled>
@@ -7881,6 +7972,7 @@
         autocomplete="off"
         spellcheck="false"
       />
+      <div class="input-modal-city" id="inputModalCityHome"></div>
       <div class="input-modal-meta"><span id="inputModalCounter"></span></div>
     </div>
   </div>
@@ -8357,6 +8449,8 @@
           "Чтобы кнопка перехода в личку Telegram работала корректно, добавьте друг друга в контакты Telegram": "For the Telegram direct-message button to work correctly, add each other to your Telegram contacts",
           "Пульс проекта": "Project Pulse",
           "Добавить на экран «Домой»": "Add to Home Screen",
+          "Имя из Telegram — можно изменить в 1 тап": "Name from Telegram — change it in 1 tap",
+          "Без слежки по GPS — виден только город": "No GPS tracking — only your city is visible",
           "Аналитика Reshaps · iOS Screen Time": "Reshaps analytics · iOS Screen Time",
           "Собираем пульс…": "Reading the pulse…",
           "Нет данных аналитики. Проверь SQL.": "No analytics data yet. Run the SQL.",
@@ -12668,12 +12762,14 @@
 
       function setOnboardingCity(city) {
         if (!city) return;
+        const fromCityModal = inputModalSource?.id === "citySearch";
         onboardingCity = city;
         renderCityResults("", []);
         const input = $("#citySearch");
         if (input) input.value = "";
         selectionHaptic();
         updateOnboardingUI();
+        if (fromCityModal) closeInputModal();
       }
 
       function startOnboardingOrbit() {
@@ -12964,6 +13060,7 @@
 
         closeCityPicker();
         closeProfile();
+        if (inputModalSource?.id === "citySearch") closeInputModal();
 
         currentCity = city;
         orbitLocked = false;
@@ -14251,6 +14348,54 @@
         thoughtReplyInput: { title: "Ответ на мысль", max: 60 }
       };
       let inputModalSource = null;
+      let inputModalCloseTimer = null;
+      let cityInlineAnchor = null;
+      let cityInlineSpacer = null;
+      let cityCardMinHeight = null;
+
+      function mountCitySuggestionsInModal() {
+        const host = $("#inputModalCityHome");
+        const inline = $("#onboardingCityInline");
+        if (!host || !inline || host.contains(inline)) return;
+        const card = $("#onboardingCard");
+        if (card && cityCardMinHeight === null) {
+          cityCardMinHeight = card.offsetHeight;
+          card.style.minHeight = cityCardMinHeight + "px";
+        }
+        const anchor = document.createComment("city-inline-anchor");
+        inline.parentNode?.insertBefore(anchor, inline);
+        cityInlineAnchor = anchor;
+        const spacer = document.createElement("div");
+        spacer.className = "city-inline-spacer";
+        spacer.setAttribute("aria-hidden", "true");
+        spacer.style.height = inline.offsetHeight + "px";
+        anchor.parentNode?.insertBefore(spacer, anchor.nextSibling);
+        cityInlineSpacer = spacer;
+        host.appendChild(inline);
+      }
+
+      function restoreCitySuggestions() {
+        const inline = $("#onboardingCityInline");
+        if (
+          inline &&
+          cityInlineAnchor &&
+          cityInlineAnchor.parentNode
+        ) {
+          cityInlineAnchor.parentNode.insertBefore(
+            inline,
+            cityInlineAnchor.nextSibling
+          );
+        }
+        cityInlineAnchor?.remove?.();
+        cityInlineAnchor = null;
+        cityInlineSpacer?.remove?.();
+        cityInlineSpacer = null;
+        if (cityCardMinHeight !== null) {
+          const card = $("#onboardingCard");
+          if (card) card.style.minHeight = "";
+          cityCardMinHeight = null;
+        }
+      }
 
       function updateInputModalCounter() {
         const source = inputModalSource;
@@ -14269,25 +14414,48 @@
         inputModalSource = source;
         const modal = $("#inputModal");
         const field = $("#inputModalField");
+        window.clearTimeout(inputModalCloseTimer);
+        if (source.id === "citySearch") {
+          mountCitySuggestionsInModal();
+          renderCityResults(source.value || "");
+        } else {
+          restoreCitySuggestions();
+        }
         $("#inputModalTitle").textContent = meta.title;
         field.value = source.value || "";
         field.placeholder = source.placeholder || "";
         field.maxLength = Number(source.maxLength) > 0 ? source.maxLength : meta.max;
         field.type = source.type === "search" ? "search" : "text";
         modal.hidden = false;
-        updateInputModalCounter();
+        modal.classList.remove("is-visible");
+        void modal.offsetWidth;
         requestAnimationFrame(() => {
+          modal.classList.add("is-visible");
           field.focus({ preventScroll: true });
           field.setSelectionRange(field.value.length, field.value.length);
         });
+        updateInputModalCounter();
       }
 
       function closeInputModal() {
+        const modal = $("#inputModal");
+        if (!modal || modal.hidden) return;
         const source = inputModalSource;
         inputModalSource = null;
-        $("#inputModal").hidden = true;
-        $("#inputModalField").blur();
+        modal.classList.remove("is-visible");
+        $("#inputModalField")?.blur();
         if (source) source.blur();
+        if (source?.id === "citySearch") {
+          const input = $("#citySearch");
+          if (input) input.value = "";
+          renderCityResults("", []);
+        }
+        window.clearTimeout(inputModalCloseTimer);
+        inputModalCloseTimer = window.setTimeout(() => {
+          if (modal.classList.contains("is-visible")) return;
+          modal.hidden = true;
+          restoreCitySuggestions();
+        }, 280);
       }
 
       function trackEvent(eventName, meta = {}) {
@@ -16763,6 +16931,8 @@
         if (!results) return;
         setCitySkeleton(false);
         const normalized = query.trim().toLowerCase();
+        const chips = $("#onboardingCityChips");
+        if (chips) chips.hidden = Boolean(normalized);
         if (!normalized) {
           results.classList.remove("visible");
           results.innerHTML = "";
