@@ -6431,17 +6431,25 @@
       font-size: 9.5px;
     }
 
-    .self-track-tools {
-      display: flex;
+    .track-change-inline {
+      display: inline-flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      min-height: 27px;
-      margin: -2px 0 8px;
-      padding: 0 2px;
+      justify-content: center;
+      flex: none;
+      min-height: 25px;
+      padding: 0 9px;
+      border-radius: 999px;
+      background: rgba(118, 118, 128, 0.1);
+      color: #3c3c43;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
     }
 
-    .self-track-tools[hidden],
+    .track-change-inline[hidden] {
+      display: none !important;
+    }
+
     .self-thought-row[hidden],
     .self-city-row[hidden],
     .self-open-profile[hidden],
@@ -6450,26 +6458,6 @@
     .track-like[hidden],
     .spatial-streak[hidden] {
       display: none !important;
-    }
-
-    .self-track-tools span {
-      overflow: hidden;
-      color: #8e8e93;
-      font-size: 9px;
-      font-weight: 550;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .self-track-tools button {
-      flex: none;
-      min-height: 26px;
-      padding: 0 10px;
-      border-radius: 999px;
-      background: rgba(118, 118, 128, 0.1);
-      color: #3c3c43;
-      font-size: 9px;
-      font-weight: 700;
     }
 
     .self-thought-row {
@@ -6596,6 +6584,102 @@
       color: #0a84ff;
       font-size: 9px;
       font-weight: 700;
+    }
+
+    /* ---------- Clean Apple ID profile / settings ---------- */
+    .ios-profile-screen .passport-card {
+      background: rgba(255, 255, 255, 0.9) !important;
+      border: 1px solid rgba(0, 0, 0, 0.055);
+      box-shadow:
+        0 18px 48px rgba(20, 32, 55, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(22px) saturate(140%);
+      -webkit-backdrop-filter: blur(22px) saturate(140%);
+    }
+
+    .ios-profile-screen .passport-mesh {
+      display: none;
+    }
+
+    .ios-profile-screen .passport-card .profile-screen-avatar {
+      width: 92px;
+      height: 92px;
+      border-width: 3px;
+      font-size: 33px;
+      box-shadow:
+        0 14px 34px rgba(40, 80, 130, 0.14),
+        0 0 0 7px rgba(255, 255, 255, 0.55);
+    }
+
+    .ios-profile-screen .passport-name-row h2 {
+      font-size: 28px;
+      letter-spacing: -0.045em;
+    }
+
+    .settings-link-row {
+      width: 100%;
+      text-align: left;
+      color: var(--ink);
+    }
+
+    .ios-profile-screen .ios-action-row > span:first-child {
+      color: #1c1c1e;
+    }
+
+    .ios-profile-screen .ios-action-row .ios-chevron {
+      color: #c7c7cc;
+    }
+
+    .settings-language {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3px;
+      padding: 3px;
+      border-radius: 12px;
+      background: rgba(118, 118, 128, 0.1);
+    }
+
+    .settings-language button {
+      min-height: 34px;
+      border-radius: 9px;
+      color: #6e6e73;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .settings-language button.active {
+      background: #ffffff;
+      color: #1c1c1e;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .delete-account-btn {
+      width: 100%;
+      min-height: 48px;
+      margin: 8px 0 4px;
+      border-radius: 15px;
+      background: rgba(255, 59, 48, 0.07);
+      color: #ff3b30;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .delete-account-btn:active {
+      transform: scale(0.985);
+    }
+
+    .music-widget.is-empty {
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(0, 0, 0, 0.05);
+    }
+
+    .music-widget.is-empty .music-cover {
+      background: #f2f2f7;
+      color: #8e8e93;
+    }
+
+    .music-widget.is-empty .music-eyebrow {
+      color: #0a84ff;
     }
 
     /* ---------- Micro-status on map ---------- */
@@ -6736,20 +6820,30 @@
     }
 
     .micro-emoji-row {
-      display: grid;
-      grid-template-columns: repeat(6, 1fr);
-      gap: 6px;
-      margin: 6px 0 12px;
+      display: flex;
+      gap: 7px;
+      margin: 9px 0 8px;
+      padding-bottom: 3px;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+
+    .micro-emoji-row::-webkit-scrollbar {
+      display: none;
     }
 
     .micro-emoji-row button {
       display: grid;
       place-items: center;
-      height: 46px;
-      border-radius: 14px;
+      flex: 0 0 42px;
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
       border: 0.5px solid rgba(0, 0, 0, 0.05);
       background: rgba(245, 245, 247, 0.72);
-      font-size: 21px;
+      font-size: 20px;
       transition:
         transform 0.16s var(--ease-ios),
         background 0.2s ease,
@@ -6763,6 +6857,41 @@
     .micro-emoji-row button.selected {
       border-color: rgba(255, 159, 10, 0.28);
       background: rgba(255, 159, 10, 0.14);
+    }
+
+    .micro-emoji-row .micro-emoji-add {
+      color: #8e8e93;
+      font-size: 22px;
+      font-weight: 400;
+    }
+
+    .micro-input-top {
+      margin-bottom: 7px;
+    }
+
+    .micro-custom-emoji {
+      width: 100%;
+      height: 40px;
+      margin: 0 0 7px;
+      padding: 0 11px;
+      border: 0;
+      outline: 0;
+      border-radius: 12px;
+      background: rgba(245, 245, 247, 0.82);
+      color: #1c1c1e;
+      font-size: 16px;
+    }
+
+    .micro-custom-emoji[hidden] {
+      display: none;
+    }
+
+    .micro-sheet-hint {
+      margin: 2px 2px 4px;
+      color: #8e8e93;
+      font-size: 10px;
+      font-weight: 500;
+      line-height: 1.3;
     }
 
     .micro-or {
@@ -7587,11 +7716,20 @@
       z-index: 2;
     }
 
-    body.onboarding-active .maplibregl-marker {
+    body.onboarding-active .maplibregl-marker,
+    body.sheet-open .maplibregl-marker,
+    body.modal-open .maplibregl-marker,
+    body.keyboard-open .maplibregl-marker {
       display: none !important;
       visibility: hidden !important;
       opacity: 0 !important;
       pointer-events: none !important;
+    }
+
+    body.sheet-open .map-atmosphere,
+    body.modal-open .map-atmosphere,
+    body.keyboard-open .map-atmosphere {
+      opacity: 0.25 !important;
     }
 
     body.onboarding-active .map-atmosphere {
@@ -8271,93 +8409,52 @@
     </section>
 
     <section class="ios-group">
-      <div class="ios-group-header">
-        <span>Вайб на карте</span>
-        <span id="vibeTimer">на 1 час</span>
-      </div>
-      <div class="profile-vibe-carousel" id="profileVibeCarousel"></div>
-      <div class="aura-picker">
-        <span>Цвет свечения</span>
-        <div class="aura-options" id="profileAuraRow"></div>
-      </div>
-    </section>
-
-    <section class="ios-group">
-      <div class="ios-group-header">
-        <span>Локация</span>
-        <span id="homeTimer">6 д 23 ч</span>
-      </div>
-      <div class="ios-location-row">
+      <div class="ios-group-header"><span>Сменить дом</span></div>
+      <button class="ios-location-row settings-link-row" id="changeHomeBtn" type="button">
         <div>
           <strong>Мой Дом</strong>
           <span id="homeCurrent">Одесса</span>
         </div>
         <span class="ios-chevron" aria-hidden="true">›</span>
-      </div>
-      <div class="home-progress"><span id="homeProgress"></span></div>
-      <p class="ios-group-caption">Бесплатная смена Дома — раз в 7 дней</p>
-      <button class="ios-action-row" id="touristTicketBtn" type="button">
-        <span>Билет туриста · 24 ч</span><b>25 ⭐️</b>
-      </button>
-      <button class="ios-action-row" id="changeHomeNowBtn" type="button">
-        <span>Сменить Дом сейчас</span><b>50 ⭐️</b>
       </button>
     </section>
 
     <section class="ios-group">
-      <div class="ios-group-header"><span>Приватность и уведомления</span></div>
-      <button class="ios-toggle-row" id="visibleToggle" type="button" role="switch" aria-checked="true">
-        <span>Виден всем в мире</span><i></i>
-      </button>
-      <button class="ios-toggle-row" id="showAgeToggle" type="button" role="switch" aria-checked="true">
-        <span>Показывать мой возраст</span><i></i>
-      </button>
-      <button class="ios-toggle-row" id="ghostToggle" type="button" role="switch" aria-checked="false">
-        <span>Режим призрака <b>35 ⭐️</b></span><i></i>
-      </button>
+      <div class="ios-group-header"><span>Уведомления</span></div>
       <button class="ios-toggle-row" id="notificationsToggle" type="button" role="switch" aria-checked="true">
         <span>Уведомления от бота</span><i></i>
       </button>
-      <button class="ios-action-row ios-freeze-row" id="freezeScreenBtn" type="button">
-        <span>Заморозить мой экран ❄️</span>
+    </section>
+
+    <section class="ios-group">
+      <div class="ios-group-header"><span>Язык</span></div>
+      <div class="settings-language" id="settingsLanguage" role="group" aria-label="Язык интерфейса">
+        <button type="button" data-settings-lang="ru">RU</button>
+        <button type="button" data-settings-lang="en">EN</button>
+      </div>
+    </section>
+
+    <section class="ios-group">
+      <div class="ios-group-header"><span>Приватность</span></div>
+      <button class="ios-action-row" id="blacklistBtn" type="button">
+        <span>Чёрный список</span><b id="blacklistCount">0</b>
+      </button>
+      <button class="ios-action-row" id="settingsRulesBtn" type="button">
+        <span>Правила</span><span class="ios-chevron" aria-hidden="true">›</span>
+      </button>
+      <button class="ios-action-row" id="settingsPrivacyBtn" type="button">
+        <span>Политика конфиденциальности</span><b>16+</b>
+      </button>
+      <button class="ios-action-row" id="supportBtn" type="button">
+        <span>Поддержка</span><span class="ios-chevron" aria-hidden="true">›</span>
       </button>
     </section>
 
-    <section class="invite-card" aria-label="Пригласить друзей на карту">
-      <div class="invite-card-head">
-        <span class="invite-card-icon"><i class="ph-duotone ph-users-three"></i></span>
-        <div>
-          <strong>Пригласить друзей на карту</strong>
-          <span>Отправь ссылку — вы сразу станете друзьями</span>
-        </div>
-      </div>
-      <div class="invite-card-actions">
-        <button class="invite-share" id="inviteShareBtn" type="button">
-          <i class="ph-duotone ph-paper-plane-tilt" aria-hidden="true"></i>
-          Поделиться ссылкой
-        </button>
-        <button class="invite-copy" id="inviteCopyBtn" type="button">
-          <i class="ph-duotone ph-link" aria-hidden="true"></i>
-          <span id="inviteCopyLabel">Скопировать</span>
-        </button>
-      </div>
-    </section>
+    <button class="delete-account-btn" id="deleteAccountBtn" type="button">Удалить аккаунт</button>
 
     <div class="screen-attribution">
       Карта: © OpenStreetMap · OpenFreeMap · Поиск: Open-Meteo · Photon
     </div>
-    <button class="stress-toggle" id="stressToggle" type="button" role="switch" aria-checked="false">
-      <span>
-        <strong>Тест нагрузки</strong>
-        <small>10 000 игроков · только в памяти</small>
-      </span>
-      <i aria-hidden="true"></i>
-    </button>
-    <button class="reset-profile-btn" id="resetProfileBtn" type="button">
-      <i class="ph-duotone ph-arrow-counter-clockwise" aria-hidden="true"></i>
-      <span>Сбросить профиль</span>
-      <small>Тест входа</small>
-    </button>
     <div class="profile-toast" id="profileToast" role="status" aria-live="polite"></div>
   </section>
 
@@ -8485,9 +8582,9 @@
         </div>
       </div>
       <label class="ios-field">
-        <span>Короткий статус</span>
-        <input id="editStatus" type="text" maxlength="45" autocomplete="off" />
-        <small><span id="editStatusCount">0</span>/45</small>
+        <span>Описание</span>
+        <input id="editStatus" type="text" maxlength="60" autocomplete="off" placeholder="Коротко о себе" />
+        <small><span id="editStatusCount">0</span>/60</small>
       </label>
       <button class="ios-primary-button" id="saveProfileBtn" type="button">Сохранить</button>
     </div>
@@ -8522,20 +8619,22 @@
         <h2>Микро-статус</h2>
         <button type="button" data-sheet-close="microStatus">Закрыть</button>
       </div>
-      <p class="micro-or" style="text-align:left; margin-top:0">Одно на 6 часов</p>
-      <div class="micro-emoji-row" id="microEmojiRow">
-        <button type="button" data-micro-emoji="🎧">🎧</button>
-        <button type="button" data-micro-emoji="☕">☕</button>
-        <button type="button" data-micro-emoji="🌙">🌙</button>
-        <button type="button" data-micro-emoji="🔥">🔥</button>
-        <button type="button" data-micro-emoji="✈️">✈️</button>
-        <button type="button" data-micro-emoji="💤">💤</button>
-      </div>
-      <div class="micro-or">или мысль до 20 символов</div>
-      <label class="micro-input">
-        <input id="microStatusInput" type="text" maxlength="20" autocomplete="off" placeholder="Например, кофе и дождь" />
+      <label class="micro-input micro-input-top">
+        <input id="microStatusInput" type="text" maxlength="20" autocomplete="off" placeholder="Мысль до 20 символов" />
         <span id="microStatusCount">0/20</span>
       </label>
+      <div class="micro-emoji-row" id="microEmojiRow"></div>
+      <input
+        id="microCustomEmojiInput"
+        class="micro-custom-emoji"
+        type="text"
+        maxlength="4"
+        autocomplete="off"
+        placeholder="😀"
+        aria-label="Добавить свой эмодзи"
+        hidden
+      />
+      <p class="micro-sheet-hint">На 6 часов · видно на карте</p>
       <button class="micro-save" id="microStatusSave" type="button">Сохранить</button>
       <button class="micro-clear" id="microStatusClear" type="button">Убрать статус</button>
     </div>
@@ -8607,6 +8706,7 @@
         <span class="track-title" id="trackTitle"></span>
         <span class="track-artist" id="trackArtist"></span>
       </div>
+      <button class="track-change-inline" id="selfChangeTrackBtn" type="button" hidden>Сменить</button>
       <button class="track-like" id="trackLikeBtn" type="button" aria-pressed="false" aria-label="Лайк трека">
         <i class="ph-duotone ph-heart" aria-hidden="true"></i>
       </button>
@@ -8615,11 +8715,6 @@
     <div class="vibe-track-skeleton" id="trackSkeleton" hidden aria-hidden="true">
       <span class="skeleton-cover"></span>
       <span class="skeleton-track-copy"><i></i><i></i></span>
-    </div>
-
-    <div class="self-track-tools" id="selfTrackTools" hidden>
-      <span>Твой трек дня · играет по тапу</span>
-      <button id="selfChangeTrackBtn" type="button">Сменить трек</button>
     </div>
 
     <button class="self-thought-row" id="selfThoughtRow" type="button" hidden>
@@ -9080,6 +9175,20 @@
           "Изменить": "Edit",
           "Сменить": "Change",
           "Открыть профиль": "Open profile",
+          "Описание": "Description",
+          "Коротко о себе": "Short bio",
+          "Сменить дом": "Change home",
+          "Чёрный список": "Blacklist",
+          "Правила": "Terms",
+          "Политика конфиденциальности": "Privacy Policy",
+          "Поддержка": "Support",
+          "Удалить аккаунт": "Delete account",
+          "Язык": "Language",
+          "Приватность": "Privacy",
+          "Мысль до 20 символов": "A thought up to 20 characters",
+          "На 6 часов · видно на карте": "For 6 hours · visible on the map",
+          "Выбрать трек дня": "Choose your track of the day",
+          "Deezer · поиск": "Deezer · search",
           "Открывай карту друзей за 0.5 сек прямо с экрана телефона — без поиска в чатах": "Open your friends map in 0.5s from your home screen — no digging through chats",
           "Вынести на экран «Домой»": "Add to Home Screen",
           "Запуск за 0.5 сек без поиска в чатах": "Launch in 0.5s without searching chats",
@@ -9371,11 +9480,16 @@
       }
 
       function updateLanguageCapsule() {
-        document.querySelectorAll("#langCapsule [data-lang]").forEach((button) => {
-          const active = button.dataset.lang === currentLang;
-          button.classList.toggle("active", active);
-          button.setAttribute("aria-pressed", active ? "true" : "false");
-        });
+        document
+          .querySelectorAll(
+            "#langCapsule [data-lang], #settingsLanguage [data-settings-lang]"
+          )
+          .forEach((button) => {
+            const lang = button.dataset.lang || button.dataset.settingsLang;
+            const active = lang === currentLang;
+            button.classList.toggle("active", active);
+            button.setAttribute("aria-pressed", active ? "true" : "false");
+          });
       }
 
       function startLocaleObserver() {
@@ -10119,6 +10233,17 @@
       };
       const STATUS_TTL_MS = 6 * 60 * 60 * 1000;
       const MICRO_EMOJIS = ["🎧", "☕", "🌙", "🔥", "✈️", "💤"];
+      let customMicroEmojis = [];
+      try {
+        const stored = JSON.parse(
+          localStorage.getItem("reshaps_custom_emojis") || "[]"
+        );
+        if (Array.isArray(stored)) {
+          customMicroEmojis = stored.filter(
+            (value) => typeof value === "string" && value.trim()
+          ).slice(0, 12);
+        }
+      } catch (e) {}
       const STATUS_REPLIES = [];
       const STATUS_REPLY_SENT = new Set();
       let statusSchemaReady = false;
@@ -10139,8 +10264,8 @@
       let musicSearchTimer = null;
       let musicSearchRequestId = 0;
       const PROFILE_MUSIC = {
-        title: "Nightcall",
-        artist: "Kavinsky",
+        title: "",
+        artist: "",
         cover: "",
         previewUrl: ""
       };
@@ -13087,8 +13212,8 @@
         MY_PROFILE.photoUrl = row.photo_url || MY_PHOTO || "";
         userVibe = row.vibe || "Кофе";
         const savedTrack = row.track && typeof row.track === "object" ? row.track : {};
-        PROFILE_MUSIC.title = savedTrack.title || row.track_title || "Nightcall";
-        PROFILE_MUSIC.artist = savedTrack.artist || row.track_artist || "Kavinsky";
+        PROFILE_MUSIC.title = savedTrack.title || row.track_title || "";
+        PROFILE_MUSIC.artist = savedTrack.artist || row.track_artist || "";
         PROFILE_MUSIC.cover = savedTrack.cover || row.track_cover || "";
         PROFILE_MUSIC.previewUrl =
           savedTrack.previewUrl || row.track_preview_url || "";
@@ -13902,8 +14027,10 @@
         const track = player.track;
         const skeleton = $("#trackSkeleton");
         const vibeTrack = document.querySelector(".vibe-track");
-        $("#trackTitle").textContent = track.title || "";
-        $("#trackArtist").textContent = track.artist || "";
+        $("#trackTitle").textContent =
+          track.title || (player.isSelf ? "Выбрать трек дня" : "");
+        $("#trackArtist").textContent =
+          track.artist || (player.isSelf ? "Deezer · поиск" : "");
         const cover = $("#trackCover");
         if (cover) {
           cover.classList.toggle("has-cover", Boolean(track.cover));
@@ -14110,7 +14237,7 @@
 
       function updateSelfCardControls(player) {
         const self = Boolean(player?.isSelf);
-        $("#selfTrackTools").hidden = !self;
+        $("#selfChangeTrackBtn").hidden = !self;
         $("#selfThoughtRow").hidden = !self;
         $("#selfCityBtn").hidden = !self;
         $("#selfOpenProfileBtn").hidden = !self;
@@ -15198,9 +15325,8 @@
         onboardName: { title: "Твоё имя", max: 30 },
         citySearch: { title: "Город", max: 60 },
         editName: { title: "Твоё имя", max: 30 },
-        editStatus: { title: "Статус", max: 45 },
+        editStatus: { title: "Описание", max: 60 },
         musicSearch: { title: "Поиск трека", max: 80 },
-        microStatusInput: { title: "Микро-статус", max: 20 },
         thoughtReplyInput: { title: "Ответ на мысль", max: 60 }
       };
       let inputModalSource = null;
@@ -15283,6 +15409,7 @@
         field.maxLength = Number(source.maxLength) > 0 ? source.maxLength : meta.max;
         field.type = source.type === "search" ? "search" : "text";
         modal.hidden = false;
+        document.body.classList.add("modal-open");
         modal.classList.remove("is-visible");
         void modal.offsetWidth;
         requestAnimationFrame(() => {
@@ -15311,6 +15438,7 @@
         inputModalCloseTimer = window.setTimeout(() => {
           if (modal.classList.contains("is-visible")) return;
           modal.hidden = true;
+          document.body.classList.remove("modal-open");
           restoreCitySuggestions();
         }, 280);
       }
@@ -16770,10 +16898,21 @@
             ? '<img src="' + PROFILE_MUSIC.cover + '" alt="" />'
             : "<span>♪</span>";
         }
+        const widget = $("#musicWidget");
+        const isEmpty = !PROFILE_MUSIC.title;
+        if (widget) widget.classList.toggle("is-empty", isEmpty);
         const title = $("#profileTrackTitle");
         const artist = $("#profileTrackArtist");
-        if (title) title.textContent = PROFILE_MUSIC.title || "Выбери трек";
-        if (artist) artist.textContent = PROFILE_MUSIC.artist || "Deezer";
+        if (title) {
+          title.textContent = isEmpty
+            ? "Выбрать трек дня"
+            : PROFILE_MUSIC.title;
+        }
+        if (artist) {
+          artist.textContent = isEmpty
+            ? "Deezer · поиск"
+            : PROFILE_MUSIC.artist || "Deezer";
+        }
         const audio = $("#profilePreviewAudio");
         const eq = $("#profileEq");
         const play = $("#profileTrackPlay");
@@ -16870,6 +17009,66 @@
         return hours > 0 ? hours + " ч" : minutes + " мин";
       }
 
+      function renderMicroEmojiStrip() {
+        const row = $("#microEmojiRow");
+        if (!row) return;
+        const emojis = [...new Set([...MICRO_EMOJIS, ...customMicroEmojis])];
+        row.innerHTML =
+          emojis
+            .map((emoji) => {
+              const safe = String(emoji).replace(
+                /[&<>"']/g,
+                (char) =>
+                  ({
+                    "&": "&amp;",
+                    "<": "&lt;",
+                    ">": "&gt;",
+                    '"': "&quot;",
+                    "'": "&#39;"
+                  })[char]
+              );
+              return (
+                '<button type="button" data-micro-emoji="' +
+                safe +
+                '">' +
+                safe +
+                "</button>"
+              );
+            })
+            .join("") +
+          '<button class="micro-emoji-add" type="button" data-micro-emoji-add aria-label="Добавить свой эмодзи">+</button>';
+        renderMicroStatusDraft();
+      }
+
+      function addCustomMicroEmoji(raw) {
+        const emoji = Array.from(String(raw || "").trim())
+          .slice(0, 2)
+          .join("");
+        if (!emoji) return;
+        if (!customMicroEmojis.includes(emoji)) {
+          customMicroEmojis.push(emoji);
+          customMicroEmojis = customMicroEmojis.slice(-12);
+          try {
+            localStorage.setItem(
+              "reshaps_custom_emojis",
+              JSON.stringify(customMicroEmojis)
+            );
+          } catch (e) {}
+        }
+        statusDraftType = "emoji";
+        statusDraftText = emoji;
+        const input = $("#microCustomEmojiInput");
+        if (input) {
+          input.value = "";
+          input.hidden = true;
+          input.blur();
+        }
+        const textInput = $("#microStatusInput");
+        if (textInput) textInput.value = "";
+        renderMicroEmojiStrip();
+        selectionHaptic();
+      }
+
       function renderMicroStatusDraft() {
         document.querySelectorAll("[data-micro-emoji]").forEach((button) => {
           button.classList.toggle(
@@ -16884,6 +17083,14 @@
         }
         const count = $("#microStatusCount");
         if (count) count.textContent = (input?.value || "").length + "/20";
+        const row = $("#microEmojiRow");
+        const selected = row?.querySelector("button.selected");
+        if (row && selected && row.scrollWidth > row.clientWidth) {
+          const left =
+            selected.offsetLeft -
+            (row.clientWidth - selected.offsetWidth) / 2;
+          row.scrollTo({ left: Math.max(0, left), behavior: "smooth" });
+        }
       }
 
       function openMicroStatusSheet() {
@@ -16892,6 +17099,12 @@
         statusDraftText = micro?.text || "";
         const input = $("#microStatusInput");
         if (input) input.value = micro?.type === "text" ? micro.text : "";
+        const customInput = $("#microCustomEmojiInput");
+        if (customInput) {
+          customInput.hidden = true;
+          customInput.value = "";
+        }
+        renderMicroEmojiStrip();
         renderMicroStatusDraft();
         openSheet("microStatus");
       }
@@ -17000,15 +17213,36 @@
             openMicroStatusSheet();
           }
         });
-        document.querySelectorAll("[data-micro-emoji]").forEach((button) => {
-          button.addEventListener("click", () => {
-            selectionHaptic();
-            statusDraftType = "emoji";
-            statusDraftText = button.dataset.microEmoji || "";
-            const input = $("#microStatusInput");
-            if (input) input.value = "";
-            renderMicroStatusDraft();
-          });
+        renderMicroEmojiStrip();
+        $("#microEmojiRow")?.addEventListener("click", (event) => {
+          const addButton = event.target.closest("[data-micro-emoji-add]");
+          if (addButton) {
+            const input = $("#microCustomEmojiInput");
+            if (input) {
+              input.hidden = false;
+              input.value = "";
+              input.focus();
+            }
+            return;
+          }
+          const button = event.target.closest("[data-micro-emoji]");
+          if (!button) return;
+          selectionHaptic();
+          statusDraftType = "emoji";
+          statusDraftText = button.dataset.microEmoji || "";
+          const input = $("#microStatusInput");
+          if (input) input.value = "";
+          renderMicroStatusDraft();
+        });
+        $("#microCustomEmojiInput")?.addEventListener("keydown", (event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            addCustomMicroEmoji(event.target.value);
+          }
+        });
+        $("#microCustomEmojiInput")?.addEventListener("blur", (event) => {
+          if (event.target.value.trim()) addCustomMicroEmoji(event.target.value);
+          else event.target.hidden = true;
         });
         $("#microStatusInput")?.addEventListener("input", (event) => {
           const value = event.target.value.slice(0, 20);
@@ -17337,10 +17571,16 @@
         if (avatar) avatar.textContent = initialFor(MY_PROFILE.name);
         if (name) name.textContent = MY_PROFILE.name;
         if (age) age.textContent = String(MY_PROFILE.age);
-        if (row) row.classList.toggle("age-hidden", !showMyAge);
-        if (status) status.textContent = MY_PROFILE.status;
+        if (row) row.classList.remove("age-hidden");
+        if (status) {
+          status.textContent = MY_PROFILE.status || "";
+          status.hidden = !MY_PROFILE.status;
+        }
         if (city) city.textContent = cityName;
-        if (vibe) vibe.textContent = userVibe;
+        if (vibe) {
+          vibe.textContent = userVibe;
+          vibe.hidden = true;
+        }
         if (selfMarker) {
           const selfAvatar = selfMarker.el.querySelector(".self-avatar");
           if (selfAvatar) selfAvatar.textContent = initialFor(MY_PROFILE.name);
@@ -17355,9 +17595,6 @@
         renderAuraOptions();
         updateHomeTimer();
         updateStarBalance();
-        setProfileToggle("#visibleToggle", visibleInWorld);
-        setProfileToggle("#showAgeToggle", showMyAge);
-        setProfileToggle("#ghostToggle", ghostMode);
         setProfileToggle("#notificationsToggle", botNotifications);
       }
 
@@ -17376,6 +17613,7 @@
         const sheet = $("#" + name + "Sheet");
         if (!sheet) return;
         activeSheet = name;
+        document.body.classList.add("sheet-open");
         sheet.classList.add("open");
         sheet.setAttribute("aria-hidden", "false");
         if (name === "edit") fillEditSheet();
@@ -17401,6 +17639,7 @@
           closeInputModal();
         }
         activeSheet = null;
+        document.body.classList.remove("sheet-open");
         if (target === "music") {
           cleanupDeezerSearch();
           clearTimeout(musicSearchTimer);
@@ -17430,7 +17669,7 @@
       function saveProfileEdits() {
         const name = $("#editName").value.trim() || MY_PROFILE.name;
         const age = Math.max(16, Math.min(99, Number($("#editAge").value) || MY_PROFILE.age));
-        const status = ($("#editStatus").value || "").trim().slice(0, 45);
+        const status = ($("#editStatus").value || "").trim().slice(0, 60);
         const gender =
           document.querySelector("[data-edit-gender].active")?.dataset.editGender ||
           MY_PROFILE.gender;
@@ -17638,7 +17877,7 @@
         });
         $("#editStatus").addEventListener("input", (event) => {
           $("#editStatusCount").textContent = String(event.target.value.length);
-          event.target.value = event.target.value.slice(0, 45);
+          event.target.value = event.target.value.slice(0, 60);
         });
         document.querySelectorAll("[data-edit-gender]").forEach((button) => {
           button.addEventListener("click", () => {
@@ -17687,103 +17926,49 @@
           }, 300);
         });
 
-        $("#visibleToggle").addEventListener("click", () => {
-          visibleInWorld = !visibleInWorld;
-          setProfileToggle("#visibleToggle", visibleInWorld);
-          showProfileToast(visibleInWorld ? "Виден всем" : "Скрыт из мира");
-          schedulePlayerSync();
-        });
-        $("#showAgeToggle").addEventListener("click", () => {
-          showMyAge = !showMyAge;
-          setProfileToggle("#showAgeToggle", showMyAge);
-          renderProfileScreen();
-          schedulePlayerSync();
-        });
-        $("#ghostToggle").addEventListener("click", () => {
-          if (!ghostMode && starBalance < 35) {
-            errorHaptic();
-            showProfileToast("Нужно 35 ⭐️");
-            return;
-          }
-          if (!ghostMode) {
-            starBalance -= 35;
-            updateStarBalance();
-          }
-          ghostMode = !ghostMode;
-          setProfileToggle("#ghostToggle", ghostMode);
-          updateSelfMarkerVisibility();
-          showProfileToast(ghostMode ? "Режим призрака включён" : "Снова виден");
-          schedulePlayerSync();
-        });
-        $("#notificationsToggle").addEventListener("click", () => {
+        $("#notificationsToggle")?.addEventListener("click", () => {
           botNotifications = !botNotifications;
           setProfileToggle("#notificationsToggle", botNotifications);
           schedulePlayerSync();
         });
 
-        $("#touristTicketBtn").addEventListener("click", () => {
-          if (starBalance < 25) {
-            errorHaptic();
-            showProfileToast("Нужно 25 ⭐️");
-            return;
-          }
-          starBalance -= 25;
-          updateStarBalance();
-          touristTicketUntil = Date.now() + 24 * 3600 * 1000;
-          successHaptic();
-          showProfileToast("Билет туриста активен 24 ч");
-          openCityPicker();
-        });
-
-        $("#changeHomeNowBtn").addEventListener("click", () => {
-          if (starBalance < 50) {
-            errorHaptic();
-            showProfileToast("Нужно 50 ⭐️");
-            return;
-          }
-          starBalance -= 50;
-          updateStarBalance();
-          cityChangeEnd = Date.now();
-          homeChangeMode = true;
-          successHaptic();
-          openCityPicker();
-        });
-
-        $("#inviteFriendsBtn")?.addEventListener("click", () => {
-          const link = "https://t.me/reshapsbot?start=invite";
-          const text = "Загляни в Reshaps — карта людей рядом";
-          try {
-            if (tg?.openTelegramLink) {
-              tg.openTelegramLink(
-                "https://t.me/share/url?url=" +
-                  encodeURIComponent(link) +
-                  "&text=" +
-                  encodeURIComponent(text)
-              );
-            } else if (navigator.share) {
-              navigator.share({ title: "Reshaps", text, url: link }).catch(() => {});
-            } else {
-              navigator.clipboard?.writeText(link);
-              showProfileToast("Ссылка скопирована");
-            }
-          } catch (e) {
-            showProfileToast("Ссылка: " + link);
-          }
-        });
-
-        $("#freezeScreenBtn").addEventListener("click", () => {
-          let overlay = $("#freezeOverlay");
-          if (!overlay) {
-            overlay = document.createElement("div");
-            overlay.id = "freezeOverlay";
-            overlay.className = "freeze-overlay";
-            document.body.appendChild(overlay);
-          }
-          overlay.className = "freeze-overlay";
-          overlay.innerHTML = "<span>❄️</span>";
-          overlay.classList.add("show");
-          window.setTimeout(() => overlay.classList.remove("show"), 1500);
+        $("#changeHomeBtn")?.addEventListener("click", () => {
           lightHaptic();
+          homeChangeMode = true;
+          openCityPicker();
+        });
+
+        document
+          .querySelectorAll("#settingsLanguage [data-settings-lang]")
+          .forEach((button) => {
+            button.addEventListener("click", () => {
+              if (button.dataset.settingsLang === currentLang) return;
+              lightHaptic();
+              setLanguage(button.dataset.settingsLang, { syncUrl: true });
+            });
+          });
+
+        $("#blacklistBtn")?.addEventListener("click", () => {
+          lightHaptic();
+          showProfileToast("Чёрный список пуст");
+        });
+        $("#settingsRulesBtn")?.addEventListener("click", () => {
+          lightHaptic();
+          openLegalSheet("terms");
+        });
+        $("#settingsPrivacyBtn")?.addEventListener("click", () => {
+          lightHaptic();
+          openLegalSheet("privacy");
+        });
+        $("#supportBtn")?.addEventListener("click", () => {
+          lightHaptic();
+          const url = "https://t.me/reshapsbot";
+          if (tg?.openTelegramLink) tg.openTelegramLink(url);
+          else window.open(url, "_blank", "noopener");
+        });
+        $("#deleteAccountBtn")?.addEventListener("click", () => {
+          if (!window.confirm("Удалить аккаунт и выйти?")) return;
+          resetProfileForTest();
         });
       }
 
@@ -17835,15 +18020,22 @@
             .toLowerCase();
           return haystack.includes(normalized);
         });
-        const combined = local.slice();
-        const seen = new Set(
-          local.map((city) => city.name + "|" + city.center[0].toFixed(2) + "|" + city.center[1].toFixed(2))
-        );
+        const cityKey = (city) =>
+          String(city.name || "").trim().toLowerCase() +
+          "|" +
+          String(city.country || "").trim().toLowerCase();
+        const combined = [];
+        const seen = new Set();
+        local.forEach((city) => {
+          const key = cityKey(city);
+          if (!key || seen.has(key)) return;
+          seen.add(key);
+          combined.push(city);
+        });
         const cachedResults = CITY_SEARCH_CACHE.get(normalized) || [];
         [...cachedResults, ...(remoteResults || [])].forEach((city) => {
-          const key =
-            city.name + "|" + city.center[0].toFixed(2) + "|" + city.center[1].toFixed(2);
-          if (seen.has(key)) return;
+          const key = cityKey(city);
+          if (!key || seen.has(key)) return;
           seen.add(key);
           combined.push(city);
         });
@@ -17853,9 +18045,6 @@
           const button = document.createElement("button");
           button.type = "button";
           button.className = "picker-result";
-          const countLabel =
-            cityPointCount(city) +
-            (currentLang === "en" ? " nearby" : " рядом");
           button.innerHTML =
             '<span><span class="picker-result-name">' +
             onboardingCityName(city) +
@@ -17863,9 +18052,7 @@
             (currentLang === "en"
               ? I18N.en[city.country] || city.country || "World"
               : city.country || "Мир") +
-            '</span></span><span class="picker-result-count">' +
-            countLabel +
-            "</span>";
+            "</span></span>";
           button.addEventListener("click", () => {
             if (onboardingActive) {
               setOnboardingCity(city);
@@ -18254,6 +18441,7 @@
       $("#selfCityBtn")?.addEventListener("click", () => {
         lightHaptic();
         reopenSelfCardAfterCity = true;
+        homeChangeMode = true;
         closeProfile();
         openCityPicker();
       });
