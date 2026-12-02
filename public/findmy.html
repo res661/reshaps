@@ -45,7 +45,7 @@
       position: fixed;
       inset: 0;
       width: 100%;
-      height: 100%;
+      height: 100vh;
       margin: 0;
       overflow: hidden;
       overflow-x: hidden;
@@ -73,7 +73,7 @@
       position: fixed;
       inset: 0;
       width: 100vw;
-      height: 100dvh;
+      height: 100vh;
       background:
         radial-gradient(circle at 50% 50%, #f8fbff 0%, #dfeeff 65%, #cbe3ff 100%);
     }
@@ -156,8 +156,8 @@
       background: rgba(255, 255, 255, 0.82);
       border: 0.5px solid rgba(0, 0, 0, 0.05);
       box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-      -webkit-backdrop-filter: blur(20px) saturate(180%);
-      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(8px) saturate(180%);
+      backdrop-filter: blur(8px) saturate(180%);
       color: var(--ink);
       font-size: 12px;
       font-weight: 750;
@@ -216,8 +216,8 @@
       border: 0.5px solid rgba(0, 0, 0, 0.05);
       background: rgba(255, 255, 255, 0.72);
       box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
-      backdrop-filter: blur(20px) saturate(170%);
-      -webkit-backdrop-filter: blur(20px) saturate(170%);
+      backdrop-filter: blur(8px) saturate(170%);
+      -webkit-backdrop-filter: blur(8px) saturate(170%);
       color: #3c3c43;
       font-size: 11px;
       font-weight: 700;
@@ -264,8 +264,8 @@
       box-shadow:
         0 8px 24px rgba(0, 0, 0, 0.12),
         inset 0 1px 0 rgba(255, 255, 255, 0.7);
-      backdrop-filter: blur(22px) saturate(180%);
-      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      backdrop-filter: blur(8px) saturate(180%);
+      -webkit-backdrop-filter: blur(8px) saturate(180%);
       color: #1c1c1e;
       opacity: 0;
       pointer-events: none;
@@ -341,8 +341,8 @@
       transition:
         opacity 0.25s ease,
         transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
-      backdrop-filter: blur(24px) saturate(170%);
-      -webkit-backdrop-filter: blur(24px) saturate(170%);
+      backdrop-filter: blur(8px) saturate(170%);
+      -webkit-backdrop-filter: blur(8px) saturate(170%);
     }
 
     .dynamic-toast.show {
@@ -408,8 +408,8 @@
       background: rgba(255, 255, 255, 0.82);
       border: 0.5px solid rgba(0, 0, 0, 0.05);
       box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-      -webkit-backdrop-filter: blur(20px) saturate(180%);
-      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(8px) saturate(180%);
+      backdrop-filter: blur(8px) saturate(180%);
     }
 
     .segment-pill {
@@ -500,8 +500,8 @@
       background: rgba(255, 255, 255, 0.85);
       border: 0.5px solid rgba(0, 0, 0, 0.05);
       box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-      -webkit-backdrop-filter: blur(20px) saturate(180%);
-      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(8px) saturate(180%);
+      backdrop-filter: blur(8px) saturate(180%);
       color: var(--ink);
       font-size: 13px;
       font-weight: 700;
@@ -536,8 +536,8 @@
       background: rgba(20, 20, 22, 0.92);
       border: 0.5px solid rgba(255, 255, 255, 0.08);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 16px 36px rgba(0, 0, 0, 0.25);
-      -webkit-backdrop-filter: blur(24px) saturate(160%);
-      backdrop-filter: blur(24px) saturate(160%);
+      -webkit-backdrop-filter: blur(8px) saturate(160%);
+      backdrop-filter: blur(8px) saturate(160%);
       transform: translate3d(-50%, 0, 0);
     }
 
@@ -725,8 +725,8 @@
       box-shadow:
         inset 0 1px 2px rgba(0, 0, 0, 0.12),
         0 0 0 0.5px rgba(255, 255, 255, 0.7);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
     }
 
     .boot-progress i {
@@ -1786,8 +1786,8 @@
       box-shadow:
         0 10px 28px rgba(0, 0, 0, 0.18),
         inset 0 1px 0 rgba(255, 255, 255, 0.9);
-      backdrop-filter: blur(22px) saturate(190%);
-      -webkit-backdrop-filter: blur(22px) saturate(190%);
+      backdrop-filter: blur(8px) saturate(190%);
+      -webkit-backdrop-filter: blur(8px) saturate(190%);
       opacity: 0;
       transform: scale(0.55);
       transition:
@@ -1857,8 +1857,8 @@
       border: 0.5px solid rgba(255, 255, 255, 0.9);
       background: rgba(255, 255, 255, 0.78);
       box-shadow: 0 14px 34px rgba(0, 0, 0, 0.2);
-      backdrop-filter: blur(24px) saturate(190%);
-      -webkit-backdrop-filter: blur(24px) saturate(190%);
+      backdrop-filter: blur(8px) saturate(190%);
+      -webkit-backdrop-filter: blur(8px) saturate(190%);
       opacity: 0;
       transform: translate(-50%, 8px) scale(0.94);
       pointer-events: none;
@@ -2330,8 +2330,8 @@
       inset: 0;
       z-index: 109;
       background: rgba(0, 0, 0, 0.28);
-      backdrop-filter: blur(14px) saturate(120%);
-      -webkit-backdrop-filter: blur(14px) saturate(120%);
+      backdrop-filter: blur(8px) saturate(120%);
+      -webkit-backdrop-filter: blur(8px) saturate(120%);
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.28s ease;
@@ -2347,10 +2347,11 @@
       right: auto;
       bottom: calc(env(safe-area-inset-bottom, 0px) + 86px);
       z-index: 110;
+      display: none;
       width: calc(100% - 20px);
       max-width: 420px;
       max-width: min(420px, 100vw);
-      height: min(440px, calc(100dvh - 330px));
+      height: min(440px, calc(100vh - 330px));
       min-height: 280px;
       padding: 10px 24px 24px;
       border-radius: 32px;
@@ -2365,7 +2366,8 @@
       -ms-overflow-style: none;
       touch-action: pan-y;
       transform: translate3d(-50%, calc(100% + 100px), 0);
-      transition: transform 520ms var(--ease-ios);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.2s ease;
       pointer-events: none;
     }
 
@@ -2376,8 +2378,19 @@
     }
 
     .profile-card.open {
+      display: block;
+      opacity: 1;
       transform: translate3d(-50%, 0, 0);
       pointer-events: auto;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.2s ease;
+    }
+
+    @starting-style {
+      .profile-card.open {
+        opacity: 0;
+        transform: translate3d(-50%, 40px, 0);
+      }
     }
 
     .sheet-handle {
@@ -2643,8 +2656,8 @@
       font-size: 10px;
       font-weight: 800;
       letter-spacing: 0.08em;
-      -webkit-backdrop-filter: blur(10px);
-      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
     }
 
     .live-tag i {
@@ -2664,8 +2677,8 @@
       font-weight: 700;
       line-height: 26px;
       font-variant-numeric: tabular-nums;
-      -webkit-backdrop-filter: blur(10px);
-      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
     }
 
     .event-title {
@@ -3064,8 +3077,8 @@
       box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.55),
         0 6px 16px rgba(0, 0, 0, 0.05);
-      backdrop-filter: blur(22px) saturate(180%);
-      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      backdrop-filter: blur(8px) saturate(180%);
+      -webkit-backdrop-filter: blur(8px) saturate(180%);
     }
 
     .lang-capsule button {
@@ -3273,8 +3286,8 @@
       border: 0.5px solid rgba(255, 255, 255, 0.8);
       background: rgba(255, 255, 255, 0.56);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
-      backdrop-filter: blur(18px) saturate(170%);
-      -webkit-backdrop-filter: blur(18px) saturate(170%);
+      backdrop-filter: blur(8px) saturate(170%);
+      -webkit-backdrop-filter: blur(8px) saturate(170%);
       color: #1c1c1e;
       font-size: 12px;
       font-weight: 700;
@@ -3338,8 +3351,8 @@
       font-size: 10px;
       font-weight: 700;
       line-height: 24px;
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
     }
 
     .ios-group {
@@ -3745,8 +3758,8 @@
       pointer-events: none;
       transform: translate(-50%, 10px);
       transition: opacity 0.2s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
     }
 
     .profile-toast.show {
@@ -3763,8 +3776,8 @@
       background:
         radial-gradient(circle at 50% 40%, rgba(235, 248, 255, 0.55), rgba(207, 232, 255, 0.82)),
         rgba(255, 255, 255, 0.3);
-      backdrop-filter: blur(14px) saturate(80%);
-      -webkit-backdrop-filter: blur(14px) saturate(80%);
+      backdrop-filter: blur(8px) saturate(80%);
+      -webkit-backdrop-filter: blur(8px) saturate(80%);
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.35s ease;
@@ -3787,8 +3800,8 @@
       background:
         radial-gradient(circle at 50% 38%, rgba(228, 246, 255, 0.82), rgba(179, 216, 246, 0.96)),
         rgba(218, 239, 255, 0.92);
-      backdrop-filter: blur(18px) saturate(72%);
-      -webkit-backdrop-filter: blur(18px) saturate(72%);
+      backdrop-filter: blur(8px) saturate(72%);
+      -webkit-backdrop-filter: blur(8px) saturate(72%);
     }
 
     .freeze-overlay.incoming .freeze-crystal {
@@ -3818,8 +3831,8 @@
       border: 0.5px solid rgba(255, 255, 255, 0.8);
       box-shadow: 0 16px 40px rgba(40, 110, 170, 0.18);
       text-align: center;
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
       pointer-events: none;
     }
 
@@ -3873,7 +3886,7 @@
       z-index: 240;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.28s ease;
+      transition: opacity 0.2s ease;
     }
 
     .ios-sheet-layer.open {
@@ -3885,8 +3898,8 @@
       position: absolute;
       inset: 0;
       background: rgba(10, 10, 12, 0.32);
-      backdrop-filter: blur(5px);
-      -webkit-backdrop-filter: blur(5px);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
     }
 
     .ios-sheet {
@@ -3895,14 +3908,14 @@
       bottom: 0;
       width: calc(100% - 16px);
       max-width: 420px;
-      max-height: 84dvh;
+      max-height: 84vh;
       overflow-y: auto;
       padding: 9px 18px calc(22px + env(safe-area-inset-bottom, 0px));
       border-radius: 30px 30px 0 0;
       background: #f2f2f7;
       box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.2);
       transform: translate3d(-50%, 104%, 0);
-      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .ios-sheet-layer.open .ios-sheet {
@@ -4142,8 +4155,8 @@
       color: #1c1c1e;
       font-size: 13px;
       font-weight: 800;
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
     }
 
     .shop-balance i {
@@ -4569,8 +4582,8 @@
       border-radius: 16px;
       background: rgba(255, 255, 255, 0.68);
       border: 0.5px solid rgba(255, 255, 255, 0.9);
-      backdrop-filter: blur(20px) saturate(180%);
-      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      backdrop-filter: blur(8px) saturate(180%);
+      -webkit-backdrop-filter: blur(8px) saturate(180%);
     }
 
     .shop-stage-caption span {
@@ -4888,8 +4901,8 @@
       transition:
         opacity 0.2s ease,
         transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
     }
 
     .shop-toast.show {
@@ -5037,7 +5050,7 @@
 
     /* ---------- Spatial person card ---------- */
     .profile-card {
-      max-height: calc(100dvh - 120px);
+      max-height: calc(100vh - 120px);
       overflow-y: auto;
       overflow-x: hidden;
       overscroll-behavior: contain;
@@ -5078,8 +5091,8 @@
       background: rgba(255, 255, 255, 0.64);
       border: 0.5px solid rgba(255, 255, 255, 0.9);
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
-      backdrop-filter: blur(18px) saturate(170%);
-      -webkit-backdrop-filter: blur(18px) saturate(170%);
+      backdrop-filter: blur(8px) saturate(170%);
+      -webkit-backdrop-filter: blur(8px) saturate(170%);
     }
 
     .spatial-streak[hidden] {
@@ -5655,8 +5668,8 @@
       box-shadow:
         0 12px 34px rgba(0, 0, 0, 0.06),
         inset 0 1px 0 rgba(255, 255, 255, 0.8);
-      backdrop-filter: blur(22px) saturate(170%);
-      -webkit-backdrop-filter: blur(22px) saturate(170%);
+      backdrop-filter: blur(8px) saturate(170%);
+      -webkit-backdrop-filter: blur(8px) saturate(170%);
     }
 
     .invite-card-head {
@@ -5743,8 +5756,8 @@
       border: 0.5px solid rgba(255, 255, 255, 0.75);
       background: rgba(118, 118, 128, 0.12);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
-      backdrop-filter: blur(22px) saturate(180%);
-      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      backdrop-filter: blur(8px) saturate(180%);
+      -webkit-backdrop-filter: blur(8px) saturate(180%);
     }
 
     .signals-segment button {
@@ -5933,8 +5946,8 @@
       border: 0.5px solid rgba(255, 255, 255, 0.8);
       background: rgba(255, 255, 255, 0.72);
       box-shadow: 0 22px 60px rgba(0, 0, 0, 0.12);
-      backdrop-filter: blur(28px) saturate(180%);
-      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      backdrop-filter: blur(8px) saturate(180%);
+      -webkit-backdrop-filter: blur(8px) saturate(180%);
       text-align: center;
       pointer-events: auto;
     }
@@ -6137,8 +6150,8 @@
       box-shadow:
         0 18px 46px rgba(0, 0, 0, 0.12),
         inset 0 1px 0 rgba(255, 255, 255, 0.9);
-      backdrop-filter: blur(24px) saturate(180%);
-      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      backdrop-filter: blur(8px) saturate(180%);
+      -webkit-backdrop-filter: blur(8px) saturate(180%);
       transform: translateX(-50%);
       pointer-events: auto;
     }
@@ -6182,8 +6195,8 @@
       box-shadow:
         0 14px 36px rgba(20, 32, 55, 0.06),
         inset 0 1px 0 rgba(255, 255, 255, 0.9);
-      backdrop-filter: blur(10px) saturate(120%);
-      -webkit-backdrop-filter: blur(10px) saturate(120%);
+      backdrop-filter: blur(8px) saturate(120%);
+      -webkit-backdrop-filter: blur(8px) saturate(120%);
       contain: layout paint;
       overflow: hidden;
       backface-visibility: hidden;
@@ -6595,8 +6608,8 @@
       box-shadow:
         0 18px 48px rgba(20, 32, 55, 0.08),
         inset 0 1px 0 rgba(255, 255, 255, 0.95);
-      backdrop-filter: blur(22px) saturate(140%);
-      -webkit-backdrop-filter: blur(22px) saturate(140%);
+      backdrop-filter: blur(8px) saturate(140%);
+      -webkit-backdrop-filter: blur(8px) saturate(140%);
     }
 
     .ios-profile-screen .passport-mesh {
@@ -6724,8 +6737,8 @@
       border: 0.5px solid rgba(255, 255, 255, 0.9);
       background: rgba(255, 255, 255, 0.88);
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
-      backdrop-filter: blur(12px) saturate(180%);
-      -webkit-backdrop-filter: blur(12px) saturate(180%);
+      backdrop-filter: blur(8px) saturate(180%);
+      -webkit-backdrop-filter: blur(8px) saturate(180%);
       color: #1c1c1e;
       font-size: 11px;
       font-weight: 600;
@@ -6782,8 +6795,8 @@
       box-shadow:
         0 8px 24px rgba(0, 0, 0, 0.05),
         inset 0 1px 0 rgba(255, 255, 255, 0.8);
-      backdrop-filter: blur(18px) saturate(160%);
-      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      backdrop-filter: blur(8px) saturate(160%);
+      -webkit-backdrop-filter: blur(8px) saturate(160%);
       text-align: left;
     }
 
@@ -6973,8 +6986,8 @@
       border-radius: 15px;
       border: 0.5px solid rgba(255, 255, 255, 0.75);
       background: rgba(255, 255, 255, 0.58);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
     }
 
     .thought-reply[hidden] {
@@ -7083,167 +7096,22 @@
       --keyboard-shift: 0px;
     }
 
-    .input-modal {
-      position: fixed;
-      inset: 0;
-      z-index: 400;
-      display: flex;
-      align-items: flex-start;
-      justify-content: center;
-      padding: calc(
-          var(--tg-safe-area-inset-top, 12px) +
-          var(--tg-content-safe-area-inset-top, 0px) +
-          7vh
-        )
-        16px 16px;
-      background: rgba(0, 0, 0, 0.16);
-      backdrop-filter: blur(10px) saturate(120%);
-      -webkit-backdrop-filter: blur(10px) saturate(120%);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .input-modal.is-visible {
-      opacity: 1;
-      pointer-events: auto;
-    }
-
-    .input-modal[hidden] {
-      display: none;
-    }
-
-    .input-modal-card {
-      width: min(100%, 420px);
-      max-height: calc(100vh - 18vh);
-      padding: 16px;
-      border-radius: 24px;
-      border: 0.5px solid rgba(255, 255, 255, 0.86);
-      background: rgba(255, 255, 255, 0.9);
-      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.2);
-      backdrop-filter: blur(22px) saturate(180%);
-      -webkit-backdrop-filter: blur(22px) saturate(180%);
-      overflow-y: auto;
-      overscroll-behavior: contain;
-      opacity: 0;
-      transform-origin: top center;
-      transform: translate3d(0, calc(18px + var(--modal-shift, 0px)), 0)
-        scale(var(--modal-scale, 1));
-      transition:
-        transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-      will-change: transform, opacity;
-    }
-
-    .input-modal.is-visible .input-modal-card {
-      opacity: 1;
-      transform: translate3d(0, var(--modal-shift, 0px), 0)
-        scale(var(--modal-scale, 1));
-    }
-
-    .input-modal-city {
-      margin-top: 5px;
-      max-height: min(38dvh, 340px);
-      overflow-y: auto;
-      overscroll-behavior: contain;
-      -webkit-overflow-scrolling: touch;
-    }
-
-    .input-modal-city:empty {
-      display: none;
-    }
-
-    .input-modal-city .picker-results {
-      display: flex;
-      opacity: 0;
-      pointer-events: none;
-      transform: translate3d(0, -5px, 0);
-      transition:
-        opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-        transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .input-modal-city .picker-results.visible {
-      opacity: 1;
-      pointer-events: auto;
-      transform: translate3d(0, 0, 0);
-    }
-
-    .input-modal-city .picker-result {
-      min-height: 44px;
-    }
-
-    .input-modal-city .onboarding-city-chips {
-      margin: 6px 0 2px;
-    }
-
-    .input-modal-city .onboarding-city-choice {
-      display: none !important;
-    }
-
-    .input-modal-city .onboarding-city-chips[hidden] {
-      display: none;
-    }
-
-    .input-modal-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 9px;
-    }
-
-    .input-modal-head span {
-      color: #1c1c1e;
-      font-size: 15px;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-    }
-
-    .input-modal-head button {
-      color: #0a84ff;
-      font-size: 13px;
-      font-weight: 700;
-    }
-
-    .input-modal-field {
-      width: 100%;
-      height: 46px;
-      padding: 0 12px;
-      border: 0;
-      outline: 0;
-      border-radius: 13px;
-      background: rgba(245, 245, 247, 0.85);
-      color: #1c1c1e;
-      font-size: 16px;
-      font-weight: 550;
-    }
-
-    .input-modal-meta {
-      display: flex;
-      justify-content: flex-end;
-      min-height: 13px;
-      margin-top: 4px;
-      color: #8e8e93;
-      font-size: 9px;
-      font-variant-numeric: tabular-nums;
-    }
-
-    body.keyboard-open .onboarding-card,
-    body.keyboard-open .city-screen.onboarding-mode .onboarding-card {
-      transform: none !important;
-      transition: none !important;
+    body.keyboard-open.keyboard-card .onboarding-card,
+    body.keyboard-open.keyboard-card .city-screen.onboarding-mode .onboarding-card {
+      transform: translate3d(0, calc(-1 * var(--keyboard-shift, 0px)), 0);
+      transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1);
+      will-change: transform;
     }
 
     body.keyboard-open.keyboard-sheet .ios-sheet-layer.open .ios-sheet {
       transform: translate3d(-50%, calc(-1 * var(--keyboard-shift, 0px)), 0);
-      transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+      transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1);
       will-change: transform;
     }
 
     body.keyboard-open.keyboard-card .profile-card.open {
       transform: translate3d(-50%, calc(-1 * var(--keyboard-shift, 0px)), 0);
-      transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+      transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1);
       will-change: transform;
     }
 
@@ -7297,8 +7165,8 @@
       height: 100%;
       border: 0;
       background: rgba(0, 0, 0, 0.24);
-      backdrop-filter: blur(12px) saturate(120%);
-      -webkit-backdrop-filter: blur(12px) saturate(120%);
+      backdrop-filter: blur(8px) saturate(120%);
+      -webkit-backdrop-filter: blur(8px) saturate(120%);
     }
 
     .legal-sheet-card {
@@ -7307,15 +7175,15 @@
       flex-direction: column;
       width: 100%;
       max-width: 420px;
-      max-height: min(82dvh, 660px);
+      max-height: min(82vh, 660px);
       padding: 9px 18px calc(16px + env(safe-area-inset-bottom, 0px));
       border-radius: 28px 28px 0 0;
       border: 0.5px solid rgba(255, 255, 255, 0.9);
       border-bottom: 0;
       background: rgba(255, 255, 255, 0.88);
       box-shadow: 0 -18px 60px rgba(0, 0, 0, 0.18);
-      backdrop-filter: blur(28px) saturate(180%);
-      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      backdrop-filter: blur(8px) saturate(180%);
+      -webkit-backdrop-filter: blur(8px) saturate(180%);
       transform: translate3d(0, 100%, 0);
       transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
       will-change: transform;
@@ -7400,8 +7268,8 @@
       border: 0.5px solid rgba(255, 255, 255, 0.8);
       background: rgba(255, 255, 255, 0.62);
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
-      backdrop-filter: blur(18px) saturate(170%);
-      -webkit-backdrop-filter: blur(18px) saturate(170%);
+      backdrop-filter: blur(8px) saturate(170%);
+      -webkit-backdrop-filter: blur(8px) saturate(170%);
       color: #1c1c1e;
       font-size: 11px;
       font-weight: 750;
@@ -7720,7 +7588,7 @@
       right: 0;
       bottom: -60px;
       z-index: 0;
-      height: calc(100dvh + 60px);
+      height: calc(100vh + 60px);
       background:
         linear-gradient(180deg, rgba(247, 250, 255, 0.96), #f3f5f9 58%, #eef3fa 100%);
       pointer-events: none;
@@ -7733,7 +7601,6 @@
 
     body.onboarding-active .maplibregl-marker,
     body.sheet-open .maplibregl-marker,
-    body.modal-open .maplibregl-marker,
     body.keyboard-open .maplibregl-marker {
       display: none !important;
       visibility: hidden !important;
@@ -7742,7 +7609,6 @@
     }
 
     body.sheet-open .map-atmosphere,
-    body.modal-open .map-atmosphere,
     body.keyboard-open .map-atmosphere {
       opacity: 0.25 !important;
     }
@@ -7787,8 +7653,8 @@
       box-shadow:
         0 30px 80px rgba(20, 32, 55, 0.18),
         inset 0 1px 0 rgba(255, 255, 255, 0.9);
-      backdrop-filter: blur(22px) saturate(180%);
-      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      backdrop-filter: blur(8px) saturate(180%);
+      -webkit-backdrop-filter: blur(8px) saturate(180%);
       overflow-x: hidden;
       overflow-y: auto;
       overscroll-behavior: contain;
@@ -8660,24 +8526,6 @@
 
 
   <div class="profile-backdrop" id="profileBackdrop" aria-hidden="true"></div>
-
-  <div class="input-modal" id="inputModal" hidden>
-    <div class="input-modal-card">
-      <div class="input-modal-head">
-        <span id="inputModalTitle">Ввод</span>
-        <button type="button" id="inputModalDone">Готово</button>
-      </div>
-      <input
-        class="input-modal-field"
-        id="inputModalField"
-        type="text"
-        autocomplete="off"
-        spellcheck="false"
-      />
-      <div class="input-modal-city" id="inputModalCityHome"></div>
-      <div class="input-modal-meta"><span id="inputModalCounter"></span></div>
-    </div>
-  </div>
 
   <div class="legal-sheet-layer" id="legalSheet" hidden>
     <button class="legal-sheet-backdrop" id="legalSheetBackdrop" type="button" aria-label="Закрыть"></button>
@@ -13631,14 +13479,12 @@
 
       function setOnboardingCity(city) {
         if (!city) return;
-        const fromCityModal = inputModalSource?.id === "citySearch";
         onboardingCity = city;
         renderCityResults("", []);
         const input = $("#citySearch");
         if (input) input.value = onboardingCityName(city);
         selectionHaptic();
         updateOnboardingUI();
-        if (fromCityModal) closeInputModal();
       }
 
       function startOnboardingOrbit() {
@@ -13931,7 +13777,6 @@
 
         closeCityPicker();
         closeProfile();
-        if (inputModalSource?.id === "citySearch") closeInputModal();
 
         currentCity = city;
         orbitLocked = false;
@@ -15339,128 +15184,6 @@
         }, 10000);
       }
 
-      const INPUT_MODAL_META = {
-        onboardName: { title: "Твоё имя", max: 30 },
-        citySearch: { title: "Город", max: 60 },
-        editName: { title: "Твоё имя", max: 30 },
-        editStatus: { title: "Описание", max: 60 },
-        musicSearch: { title: "Поиск трека", max: 80 },
-        thoughtReplyInput: { title: "Ответ на мысль", max: 60 }
-      };
-      let inputModalSource = null;
-      let inputModalCloseTimer = null;
-      let cityInlineAnchor = null;
-      let cityInlineSpacer = null;
-      let cityCardMinHeight = null;
-
-      function mountCitySuggestionsInModal() {
-        const host = $("#inputModalCityHome");
-        const inline = $("#onboardingCityInline");
-        if (!host || !inline || host.contains(inline)) return;
-        const card = $("#onboardingCard");
-        if (card && cityCardMinHeight === null) {
-          cityCardMinHeight = card.offsetHeight;
-          card.style.minHeight = cityCardMinHeight + "px";
-        }
-        const anchor = document.createComment("city-inline-anchor");
-        inline.parentNode?.insertBefore(anchor, inline);
-        cityInlineAnchor = anchor;
-        const spacer = document.createElement("div");
-        spacer.className = "city-inline-spacer";
-        spacer.setAttribute("aria-hidden", "true");
-        spacer.style.height = inline.offsetHeight + "px";
-        anchor.parentNode?.insertBefore(spacer, anchor.nextSibling);
-        cityInlineSpacer = spacer;
-        host.appendChild(inline);
-      }
-
-      function restoreCitySuggestions() {
-        const inline = $("#onboardingCityInline");
-        if (
-          inline &&
-          cityInlineAnchor &&
-          cityInlineAnchor.parentNode
-        ) {
-          cityInlineAnchor.parentNode.insertBefore(
-            inline,
-            cityInlineAnchor.nextSibling
-          );
-        }
-        cityInlineAnchor?.remove?.();
-        cityInlineAnchor = null;
-        cityInlineSpacer?.remove?.();
-        cityInlineSpacer = null;
-        if (cityCardMinHeight !== null) {
-          const card = $("#onboardingCard");
-          if (card) card.style.minHeight = "";
-          cityCardMinHeight = null;
-        }
-      }
-
-      function updateInputModalCounter() {
-        const source = inputModalSource;
-        const counter = $("#inputModalCounter");
-        if (!source || !counter) return;
-        const max = Number(source.maxLength) > 0 ? Number(source.maxLength) : 0;
-        counter.textContent = max
-          ? String(source.value.length) + "/" + max
-          : "";
-      }
-
-      function openInputModal(source) {
-        if (!source || source.disabled || source.readOnly) return;
-        const meta = INPUT_MODAL_META[source.id];
-        if (!meta) return;
-        inputModalSource = source;
-        const modal = $("#inputModal");
-        const field = $("#inputModalField");
-        window.clearTimeout(inputModalCloseTimer);
-        if (source.id === "citySearch") {
-          mountCitySuggestionsInModal();
-          renderCityResults(source.value || "");
-        } else {
-          restoreCitySuggestions();
-        }
-        $("#inputModalTitle").textContent = meta.title;
-        field.value = source.value || "";
-        field.placeholder = source.placeholder || "";
-        field.maxLength = Number(source.maxLength) > 0 ? source.maxLength : meta.max;
-        field.type = source.type === "search" ? "search" : "text";
-        modal.hidden = false;
-        document.body.classList.add("modal-open");
-        modal.classList.remove("is-visible");
-        void modal.offsetWidth;
-        requestAnimationFrame(() => {
-          modal.classList.add("is-visible");
-          field.focus({ preventScroll: true });
-          field.setSelectionRange(field.value.length, field.value.length);
-        });
-        updateInputModalCounter();
-      }
-
-      function closeInputModal() {
-        const modal = $("#inputModal");
-        if (!modal || modal.hidden) return;
-        const source = inputModalSource;
-        inputModalSource = null;
-        modal.classList.remove("is-visible");
-        $("#inputModalField")?.blur();
-        if (source) source.blur();
-        if (source?.id === "citySearch") {
-          const input = $("#citySearch");
-          if (input) input.value = onboardingCityName(onboardingCity);
-          renderCityResults("", []);
-          updateOnboardingUI();
-        }
-        window.clearTimeout(inputModalCloseTimer);
-        inputModalCloseTimer = window.setTimeout(() => {
-          if (modal.classList.contains("is-visible")) return;
-          modal.hidden = true;
-          document.body.classList.remove("modal-open");
-          restoreCitySuggestions();
-        }, 280);
-      }
-
       function trackEvent(eventName, meta = {}) {
         if (!sb) return;
         if (eventName === "session_heartbeat") {
@@ -15588,33 +15311,6 @@
         window.addEventListener("pagehide", flushAnalyticsOnExit);
       }
 
-      function setupInputModal() {
-        document.addEventListener("focusin", (event) => {
-          const source = event.target;
-          if (!(source instanceof HTMLInputElement)) return;
-          if (!INPUT_MODAL_META[source.id]) return;
-          if (source.closest("#inputModal")) return;
-          openInputModal(source);
-        });
-        $("#inputModalField")?.addEventListener("input", (event) => {
-          const source = inputModalSource;
-          if (!source) return;
-          source.value = event.target.value;
-          source.dispatchEvent(new Event("input", { bubbles: true }));
-          updateInputModalCounter();
-        });
-        $("#inputModalField")?.addEventListener("keydown", (event) => {
-          if (event.key === "Enter") {
-            event.preventDefault();
-            closeInputModal();
-          }
-        });
-        $("#inputModalDone")?.addEventListener("click", closeInputModal);
-        $("#inputModal")?.addEventListener("click", (event) => {
-          if (event.target === $("#inputModal")) closeInputModal();
-        });
-      }
-
       function setupKeyboardLift() {
         const viewport = window.visualViewport;
         let activeField = null;
@@ -15629,8 +15325,8 @@
 
         const findLayer = (field) => {
           if (!field) return null;
-          if (field.closest("#inputModal")) return null;
-          if (field.closest(".onboarding-card")) return null;
+          const onboarding = field.closest(".onboarding-card");
+          if (onboarding) return onboarding;
           const profile = field.closest(".profile-card");
           if (profile) return profile;
           const sheet = field.closest(".ios-sheet");
@@ -15680,7 +15376,11 @@
           );
           document.body.classList.toggle(
             "keyboard-card",
-            keyboardOpen && Boolean(activeLayer?.classList.contains("profile-card"))
+            keyboardOpen &&
+              Boolean(
+                activeLayer?.classList.contains("profile-card") ||
+                activeLayer?.classList.contains("onboarding-card")
+              )
           );
           lockRoot();
         };
@@ -15715,8 +15415,8 @@
         viewport?.addEventListener("resize", updateLift);
         viewport?.addEventListener("scroll", updateLift);
         window.addEventListener("resize", updateLift);
-        window.addEventListener("scroll", lockRoot, { passive: true });
-        document.addEventListener("scroll", lockRoot, { passive: true });
+        window.addEventListener("scroll", lockRoot, { passive: false });
+        document.addEventListener("scroll", lockRoot, { passive: false });
         if (tg && typeof tg.onEvent === "function") {
           try {
             tg.onEvent("viewportChanged", updateLift);
@@ -17678,13 +17378,6 @@
           sheet.classList.remove("open");
           sheet.setAttribute("aria-hidden", "true");
         }
-        if (
-          inputModalSource &&
-          sheet &&
-          sheet.contains(inputModalSource)
-        ) {
-          closeInputModal();
-        }
         activeSheet = null;
         document.body.classList.remove("sheet-open");
         if (target === "music") {
@@ -18780,7 +18473,6 @@
       setupOnboarding();
       setupPresenceLifecycle();
       setupKeyboardLift();
-      setupInputModal();
       setupAnalytics();
       setupAdminUI();
       setupAddToHomeScreen();
