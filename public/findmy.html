@@ -6717,6 +6717,110 @@
       background: #ffffff;
     }
 
+    /* ---------- Closed Alpha gate ---------- */
+    .alpha-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(18, 28, 44, 0.16);
+      backdrop-filter: blur(8px) saturate(120%);
+      -webkit-backdrop-filter: blur(8px) saturate(120%);
+    }
+
+    .alpha-gate[hidden] {
+      display: none !important;
+    }
+
+    .alpha-gate-card {
+      width: min(100%, 356px);
+      padding: 27px 24px 24px;
+      border-radius: 30px;
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow:
+        0 28px 80px rgba(10, 22, 40, 0.2),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      text-align: center;
+    }
+
+    .alpha-gate-logo {
+      display: block;
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 12px;
+      border-radius: 18px;
+      box-shadow:
+        0 10px 24px rgba(30, 50, 80, 0.16),
+        0 0 0 7px rgba(255, 255, 255, 0.55);
+    }
+
+    .alpha-gate-kicker {
+      display: block;
+      margin-bottom: 8px;
+      color: #8e8e93;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .alpha-gate h1 {
+      margin: 0 0 9px;
+      color: #1c1c1e;
+      font-size: 26px;
+      font-weight: 850;
+      letter-spacing: -0.045em;
+      line-height: 1.08;
+    }
+
+    .alpha-gate p {
+      margin: 0 0 18px;
+      color: #636366;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.5;
+    }
+
+    .alpha-gate-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 46px;
+      border-radius: 999px;
+      background: #1c1c1e;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 750;
+      transition: transform 0.16s var(--ease-ios), opacity 0.16s ease;
+    }
+
+    .alpha-gate-button:active {
+      transform: scale(0.97);
+      opacity: 0.86;
+    }
+
+    body.alpha-locked .top-panel,
+    body.alpha-locked .dock,
+    body.alpha-locked .friends-invite,
+    body.alpha-locked .app-screen {
+      display: none !important;
+    }
+
+    body.alpha-locked .maplibregl-marker:not(.cluster-pin) {
+      display: none !important;
+      visibility: hidden !important;
+    }
+
+    body.alpha-locked .map-atmosphere {
+      opacity: 0.45 !important;
+    }
+
     /* ---------- Micro-status on map ---------- */
     .pin-status-emoji {
       position: absolute;
@@ -8650,6 +8754,16 @@
     </div>
   </article>
 
+  <section class="alpha-gate" id="alphaGate" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="alphaGateTitle">
+    <div class="alpha-gate-card">
+      <img class="alpha-gate-logo" src="/logo.png" alt="Reshaps" />
+      <span class="alpha-gate-kicker">Reshaps</span>
+      <h1 id="alphaGateTitle">Закрытая альфа</h1>
+      <p id="alphaGateCopy">Сейчас мы собираем Reshaps в закрытом режиме. Следите за созданием и датой открытия в нашем официальном канале.</p>
+      <button class="alpha-gate-button" id="alphaChannelBtn" type="button">Перейти в канал</button>
+    </div>
+  </section>
+
   <audio id="friendPreviewAudio" preload="none"></audio>
 
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -9420,6 +9534,7 @@
           updateOnboardingUI();
         }
         renderOnboardingLegal();
+        renderAlphaGate();
         document.title =
           currentLang === "en" ? "Reshaps — Odesa" : "Reshaps — Одесса";
       }
@@ -9486,6 +9601,42 @@
       })();
       const ADMIN_TG_ID = "1574737128";
       const IS_ADMIN = String(MY_TG_ID) === ADMIN_TG_ID;
+      const ALPHA_CHANNEL_URL = "https://t.me/reshaps";
+      const ALPHA_START_PARAM = (() => {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          return String(
+            tg?.initDataUnsafe?.start_param ||
+              params.get("startapp") ||
+              params.get("start_param") ||
+              params.get("tgWebAppStartParam") ||
+              ""
+          ).trim();
+        } catch (e) {
+          return "";
+        }
+      })();
+      const ALPHA_VIP_FROM_LINK = /^vip_access(?:_|$)/i.test(
+        ALPHA_START_PARAM
+      );
+      let ALPHA_VIP_ACCESS =
+        IS_ADMIN ||
+        ALPHA_VIP_FROM_LINK ||
+        (() => {
+          try {
+            return localStorage.getItem("reshaps_vip_access") === "1";
+          } catch (e) {
+            return false;
+          }
+        })();
+      let ALPHA_GATE_VISIBLE = false;
+      let ALPHA_ORBIT_TIMER = null;
+      let ALPHA_VIP_SCHEMA_READY = false;
+      if (ALPHA_VIP_FROM_LINK) {
+        try {
+          localStorage.setItem("reshaps_vip_access", "1");
+        } catch (e) {}
+      }
       const ANALYTICS_SESSION_ID =
         "s_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
       const ANALYTICS_SESSION_START = Date.now();
@@ -13534,6 +13685,118 @@
         } catch (e) {}
       }
 
+      const ALPHA_COPY = {
+        ru: {
+          title: "Закрытая альфа",
+          copy: "Сейчас мы собираем Reshaps в закрытом режиме. Следите за созданием и датой открытия в нашем официальном канале.",
+          button: "Перейти в канал"
+        },
+        en: {
+          title: "Closed Alpha",
+          copy: "We’re building Reshaps in private alpha. Follow our official channel for devlogs and launch access.",
+          button: "Open Channel"
+        }
+      };
+
+      function renderAlphaGate() {
+        const copy = ALPHA_COPY[currentLang === "en" ? "en" : "ru"];
+        $("#alphaGateTitle").textContent = copy.title;
+        $("#alphaGateCopy").textContent = copy.copy;
+        $("#alphaChannelBtn").textContent = copy.button;
+      }
+
+      function alphaAccessAllowed(existing) {
+        if (IS_ADMIN || ALPHA_VIP_ACCESS) return true;
+        if (existing?.has_vip_access === true) {
+          ALPHA_VIP_ACCESS = true;
+          try {
+            localStorage.setItem("reshaps_vip_access", "1");
+          } catch (e) {}
+          return true;
+        }
+        return false;
+      }
+
+      function startAlphaOrbit() {
+        if (!map) return;
+        try {
+          map.jumpTo({
+            center: [24, 26],
+            zoom: 1.65,
+            pitch: 0,
+            bearing: 0
+          });
+        } catch (e) {}
+        if (ALPHA_ORBIT_TIMER) return;
+        const spin = () => {
+          if (!ALPHA_GATE_VISIBLE || !map) {
+            ALPHA_ORBIT_TIMER = null;
+            return;
+          }
+          map.easeTo({
+            bearing: map.getBearing() + 7,
+            zoom: Math.max(1.55, map.getZoom()),
+            duration: 16000,
+            easing: (t) => t
+          });
+          ALPHA_ORBIT_TIMER = window.setTimeout(spin, 16200);
+        };
+        ALPHA_ORBIT_TIMER = window.setTimeout(spin, 1200);
+      }
+
+      function showAlphaGate() {
+        ALPHA_GATE_VISIBLE = true;
+        document.body.classList.add("alpha-locked");
+        renderAlphaGate();
+        $("#alphaGate").hidden = false;
+        $("#alphaGate").setAttribute("aria-hidden", "false");
+        setBootProgress(100);
+        hideBootOverlay();
+        startAlphaOrbit();
+      }
+
+      async function persistVipAccess() {
+        if (!sb || !ALPHA_VIP_SCHEMA_READY || !ALPHA_VIP_ACCESS) return;
+        try {
+          await sb
+            .from("players")
+            .update({ has_vip_access: true })
+            .eq("id", MY_TG_ID);
+        } catch (e) {}
+      }
+
+      async function probeVipSchema() {
+        if (!sb) return;
+        try {
+          const { error } = await sb
+            .from("players")
+            .select("has_vip_access")
+            .limit(1);
+          ALPHA_VIP_SCHEMA_READY = !error;
+        } catch (e) {
+          ALPHA_VIP_SCHEMA_READY = false;
+        }
+        if (ALPHA_VIP_SCHEMA_READY) persistVipAccess();
+      }
+
+      function setupAlphaGate() {
+        renderAlphaGate();
+        $("#alphaChannelBtn")?.addEventListener("click", () => {
+          lightHaptic();
+          try {
+            if (tg?.openTelegramLink) {
+              tg.openTelegramLink(ALPHA_CHANNEL_URL);
+            } else {
+              window.open(ALPHA_CHANNEL_URL, "_blank", "noopener");
+            }
+          } catch (e) {
+            window.open(ALPHA_CHANNEL_URL, "_blank", "noopener");
+          }
+        });
+        probeVipSchema();
+      }
+
+
       function showOnboarding(existing) {
         let resetRequested = false;
         try {
@@ -13632,6 +13895,19 @@
         if (bootApplied || !bootResolved) return;
         bootApplied = true;
         const existing = bootExisting;
+        if (!alphaAccessAllowed(existing)) {
+          showAlphaGate();
+          return;
+        }
+        ALPHA_GATE_VISIBLE = false;
+        window.clearTimeout(ALPHA_ORBIT_TIMER);
+        ALPHA_ORBIT_TIMER = null;
+        document.body.classList.remove("alpha-locked");
+        const alphaGate = $("#alphaGate");
+        if (alphaGate) {
+          alphaGate.hidden = true;
+          alphaGate.setAttribute("aria-hidden", "true");
+        }
         const hasSavedCity =
           existing &&
           existing.city_name &&
@@ -15098,6 +15374,9 @@
           last_active_at: new Date().toISOString(),
           updated_at: new Date().toISOString()
         };
+        if (ALPHA_VIP_ACCESS && ALPHA_VIP_SCHEMA_READY) {
+          payload.has_vip_access = true;
+        }
         if (statusSchemaReady) {
           payload.status_type = MY_PROFILE.statusType || null;
           payload.status_text = MY_PROFILE.statusText || null;
@@ -18492,6 +18771,7 @@
       setupOnboarding();
       setupPresenceLifecycle();
       setupKeyboardLift();
+      setupAlphaGate();
       setupAnalytics();
       setupAdminUI();
       setupAddToHomeScreen();
