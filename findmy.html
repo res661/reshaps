@@ -2393,6 +2393,15 @@
       }
     }
 
+    .profile-card.is-closing {
+      display: block;
+      opacity: 0;
+      transform: translate3d(-50%, 36px, 0);
+      pointer-events: none;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.2s ease;
+    }
+
     .sheet-handle {
       width: 36px;
       height: 5px;
@@ -3210,7 +3219,7 @@
         radial-gradient(circle at 84% 14%, var(--passport-b, #ff7b9c) 0%, transparent 42%),
         radial-gradient(circle at 72% 86%, var(--passport-c, #bf7cff) 0%, transparent 45%),
         radial-gradient(circle at 22% 82%, #ffffff 0%, transparent 48%);
-      filter: blur(22px) saturate(130%);
+      filter: blur(12px) saturate(130%);
       opacity: 0.72;
       transform: scale(1.15);
       animation: passport-drift 12s ease-in-out infinite alternate;
@@ -5068,7 +5077,7 @@
       height: 230px;
       border-radius: 50%;
       background: radial-gradient(circle at 34% 46%, var(--profile-glow, #ff9f0a), transparent 66%);
-      filter: blur(36px);
+      filter: blur(16px);
       opacity: 0.28;
       pointer-events: none;
       transition: background 300ms var(--ease-ios);
@@ -10071,6 +10080,7 @@
       let selectedItem = null;
       let activeProfilePlayer = null;
       let profileClockTimer = null;
+      let profileCloseTimer = null;
       let profileCameraPadding = false;
       let map = null;
       let markerSyncTimer = null;
@@ -14174,6 +14184,8 @@
         closeSelfActions();
         activeProfilePlayer = player;
         const card = $("#profileCard");
+        window.clearTimeout(profileCloseTimer);
+        card.classList.remove("is-closing");
         const avatar = $("#profileAvatar");
         card.style.setProperty("--profile-glow", player.gradient[0]);
         avatar.classList.toggle("has-photo", Boolean(player.photoUrl));
@@ -14262,6 +14274,13 @@
         const card = $("#profileCard");
         const wasOpen = card.classList.contains("open");
         card.classList.remove("open");
+        if (wasOpen) {
+          card.classList.add("is-closing");
+          window.clearTimeout(profileCloseTimer);
+          profileCloseTimer = window.setTimeout(() => {
+            card.classList.remove("is-closing");
+          }, 300);
+        }
         card.setAttribute("aria-hidden", "true");
         $("#profileBackdrop")?.classList.remove("open");
         activeProfilePlayer = null;
