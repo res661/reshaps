@@ -45,9 +45,7 @@
       position: fixed;
       inset: 0;
       width: 100%;
-      height: 100vh;
-      height: 100lvh;
-      min-height: 100lvh;
+      height: var(--tg-viewport-height, 100dvh);
       margin: 0;
       overflow: hidden;
       overflow-x: hidden;
@@ -81,7 +79,7 @@
       position: fixed;
       inset: 0;
       width: 100vw;
-      height: 100vh;
+      height: var(--tg-viewport-height, 100dvh);
       background:
         radial-gradient(circle at 50% 50%, #f8fbff 0%, #dfeeff 65%, #cbe3ff 100%);
     }
@@ -631,10 +629,14 @@
 
     .app-screen {
       position: fixed;
-      inset: 0;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: auto;
       z-index: 80;
       display: none;
       flex-direction: column;
+      height: var(--tg-viewport-height, 100dvh);
       padding: calc(
           var(--tg-safe-area-inset-top, 12px) +
           var(--tg-content-safe-area-inset-top, 0px) +
@@ -2353,13 +2355,14 @@
       position: fixed;
       left: 50%;
       right: auto;
-      bottom: calc(env(safe-area-inset-bottom, 0px) + 86px);
+      top: 12%;
+      bottom: auto;
       z-index: 110;
       display: none;
       width: calc(100% - 20px);
       max-width: 420px;
       max-width: min(420px, 100vw);
-      height: min(440px, calc(100vh - 330px));
+      height: min(440px, calc(var(--tg-viewport-height, 100dvh) - 12vh - 24px));
       min-height: 280px;
       padding: 10px 24px 24px;
       border-radius: 32px;
@@ -3922,16 +3925,17 @@
     .ios-sheet {
       position: absolute;
       left: 50%;
-      bottom: 0;
+      top: 12%;
+      bottom: auto;
       width: calc(100% - 16px);
       max-width: 420px;
-      max-height: 84vh;
+      max-height: calc(var(--tg-viewport-height, 100dvh) - 12vh - 16px);
       overflow-y: auto;
       padding: 9px 18px calc(22px + env(safe-area-inset-bottom, 0px));
-      border-radius: 30px 30px 0 0;
+      border-radius: 30px;
       background: rgba(255, 255, 255, 0.96);
-      box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.12);
-      transform: translate3d(-50%, 104%, 0);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
+      transform: translate3d(-50%, var(--tg-viewport-height, 100dvh), 0);
       transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1);
     }
 
@@ -7200,42 +7204,6 @@
       font-size: 12px;
     }
 
-    /* ---------- Native keyboard lift ---------- */
-    html,
-    body {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      width: 100%;
-      height: 100vh;
-      overflow: hidden;
-      overscroll-behavior: none;
-    }
-
-    :root {
-      --keyboard-shift: 0px;
-    }
-
-    body.keyboard-lift.keyboard-card .onboarding-card,
-    body.keyboard-lift.keyboard-card .city-screen.onboarding-mode .onboarding-card {
-      transform: translate3d(0, calc(-1 * var(--keyboard-shift, 0px)), 0);
-      transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1);
-      will-change: transform;
-    }
-
-    body.keyboard-lift.keyboard-sheet .ios-sheet-layer.open .ios-sheet {
-      transform: translate3d(-50%, calc(-1 * var(--keyboard-shift, 0px)), 0);
-      transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1);
-      will-change: transform;
-    }
-
-    body.keyboard-lift.keyboard-card .profile-card.open {
-      transform: translate3d(-50%, calc(-1 * var(--keyboard-shift, 0px)), 0);
-      transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1);
-      will-change: transform;
-    }
-
     .onboarding-legal {
       margin: 9px 0 0;
       color: #8e8e93;
@@ -7690,16 +7658,19 @@
       position: fixed;
       inset: 0;
       width: 100%;
-      height: 100%;
+      height: var(--tg-viewport-height, 100dvh);
       background:
         radial-gradient(circle at 18% 8%, rgba(255, 255, 255, 0.72), transparent 38%),
         radial-gradient(circle at 82% 22%, rgba(255, 255, 255, 0.5), transparent 34%),
         linear-gradient(180deg, #f7faff 0%, #f5f5f7 58%, #eef4fb 100%) !important;
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
-      justify-content: center;
-      padding: 18px;
-      overflow: hidden !important;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 15vh 18px calc(env(safe-area-inset-bottom, 0px) + 18px);
+      overflow-y: auto !important;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
     }
 
     .city-screen.onboarding-mode::after {
@@ -7721,17 +7692,14 @@
     }
 
     body.onboarding-active .maplibregl-marker,
-    body.sheet-open .maplibregl-marker,
-    body.keyboard-open .maplibregl-marker,
-    body.keyboard-lift .maplibregl-marker {
+    body.sheet-open .maplibregl-marker {
       display: none !important;
       visibility: hidden !important;
       opacity: 0 !important;
       pointer-events: none !important;
     }
 
-    body.sheet-open .map-atmosphere,
-    body.keyboard-open .map-atmosphere {
+    body.sheet-open .map-atmosphere {
       opacity: 0.25 !important;
     }
 
@@ -7766,8 +7734,8 @@
 
     .city-screen.onboarding-mode .onboarding-card {
       width: min(100%, 390px);
-      max-height: calc(100vh - 36px);
-      margin: auto;
+      max-height: calc(var(--tg-viewport-height, 100dvh) - 15vh - 24px);
+      margin: 0 auto;
       padding: 20px;
       border-radius: 32px;
       border: 0.5px solid rgba(255, 255, 255, 0.85);
@@ -8199,28 +8167,6 @@
       </div>
 
       <div class="onboarding-step onboarding-only">
-        <span class="onboarding-step-number">1</span>
-        <div><strong>Твой пол</strong></div>
-      </div>
-      <div class="onboarding-gender-row onboarding-only">
-        <button class="onboarding-gender" type="button" data-onboarding-gender="male">
-          <span>Парень</span>
-        </button>
-        <button class="onboarding-gender" type="button" data-onboarding-gender="female">
-          <span>Девушка</span>
-        </button>
-      </div>
-
-      <div class="onboarding-step onboarding-only">
-        <span class="onboarding-step-number">2</span>
-        <div><strong>Твой возраст</strong></div>
-      </div>
-      <div class="onboarding-age-wheel-wrap onboarding-only">
-        <div class="onboarding-age-wheel" id="onboardAgeWheel" aria-label="Возраст"></div>
-        <span class="onboarding-age-highlight" aria-hidden="true"></span>
-      </div>
-
-      <div class="onboarding-step onboarding-only">
         <span class="onboarding-step-number">3</span>
         <div><strong>Твой город</strong></div>
       </div>
@@ -8249,6 +8195,28 @@
           <div class="skeleton-result"></div>
         </div>
       </div>
+      <div class="onboarding-step onboarding-only">
+        <span class="onboarding-step-number">1</span>
+        <div><strong>Твой пол</strong></div>
+      </div>
+      <div class="onboarding-gender-row onboarding-only">
+        <button class="onboarding-gender" type="button" data-onboarding-gender="male">
+          <span>Парень</span>
+        </button>
+        <button class="onboarding-gender" type="button" data-onboarding-gender="female">
+          <span>Девушка</span>
+        </button>
+      </div>
+
+      <div class="onboarding-step onboarding-only">
+        <span class="onboarding-step-number">2</span>
+        <div><strong>Твой возраст</strong></div>
+      </div>
+      <div class="onboarding-age-wheel-wrap onboarding-only">
+        <div class="onboarding-age-wheel" id="onboardAgeWheel" aria-label="Возраст"></div>
+        <span class="onboarding-age-highlight" aria-hidden="true"></span>
+      </div>
+
       <p class="onboarding-privacy onboarding-only">
         <i class="ph-duotone ph-lock-key" aria-hidden="true"></i>
         Без слежки по GPS — виден только город
@@ -15618,172 +15586,6 @@
         window.addEventListener("pagehide", flushAnalyticsOnExit);
       }
 
-      function setupKeyboardLift() {
-        const viewport = window.visualViewport;
-        let activeField = null;
-        let activeLayer = null;
-        let lastLayer = null;
-        let currentLift = 0;
-        let focusOutTimer = null;
-        let virtualKeyboardConfigured = false;
-
-        const isTextField = (element) =>
-          element instanceof HTMLInputElement ||
-          element instanceof HTMLTextAreaElement ||
-          (element instanceof HTMLElement && element.isContentEditable);
-
-        const configureVirtualKeyboard = () => {
-          if (virtualKeyboardConfigured) return;
-          try {
-            if (navigator.virtualKeyboard) {
-              navigator.virtualKeyboard.overlaysContent = true;
-              navigator.virtualKeyboard.addEventListener?.(
-                "geometrychange",
-                updateLift
-              );
-              virtualKeyboardConfigured = true;
-            }
-          } catch (e) {}
-        };
-
-        const findLayer = (field) => {
-          if (!field) return null;
-          const onboarding = field.closest(".onboarding-card");
-          if (onboarding) return onboarding;
-          const profile = field.closest(".profile-card");
-          if (profile) return profile;
-          const sheet = field.closest(".ios-sheet");
-          if (sheet) return sheet;
-          return null;
-        };
-
-        const lockRoot = () => {
-          if (window.scrollY !== 0 || window.scrollX !== 0) {
-            window.scrollTo(0, 0);
-          }
-          if (document.documentElement.scrollTop !== 0) {
-            document.documentElement.scrollTop = 0;
-          }
-          if (document.body.scrollTop !== 0) document.body.scrollTop = 0;
-        };
-
-        const pauseMapForKeyboard = () => {
-          try {
-            map?.stop();
-          } catch (e) {}
-        };
-
-        function updateLift() {
-          const innerHeight = window.innerHeight;
-          const visibleHeight = viewport ? viewport.height : innerHeight;
-          const visibleTop = viewport ? viewport.offsetTop || 0 : 0;
-          const keyboardOpen = visibleHeight < innerHeight - 80;
-          const focused = Boolean(activeField && activeLayer);
-          let lift = 0;
-          if (focused) {
-            const rect = activeField.getBoundingClientRect();
-            const baseTop = rect.top + currentLift;
-            const baseBottom = rect.bottom + currentLift;
-            const targetTop = innerHeight * 0.27;
-            const proactive =
-              baseTop > innerHeight * 0.42
-                ? Math.max(0, baseTop - targetTop)
-                : 0;
-            let keyboardLift = 0;
-            if (keyboardOpen) {
-              const safeBottom = visibleTop + visibleHeight - 18;
-              if (baseBottom > safeBottom) {
-                keyboardLift = baseBottom - safeBottom + 18;
-              }
-            }
-            lift = Math.max(proactive, keyboardLift);
-            lift = Math.min(lift, 520);
-          }
-          currentLift = Math.max(0, Math.round(lift));
-          document.documentElement.style.setProperty(
-            "--keyboard-shift",
-            currentLift + "px"
-          );
-          document.documentElement.style.setProperty("--modal-shift", "0px");
-          document.documentElement.style.setProperty("--modal-scale", "1");
-          document.body.classList.toggle("keyboard-lift", focused);
-          document.body.classList.toggle("keyboard-open", keyboardOpen);
-          document.body.classList.toggle(
-            "keyboard-sheet",
-            focused && Boolean(activeLayer?.classList.contains("ios-sheet"))
-          );
-          document.body.classList.toggle(
-            "keyboard-card",
-            focused &&
-              Boolean(
-                activeLayer?.classList.contains("profile-card") ||
-                activeLayer?.classList.contains("onboarding-card")
-              )
-          );
-          if (focused) pauseMapForKeyboard();
-          lockRoot();
-        }
-
-        const prepareField = (field) => {
-          if (!isTextField(field)) return;
-          window.clearTimeout(focusOutTimer);
-          configureVirtualKeyboard();
-          const nextLayer = findLayer(field);
-          if (nextLayer !== lastLayer) currentLift = 0;
-          activeField = field;
-          activeLayer = nextLayer;
-          lastLayer = nextLayer;
-          updateLift();
-          requestAnimationFrame(updateLift);
-          window.setTimeout(updateLift, 80);
-          window.setTimeout(updateLift, 180);
-          pauseMapForKeyboard();
-          lockRoot();
-        };
-
-        document.addEventListener(
-          "pointerdown",
-          (event) => {
-            const field = isTextField(event.target) ? event.target : null;
-            if (field) prepareField(field);
-          },
-          { passive: true }
-        );
-
-        document.addEventListener("focusin", (event) => {
-          if (!isTextField(event.target)) return;
-          prepareField(event.target);
-        });
-
-        document.addEventListener("focusout", () => {
-          window.clearTimeout(focusOutTimer);
-          focusOutTimer = window.setTimeout(() => {
-            if (isTextField(document.activeElement)) {
-              prepareField(document.activeElement);
-              return;
-            }
-            activeField = null;
-            activeLayer = null;
-            lastLayer = null;
-            currentLift = 0;
-            document.documentElement.style.setProperty("--keyboard-shift", "0px");
-            updateLift();
-            lockRoot();
-          }, 160);
-        });
-
-        viewport?.addEventListener("resize", updateLift);
-        viewport?.addEventListener("scroll", updateLift);
-        window.addEventListener("resize", updateLift);
-        window.addEventListener("scroll", lockRoot, { passive: false });
-        document.addEventListener("scroll", lockRoot, { passive: false });
-        if (tg && typeof tg.onEvent === "function") {
-          try {
-            tg.onEvent("viewportChanged", updateLift);
-          } catch (e) {}
-        }
-      }
-
       function showDynamicToast(title, meta, icon, tone) {
         const toast = $("#dynamicToast");
         if (!toast) return;
@@ -18832,7 +18634,6 @@
       setupProfileUI();
       setupOnboarding();
       setupPresenceLifecycle();
-      setupKeyboardLift();
       setupAlphaGate();
       setupAnalytics();
       setupAdminUI();
