@@ -638,9 +638,9 @@
       flex-direction: column;
       height: var(--tg-viewport-height, 100dvh);
       padding: calc(
-          var(--tg-safe-area-inset-top, 12px) +
           var(--tg-content-safe-area-inset-top, 0px) +
-          22px
+          var(--tg-safe-area-inset-top, 0px) +
+          12px
         )
         20px calc(env(safe-area-inset-bottom, 0px) + 108px);
       overflow-y: auto;
@@ -1024,6 +1024,40 @@
       font-weight: 550;
       line-height: 1.35;
       text-align: center;
+    }
+
+    .profile-quick-actions,
+    .shop-top-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .profile-settings-shortcut {
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.9);
+      border: 0.5px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 6px 18px rgba(18, 32, 52, 0.1);
+      color: #1c1c1e;
+      font-size: 19px;
+    }
+
+    .profile-settings-shortcut:active {
+      transform: scale(0.94);
+    }
+
+    #changeHomeBtn {
+      scroll-margin-top: 12px;
+    }
+
+    .shop-screen .shop-top-actions {
+      margin-bottom: 8px;
     }
 
     .screen-head {
@@ -2355,14 +2389,14 @@
       position: fixed;
       left: 50%;
       right: auto;
-      top: 12%;
-      bottom: auto;
+      top: auto;
+      bottom: calc(env(safe-area-inset-bottom, 0px) + 86px);
       z-index: 110;
       display: none;
       width: calc(100% - 20px);
       max-width: 420px;
       max-width: min(420px, 100vw);
-      height: min(440px, calc(var(--tg-viewport-height, 100dvh) - 12vh - 24px));
+      height: min(440px, calc(var(--tg-viewport-height, 100dvh) - 330px));
       min-height: 280px;
       padding: 10px 24px 24px;
       border-radius: 32px;
@@ -7102,74 +7136,295 @@
       font-weight: 650;
     }
 
-    .thought-reply {
+    .thought-envelope-btn {
       display: flex;
-      flex-direction: column;
-      gap: 5px;
-      margin-top: 9px;
-      padding: 9px 10px;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 42px;
+      margin-top: 10px;
+      padding: 0 14px;
       border-radius: 15px;
-      border: 0.5px solid rgba(255, 255, 255, 0.75);
-      background: rgba(255, 255, 255, 0.58);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-    }
-
-    .thought-reply[hidden] {
-      display: none;
-    }
-
-    .thought-reply-head {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      min-width: 0;
-    }
-
-    .thought-reply-quote {
-      flex: 1;
-      overflow: hidden;
-      color: #8e8e93;
-      font-size: 9.5px;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .thought-reply-row {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .thought-reply-row input {
-      flex: 1;
-      min-width: 0;
-      height: 30px;
-      padding: 0 8px;
-      border: 0;
-      outline: 0;
-      border-radius: 9px;
-      background: rgba(245, 245, 247, 0.78);
+      border: 0.5px solid rgba(255, 255, 255, 0.9);
+      background:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.94), rgba(255, 244, 214, 0.72));
+      box-shadow:
+        0 8px 20px rgba(120, 92, 30, 0.1),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
       color: #1c1c1e;
-      font-size: 10.5px;
+      font-size: 12px;
+      font-weight: 750;
+      letter-spacing: -0.01em;
     }
 
-    .thought-reply-row button {
+    .thought-envelope-btn i {
+      color: #b8860b;
+      font-size: 17px;
+    }
+
+    .thought-envelope-btn:active {
+      transform: scale(0.97);
+    }
+
+    .thought-envelope-btn[hidden] {
+      display: none !important;
+    }
+
+    .thought-envelope-btn.is-sent {
+      opacity: 0.55;
+      pointer-events: none;
+    }
+
+    .envelope-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(13, 23, 39, 0.16);
+      backdrop-filter: blur(8px) saturate(120%);
+      -webkit-backdrop-filter: blur(8px) saturate(120%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .envelope-layer[hidden] {
+      display: none !important;
+    }
+
+    .envelope-layer.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .envelope-card {
+      position: relative;
+      width: min(100%, 360px);
+      padding: 22px 20px 20px;
+      border-radius: 30px;
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      background: rgba(255, 255, 255, 0.93);
+      box-shadow:
+        0 30px 80px rgba(8, 18, 35, 0.22),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      opacity: 0;
+      transform: translate3d(0, 10px, 0) scale(0.94);
+      transition:
+        transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.2s ease;
+      will-change: transform, opacity;
+      overflow: hidden;
+    }
+
+    .envelope-layer.is-open .envelope-card {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+
+    .envelope-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 54%;
+      background: linear-gradient(180deg, rgba(255, 248, 226, 0.72), transparent);
+      clip-path: polygon(0 0, 100% 0, 50% 72%);
+      pointer-events: none;
+      opacity: 0.8;
+    }
+
+    .envelope-card.is-sending {
+      animation: envelopeFold 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      pointer-events: none;
+    }
+
+    @keyframes envelopeFold {
+      0% {
+        opacity: 1;
+        transform: scale(1) rotate(0deg);
+      }
+      48% {
+        opacity: 1;
+        transform: scale(0.62) rotate(-4deg);
+      }
+      100% {
+        opacity: 0;
+        transform: scale(0.06) rotate(-16deg);
+      }
+    }
+
+    .envelope-close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 2;
       display: grid;
       place-items: center;
-      flex: none;
       width: 30px;
       height: 30px;
       border-radius: 50%;
-      background: #0a84ff;
-      color: #ffffff;
-      font-size: 13px;
+      background: rgba(242, 242, 247, 0.9);
+      color: #636366;
+      font-size: 12px;
+      font-weight: 700;
     }
 
-    .thought-reply-note {
-      margin: 0 2px;
+    .envelope-seal {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      margin-bottom: 12px;
+      border-radius: 14px;
+      background: linear-gradient(145deg, #fff8e1, #ffe3a1);
+      box-shadow:
+        0 8px 18px rgba(180, 130, 20, 0.16),
+        inset 0 1px 0 #ffffff;
+      color: #a87400;
+      font-size: 21px;
+    }
+
+    .envelope-kicker {
+      margin: 0 0 3px;
       color: #8e8e93;
-      font-size: 8.5px;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+    }
+
+    .envelope-recipient {
+      margin: 0 0 5px;
+      color: #1c1c1e;
+      font-size: 22px;
+      font-weight: 850;
+      letter-spacing: -0.04em;
+      line-height: 1.1;
+    }
+
+    .envelope-quote {
+      margin: 0 0 14px;
+      color: #8e8e93;
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 1.4;
+    }
+
+    .envelope-field {
+      position: relative;
+      margin-bottom: 13px;
+    }
+
+    .envelope-field textarea {
+      display: block;
+      width: 100%;
+      min-height: 104px;
+      padding: 12px 12px 26px;
+      border: 1px solid rgba(0, 0, 0, 0.06);
+      outline: none;
+      border-radius: 17px;
+      background: rgba(245, 245, 247, 0.9);
+      color: #000000;
+      font: inherit;
+      font-size: 15px;
+      font-weight: 500;
+      line-height: 1.42;
+      resize: none;
+      caret-color: #000000;
+    }
+
+    .envelope-count {
+      position: absolute;
+      right: 12px;
+      bottom: 8px;
+      color: #8e8e93;
+      font-size: 9px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .envelope-send {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      width: 100%;
+      min-height: 46px;
+      border-radius: 999px;
+      background: #1c1c1e;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.16);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    .envelope-send:disabled {
+      opacity: 0.38;
+      box-shadow: none;
+    }
+
+    .envelope-flight {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      z-index: 720;
+      width: 32px;
+      height: 22px;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      background: linear-gradient(145deg, #ffffff, #fff4d7);
+      box-shadow:
+        0 8px 24px rgba(151, 112, 20, 0.32),
+        0 0 24px rgba(255, 215, 120, 0.65);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .envelope-flight::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(160deg, transparent 42%, #d8b55d 43%, #d8b55d 48%, transparent 49%);
+      clip-path: polygon(0 0, 50% 62%, 100% 0);
+      opacity: 0.8;
+    }
+
+    .envelope-trail {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      z-index: 715;
+      width: 1px;
+      height: 3px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(255, 220, 130, 0.9), rgba(255, 255, 255, 0.05));
+      box-shadow: 0 0 12px rgba(255, 215, 120, 0.65);
+      transform-origin: left center;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .pin-marker.envelope-received .pin-avatar,
+    .envelope-received {
+      animation: envelopeReceived 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes envelopeReceived {
+      0% {
+        transform: scale(1);
+      }
+      35% {
+        transform: scale(1.22);
+        box-shadow: 0 0 0 10px rgba(255, 215, 120, 0.24);
+      }
+      100% {
+        transform: scale(1);
+      }
     }
 
     .signal-reply-box {
@@ -8230,12 +8485,6 @@
   </section>
 
   <section class="app-screen" id="etherScreen" aria-hidden="true">
-    <div class="screen-head">
-      <div>
-        <h1 class="screen-title">Эфир</h1>
-        <p class="screen-sub">События мира · сегодня</p>
-      </div>
-    </div>
     <article class="event-banner">
       <div class="event-banner-top">
         <span class="live-tag"><i></i>LIVE</span>
@@ -8251,12 +8500,6 @@
   </section>
 
   <section class="app-screen" id="signalsScreen" aria-hidden="true">
-    <div class="screen-head">
-      <div>
-        <h1 class="screen-title">Сигналы</h1>
-        <p class="screen-sub">Импульсы и события рядом</p>
-      </div>
-    </div>
     <div class="signals-segment" id="signalsSegment" role="tablist" aria-label="Фильтр сигналов">
       <button class="active" type="button" data-signal-filter="all">Все</button>
       <button type="button" data-signal-filter="incoming">Входящие</button>
@@ -8286,11 +8529,10 @@
   </div>
 
   <section class="app-screen ios-profile-screen" id="profileScreen" aria-hidden="true">
-    <div class="screen-head">
-      <div>
-        <h1 class="screen-title">Профиль</h1>
-        <p class="screen-sub">Личный конструктор · iOS 26</p>
-      </div>
+    <div class="profile-quick-actions">
+      <button class="profile-settings-shortcut" id="profileSettingsShortcut" type="button" aria-label="Настройки">
+        <i class="ph-duotone ph-gear-six" aria-hidden="true"></i>
+      </button>
       <div class="lang-capsule" id="langCapsule" role="group" aria-label="Язык интерфейса">
         <button type="button" data-lang="ru">RU</button>
         <button type="button" data-lang="en">EN</button>
@@ -8299,7 +8541,7 @@
 
     <button class="admin-pulse-btn" id="adminPulseBtn" type="button" hidden>
       <span aria-hidden="true">📊</span>
-      Пульс проекта
+      События
     </button>
 
     <div class="passport-card" id="passportCard">
@@ -8432,7 +8674,7 @@
   <section class="app-screen admin-screen" id="adminScreen" aria-hidden="true">
     <div class="admin-head">
       <div>
-        <h1 class="screen-title">Пульс проекта</h1>
+        <h1 class="screen-title">События</h1>
         <p class="screen-sub">Аналитика Reshaps · iOS Screen Time</p>
       </div>
       <button class="admin-close" id="adminClose" type="button" aria-label="Закрыть">✕</button>
@@ -8443,7 +8685,7 @@
       <button type="button" data-admin-period="7">7 дней</button>
     </div>
 
-    <div class="admin-loading" id="adminLoading">Собираем пульс…</div>
+    <div class="admin-loading" id="adminLoading">Собираем события…</div>
     <div class="admin-content" id="adminContent" hidden>
       <div class="admin-summary-grid">
         <article class="admin-metric"><span>Онлайн сейчас</span><strong id="adminOnline">0</strong></article>
@@ -8486,11 +8728,8 @@
     </div>
   </section>
 
-  <section class="app-screen shop-screen" id="shopScreen" aria-hidden="true">    <div class="screen-head shop-head">
-      <div>
-        <h1 class="screen-title">Магазин</h1>
-        <p class="screen-sub">Механики города · iOS 26</p>
-      </div>
+  <section class="app-screen shop-screen" id="shopScreen" aria-hidden="true">
+    <div class="shop-top-actions">
       <div class="shop-balance" aria-label="Баланс звёзд">
         <i class="ph-duotone ph-star" aria-hidden="true"></i>
         <span id="shopBalance">150</span>
@@ -8682,16 +8921,10 @@
       <b id="selfThoughtAction">Добавить</b>
     </button>
 
-    <div class="thought-reply" id="thoughtReply" hidden>
-      <div class="thought-reply-head">
-        <span class="thought-reply-quote" id="thoughtReplyQuote"></span>
-      </div>
-      <div class="thought-reply-row">
-        <input id="thoughtReplyInput" type="text" maxlength="60" autocomplete="off" placeholder="Ответить на мысль…" />
-        <button id="thoughtReplySend" type="button" aria-label="Отправить ответ">→</button>
-      </div>
-      <p class="thought-reply-note" id="thoughtReplyNote">До 60 символов · один ответ на мысль</p>
-    </div>
+    <button class="thought-envelope-btn" id="thoughtReply" type="button" hidden>
+      <i class="ph-duotone ph-envelope-simple" aria-hidden="true"></i>
+      <span id="thoughtEnvelopeLabel">Отправить конверт</span>
+    </button>
 
     <button class="friend-action" id="friendActionBtn" type="button">
       <i class="ph-duotone ph-user-plus" aria-hidden="true"></i>
@@ -8730,6 +8963,25 @@
       </div>
     </div>
   </article>
+
+  <div class="envelope-layer" id="envelopeLayer" hidden aria-hidden="true">
+    <article class="envelope-card" id="envelopeCard" role="dialog" aria-modal="true" aria-labelledby="envelopeRecipient">
+      <button class="envelope-close" id="envelopeClose" type="button" aria-label="Закрыть">✕</button>
+      <div class="envelope-seal" aria-hidden="true">✉</div>
+      <p class="envelope-kicker" id="envelopeKicker">Письмо для</p>
+      <h2 class="envelope-recipient" id="envelopeRecipient"></h2>
+      <p class="envelope-quote" id="envelopeQuote"></p>
+      <label class="envelope-field">
+        <textarea id="envelopeInput" maxlength="60" rows="3" autocomplete="off" placeholder="Напиши пару строк…"></textarea>
+        <span class="envelope-count" id="envelopeCount">0/60</span>
+      </label>
+      <button class="envelope-send" id="envelopeSend" type="button" disabled>
+        <span id="envelopeSendLabel">Отправить ✉</span>
+      </button>
+    </article>
+    <div class="envelope-trail" id="envelopeTrail" aria-hidden="true"></div>
+    <div class="envelope-flight" id="envelopeFlight" aria-hidden="true"></div>
+  </div>
 
   <section class="alpha-gate" id="alphaGate" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="alphaGateTitle">
     <div class="alpha-gate-card">
@@ -9126,11 +9378,18 @@
           "Ответить на мысль…": "Reply to the thought…",
           "До 60 символов · один ответ на мысль": "Up to 60 characters · one reply per thought",
           "Ответ отправлен ✓": "Reply sent ✓",
+          "Отправить конверт": "Send envelope",
+          "Конверт отправлен ✓": "Envelope sent ✓",
+          "Письмо для": "Letter to",
+          "Напиши пару строк…": "Write a few lines…",
+          "Отправить ✉": "Send ✉",
+          "Настройки": "Settings",
           "Позови друзей или пару": "Invite friends or your partner",
           "Поделиться": "Share",
           "Скопировано ✓": "Copied ✓",
           "Чтобы кнопка перехода в личку Telegram работала корректно, добавьте друг друга в контакты Telegram": "For the Telegram direct-message button to work correctly, add each other to your Telegram contacts",
-          "Пульс проекта": "Project Pulse",
+          "События": "Events",
+          "Собираем события…": "Loading events…",
           "Добавить на экран «Домой»": "Add to Home Screen",
           "Вынеси Reshaps на экран": "Add Reshaps to Home Screen",
           "Reshaps всегда под рукой": "Reshaps one tap away",
@@ -9162,7 +9421,6 @@
           "Имя из Telegram — можно изменить в 1 тап": "Name from Telegram — change it in 1 tap",
           "Без слежки по GPS — виден только город": "No GPS tracking — only your city is visible",
           "Аналитика Reshaps · iOS Screen Time": "Reshaps analytics · iOS Screen Time",
-          "Собираем пульс…": "Reading the pulse…",
           "Нет данных аналитики. Проверь SQL.": "No analytics data yet. Run the SQL.",
           "Тестовые пульты": "Test controls",
           "Сегодня": "Today",
@@ -16208,72 +16466,252 @@
 
       function updateThoughtReplyUI(player) {
         const wrap = $("#thoughtReply");
+        const label = $("#thoughtEnvelopeLabel");
         if (!wrap) return;
         const micro = activeMicroStatus(player);
         const isSelf =
           String(player?.realId || player?.id || "") === String(MY_TG_ID);
         if (!micro || micro.type !== "text" || isSelf) {
           wrap.hidden = true;
+          wrap.disabled = true;
           return;
         }
-        wrap.hidden = false;
-        const quote = $("#thoughtReplyQuote");
-        if (quote) {
-          quote.textContent =
-            currentLang === "en"
-              ? "«" + micro.text + "» · reply up to 60 characters"
-              : "«" + micro.text + "» · ответ до 60 символов";
-        }
         const already = statusReplyForPlayer(player);
-        const input = $("#thoughtReplyInput");
-        const send = $("#thoughtReplySend");
-        const note = $("#thoughtReplyNote");
-        if (already) {
-          if (input) {
-            input.value = already.reply_text || "";
-            input.disabled = true;
-          }
-          if (send) send.disabled = true;
-          if (note) note.textContent = "Ответ отправлен ✓";
-        } else {
-          if (input) {
-            input.disabled = false;
-            if (!input.value) {
-              input.placeholder =
-                currentLang === "en"
-                  ? "Reply to the thought…"
-                  : "Ответить на мысль…";
-            }
-          }
-          if (send) send.disabled = false;
-          if (note) {
-            note.textContent =
-              currentLang === "en"
-                ? "Up to 60 characters · one reply per thought"
-                : "До 60 символов · один ответ на мысль";
-          }
+        wrap.hidden = false;
+        wrap.disabled = Boolean(already);
+        wrap.classList.toggle("is-sent", Boolean(already));
+        if (label) {
+          label.textContent = already
+            ? currentLang === "en"
+              ? "Envelope sent ✓"
+              : "Конверт отправлен ✓"
+            : currentLang === "en"
+              ? "Send envelope"
+              : "Отправить конверт";
         }
       }
 
-      async function sendThoughtReplyFromCard() {
+      let envelopeSending = false;
+      let envelopeLastHaptic = 0;
+      let envelopeLastLength = 0;
+
+      function updateEnvelopeCounter() {
+        const input = $("#envelopeInput");
+        const count = $("#envelopeCount");
+        const send = $("#envelopeSend");
+        if (!input || !count || !send) return;
+        count.textContent = input.value.length + "/60";
+        send.disabled = envelopeSending || !input.value.trim();
+      }
+
+      function openEnvelopeModal() {
         const player = activeProfilePlayer;
         const micro = activeMicroStatus(player);
-        const input = $("#thoughtReplyInput");
+        const layer = $("#envelopeLayer");
+        if (!player || !micro || !layer) return;
+        const recipient = $("#envelopeRecipient");
+        const quote = $("#envelopeQuote");
+        const input = $("#envelopeInput");
+        const close = $("#envelopeClose");
+        const send = $("#envelopeSend");
+        if (recipient) recipient.textContent = player.name || "";
+        if (quote) {
+          quote.textContent =
+            currentLang === "en"
+              ? "Re: «" + String(micro.text || "").slice(0, 60) + "»"
+              : "Re: «" + String(micro.text || "").slice(0, 60) + "»";
+        }
+        if (input) {
+          input.value = "";
+          input.disabled = false;
+          input.placeholder =
+            currentLang === "en"
+              ? "Write a few lines…"
+              : "Напиши пару строк…";
+        }
+        envelopeSending = false;
+        envelopeLastHaptic = 0;
+        envelopeLastLength = 0;
+        if (send) send.disabled = true;
+        if (close) close.hidden = false;
+        if (layer) {
+          layer.hidden = false;
+          layer.setAttribute("aria-hidden", "false");
+          void layer.offsetWidth;
+          layer.classList.add("is-open");
+        }
+        updateEnvelopeCounter();
+        document.body.classList.add("envelope-open");
+        lightHaptic();
+        window.setTimeout(() => {
+          try {
+            input?.focus({ preventScroll: true });
+          } catch (e) {}
+        }, 90);
+      }
+
+      function closeEnvelopeModal() {
+        if (envelopeSending) return;
+        const layer = $("#envelopeLayer");
+        if (!layer) return;
+        layer.classList.remove("is-open");
+        layer.setAttribute("aria-hidden", "true");
+        document.body.classList.remove("envelope-open");
+        $("#envelopeInput")?.blur();
+        window.setTimeout(() => {
+          if (!layer.classList.contains("is-open")) layer.hidden = true;
+        }, 220);
+      }
+
+      function envelopeTargetElement() {
+        const marker = selectedItem?.el || document.querySelector(".pin-marker.is-active");
+        if (marker && marker.getBoundingClientRect().width > 0) return marker;
+        return $("#profileAvatar");
+      }
+
+      function playEnvelopeFlight() {
+        const layer = $("#envelopeLayer");
+        const card = $("#envelopeCard");
+        const flight = $("#envelopeFlight");
+        const trail = $("#envelopeTrail");
+        const target = envelopeTargetElement();
+        if (!layer || !card || !flight || !trail) return;
+        const targetRect = target?.getBoundingClientRect();
+        const startX = window.innerWidth / 2;
+        const startY = window.innerHeight / 2;
+        const endX = targetRect
+          ? targetRect.left + targetRect.width / 2
+          : startX;
+        const endY = targetRect
+          ? targetRect.top + targetRect.height / 2
+          : startY;
+        const dx = endX - startX;
+        const dy = endY - startY;
+        const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+        const length = Math.max(24, Math.hypot(dx, dy));
+        card.classList.add("is-sending");
+        flight.hidden = false;
+        trail.hidden = false;
+        flight.style.opacity = "1";
+        trail.style.width = length + "px";
+        trail.style.opacity = "0.85";
+        trail.style.transform =
+          "translate(0, -50%) rotate(" + angle + "deg) scaleX(0)";
+        const trailAnimation = trail.animate(
+          [
+            {
+              transform:
+                "translate(0, -50%) rotate(" + angle + "deg) scaleX(0)",
+              opacity: 0
+            },
+            {
+              transform:
+                "translate(0, -50%) rotate(" + angle + "deg) scaleX(0.72)",
+              opacity: 0.9,
+              offset: 0.35
+            },
+            {
+              transform:
+                "translate(0, -50%) rotate(" + angle + "deg) scaleX(1)",
+              opacity: 0
+            }
+          ],
+          {
+            duration: 760,
+            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+            fill: "forwards"
+          }
+        );
+        const flightAnimation = flight.animate(
+          [
+            {
+              transform:
+                "translate(-50%, -50%) scale(0.16) rotate(-18deg)",
+              opacity: 0
+            },
+            {
+              transform:
+                "translate(calc(-50% + " +
+                dx * 0.38 +
+                "px), calc(-50% + " +
+                dy * 0.38 +
+                "px)) scale(0.92) rotate(7deg)",
+              opacity: 1,
+              offset: 0.42
+            },
+            {
+              transform:
+                "translate(calc(-50% + " +
+                dx +
+                "px), calc(-50% + " +
+                dy +
+                "px)) scale(0.12) rotate(-12deg)",
+              opacity: 0
+            }
+          ],
+          {
+            duration: 780,
+            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+            fill: "forwards"
+          }
+        );
+        const finish = () => {
+          flight.hidden = true;
+          trail.hidden = true;
+          flight.style.opacity = "0";
+          trail.style.opacity = "0";
+          trailAnimation.cancel();
+          layer.classList.remove("is-open");
+          layer.setAttribute("aria-hidden", "true");
+          document.body.classList.remove("envelope-open");
+          window.setTimeout(() => {
+            if (!layer.classList.contains("is-open")) layer.hidden = true;
+          }, 200);
+          card.classList.remove("is-sending");
+          envelopeSending = false;
+          $("#envelopeInput")?.blur();
+          if (target) {
+            target.classList.add("envelope-received");
+            window.setTimeout(
+              () => target.classList.remove("envelope-received"),
+              760
+            );
+          }
+          successHaptic();
+        };
+        flightAnimation.onfinish = finish;
+      }
+
+      async function sendEnvelopeMessage() {
+        if (envelopeSending) return;
+        const player = activeProfilePlayer;
+        const micro = activeMicroStatus(player);
+        const input = $("#envelopeInput");
         if (!player || !micro || !input) return;
+        const text = input.value.trim().slice(0, 60);
+        if (!text) return;
         const key = statusKeyFor(player);
         if (!key) return;
+        envelopeSending = true;
+        const send = $("#envelopeSend");
+        if (send) send.disabled = true;
+        mediumHaptic();
         const ok = await sendStatusReply({
           statusId: key,
           statusOwnerId: String(player.realId || player.id),
           receiverId: String(player.realId || player.id),
           thoughtText: micro.text,
-          text: input.value,
+          text,
           player
         });
-        if (ok) {
-          selectionHaptic();
-          input.blur();
+        if (!ok) {
+          envelopeSending = false;
+          if (send) send.disabled = false;
+          errorHaptic();
+          return;
         }
+        input.blur();
+        playEnvelopeFlight();
       }
 
       function updateFriendsEmpty() {
@@ -16433,12 +16871,25 @@
         $("#friendsShareBtn")?.addEventListener("click", shareInvite);
         $("#friendsCopyBtn")?.addEventListener("click", copyInvite);
         $("#resetProfileBtn")?.addEventListener("click", resetProfileForTest);
-        $("#thoughtReplySend")?.addEventListener("click", sendThoughtReplyFromCard);
-        $("#thoughtReplyInput")?.addEventListener("keydown", (event) => {
-          if (event.key === "Enter") {
-            event.preventDefault();
-            sendThoughtReplyFromCard();
+        $("#thoughtReply")?.addEventListener("click", openEnvelopeModal);
+        $("#envelopeClose")?.addEventListener("click", closeEnvelopeModal);
+        $("#envelopeLayer")?.addEventListener("click", (event) => {
+          if (event.target === $("#envelopeLayer")) closeEnvelopeModal();
+        });
+        $("#envelopeSend")?.addEventListener("click", sendEnvelopeMessage);
+        $("#envelopeInput")?.addEventListener("input", (event) => {
+          const input = event.target;
+          const length = input.value.length;
+          const now = performance.now();
+          if (
+            length > envelopeLastLength &&
+            now - envelopeLastHaptic > 70
+          ) {
+            selectionHaptic();
+            envelopeLastHaptic = now;
           }
+          envelopeLastLength = length;
+          updateEnvelopeCounter();
         });
         document.querySelectorAll("[data-signal-filter]").forEach((button) => {
           button.addEventListener("click", () => {
@@ -17216,7 +17667,10 @@
         const content = $("#adminContent");
         if (loading) {
           loading.hidden = false;
-          loading.textContent = "Собираем пульс…";
+          loading.textContent =
+            currentLang === "en"
+              ? "Loading events…"
+              : "Собираем события…";
         }
         if (content) content.hidden = true;
         if (!sb) return;
@@ -17884,6 +18338,13 @@
 
       function setupProfileUI() {
         buildEditAgeWheel();
+        $("#profileSettingsShortcut")?.addEventListener("click", () => {
+          lightHaptic();
+          $("#changeHomeBtn")?.scrollIntoView({
+            behavior: "smooth",
+            block: "start"
+          });
+        });
         $("#profileEditBtn").addEventListener("click", () => {
           lightHaptic();
           openSheet("edit");
