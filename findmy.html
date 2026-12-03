@@ -73,6 +73,16 @@
       color: inherit;
       font: inherit;
       cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: scale 0.1s ease, opacity 0.1s ease;
+    }
+
+    button:active {
+      scale: 0.96;
+    }
+
+    button:disabled:active {
+      scale: 1;
     }
 
     #map {
@@ -428,7 +438,7 @@
       background: #ffffff;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
       transform: translate3d(100%, 0, 0);
-      transition: transform 480ms cubic-bezier(0.34, 1.56, 0.64, 1);
+      transition: transform 0.24s cubic-bezier(0.32, 0.72, 0, 1);
     }
 
     .segment {
@@ -563,7 +573,7 @@
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.15);
       transform: translate3d(0, 0, 0);
-      transition: transform 480ms cubic-bezier(0.34, 1.56, 0.64, 1);
+      transition: transform 0.24s cubic-bezier(0.32, 0.72, 0, 1);
       pointer-events: none;
     }
 
@@ -651,6 +661,16 @@
 
     .app-screen.active {
       display: flex;
+      animation: screenEnter 0.24s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+
+    @keyframes screenEnter {
+      from {
+        opacity: 0;
+      }
+      to {
+        opacity: 1;
+      }
     }
 
     .boot-overlay {
@@ -2004,7 +2024,7 @@
       background: #ffffff;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.14);
       transform: translate3d(0, calc(100% + 100px), 0);
-      transition: transform 560ms var(--ease-ios);
+      transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
       pointer-events: none;
     }
 
@@ -2185,7 +2205,7 @@
       background: #ffffff;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.14);
       transform: translate3d(0, calc(100% + 100px), 0);
-      transition: transform 520ms var(--ease-ios);
+      transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
       pointer-events: none;
     }
 
@@ -2411,8 +2431,8 @@
       -ms-overflow-style: none;
       touch-action: pan-y;
       transform: translate3d(-50%, calc(100% + 100px), 0);
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.2s ease;
+      transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1),
+        opacity 0.22s ease;
       pointer-events: none;
     }
 
@@ -2427,8 +2447,8 @@
       opacity: 1;
       transform: translate3d(-50%, 0, 0);
       pointer-events: auto;
-      transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1),
-        opacity 0.2s ease;
+      transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1),
+        opacity 0.22s ease;
     }
 
     @starting-style {
@@ -2443,8 +2463,8 @@
       opacity: 0;
       transform: translate3d(-50%, 36px, 0);
       pointer-events: none;
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.2s ease;
+      transition: transform 0.24s cubic-bezier(0.32, 0.72, 0, 1),
+        opacity 0.22s ease;
     }
 
     .sheet-handle {
@@ -3811,7 +3831,7 @@
       opacity: 0;
       pointer-events: none;
       transform: translate(-50%, 10px);
-      transition: opacity 0.2s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 0.2s ease, transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
     }
@@ -3834,7 +3854,7 @@
       -webkit-backdrop-filter: blur(8px) saturate(80%);
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.35s ease;
+      transition: opacity 0.22s ease;
     }
 
     .freeze-overlay.show {
@@ -3940,7 +3960,7 @@
       z-index: 240;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.2s ease;
+      transition: opacity 0.22s ease;
     }
 
     .ios-sheet-layer.open {
@@ -3970,7 +3990,7 @@
       background: rgba(255, 255, 255, 0.96);
       box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
       transform: translate3d(-50%, var(--tg-viewport-height, 100dvh), 0);
-      transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1);
+      transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
     }
 
     .ios-sheet-layer.open .ios-sheet {
@@ -6275,8 +6295,8 @@
       opacity: 1;
       transform: translate3d(0, 0, 0);
       transition:
-        opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-        transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+        opacity 0.22s cubic-bezier(0.32, 0.72, 0, 1),
+        transform 0.22s cubic-bezier(0.32, 0.72, 0, 1);
       will-change: transform, opacity;
     }
 
@@ -6445,8 +6465,8 @@
       pointer-events: none;
       transform: translate3d(0, 4px, 0);
       transition:
-        opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-        transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+        opacity 0.22s cubic-bezier(0.32, 0.72, 0, 1),
+        transform 0.22s cubic-bezier(0.32, 0.72, 0, 1);
       will-change: transform, opacity;
       backface-visibility: hidden;
     }
@@ -7189,7 +7209,7 @@
       -webkit-backdrop-filter: blur(8px) saturate(120%);
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.2s ease;
+      transition: opacity 0.22s ease;
     }
 
     .envelope-layer[hidden] {
@@ -7214,8 +7234,8 @@
       opacity: 0;
       transform: translate3d(0, 10px, 0) scale(0.94);
       transition:
-        transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.2s ease;
+        transform 0.24s cubic-bezier(0.32, 0.72, 0, 1),
+        opacity 0.22s ease;
       will-change: transform, opacity;
       overflow: hidden;
     }
@@ -7238,8 +7258,33 @@
       opacity: 0.8;
     }
 
+    .envelope-card.is-sealing {
+      pointer-events: none;
+    }
+
+    .envelope-card.is-sealing .envelope-field,
+    .envelope-card.is-sealing .envelope-send,
+    .envelope-card.is-sealing .envelope-close,
+    .envelope-card.is-sealing .envelope-kicker,
+    .envelope-card.is-sealing .envelope-recipient,
+    .envelope-card.is-sealing .envelope-quote {
+      opacity: 0.28;
+      transition: opacity 0.18s ease;
+    }
+
+    .envelope-card.is-sealing .envelope-seal {
+      transform: scale(1.16);
+      box-shadow:
+        0 0 0 8px rgba(255, 220, 130, 0.2),
+        0 10px 28px rgba(180, 130, 20, 0.28),
+        inset 0 1px 0 #ffffff;
+      transition:
+        transform 0.18s cubic-bezier(0.32, 0.72, 0, 1),
+        box-shadow 0.18s ease;
+    }
+
     .envelope-card.is-sending {
-      animation: envelopeFold 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: envelopeFold 0.28s cubic-bezier(0.32, 0.72, 0, 1) forwards;
       pointer-events: none;
     }
 
@@ -7248,13 +7293,13 @@
         opacity: 1;
         transform: scale(1) rotate(0deg);
       }
-      48% {
+      55% {
         opacity: 1;
-        transform: scale(0.62) rotate(-4deg);
+        transform: scale(0.62) rotate(-5deg);
       }
       100% {
         opacity: 0;
-        transform: scale(0.06) rotate(-16deg);
+        transform: scale(0.25) rotate(-12deg);
       }
     }
 
@@ -7385,6 +7430,11 @@
       pointer-events: none;
     }
 
+    .envelope-flight[hidden],
+    .envelope-trail[hidden] {
+      display: none !important;
+    }
+
     .envelope-flight::before {
       content: "";
       position: absolute;
@@ -7407,6 +7457,26 @@
       transform-origin: left center;
       opacity: 0;
       pointer-events: none;
+    }
+
+    .envelope-splash {
+      position: fixed;
+      z-index: 715;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 222, 140, 0.95);
+      background: radial-gradient(circle, rgba(255, 239, 190, 0.42), transparent 68%);
+      box-shadow:
+        0 0 22px rgba(255, 214, 110, 0.7),
+        0 0 44px rgba(255, 235, 190, 0.35);
+      transform: translate(-50%, -50%) scale(0.18);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .envelope-splash[hidden] {
+      display: none !important;
     }
 
     .pin-marker.envelope-received .pin-avatar,
@@ -7529,7 +7599,7 @@
       backdrop-filter: blur(8px) saturate(180%);
       -webkit-backdrop-filter: blur(8px) saturate(180%);
       transform: translate3d(0, 100%, 0);
-      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
       will-change: transform;
     }
 
@@ -7979,7 +8049,8 @@
       opacity: 0;
       pointer-events: none;
       transform: translate3d(-50%, 140%, 0);
-      transition: transform 0.35s var(--ease-ios), opacity 0.25s ease;
+      transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1),
+        opacity 0.22s ease;
     }
 
     body.onboarding-active .top-panel {
@@ -8979,8 +9050,9 @@
         <span id="envelopeSendLabel">Отправить ✉</span>
       </button>
     </article>
-    <div class="envelope-trail" id="envelopeTrail" aria-hidden="true"></div>
-    <div class="envelope-flight" id="envelopeFlight" aria-hidden="true"></div>
+    <div class="envelope-trail" id="envelopeTrail" aria-hidden="true" hidden></div>
+    <div class="envelope-flight" id="envelopeFlight" aria-hidden="true" hidden></div>
+    <div class="envelope-splash" id="envelopeSplash" aria-hidden="true" hidden></div>
   </div>
 
   <section class="alpha-gate" id="alphaGate" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="alphaGateTitle">
@@ -9018,6 +9090,9 @@
 
       const $ = (selector) => document.querySelector(selector);
       const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+      try {
+        tg?.ready?.();
+      } catch (e) {}
 
       /* ============================================================
          I18N — единый словарь RU / EN.
@@ -9906,6 +9981,11 @@
       const mediumHaptic = () => {
         try {
           tg?.HapticFeedback?.impactOccurred("medium");
+        } catch (e) {}
+      };
+      const heavyHaptic = () => {
+        try {
+          tg?.HapticFeedback?.impactOccurred("heavy");
         } catch (e) {}
       };
       const successHaptic = () => {
@@ -16494,6 +16574,7 @@
       let envelopeSending = false;
       let envelopeLastHaptic = 0;
       let envelopeLastLength = 0;
+      let envelopeSuccessTimer = null;
 
       function updateEnvelopeCounter() {
         const input = $("#envelopeInput");
@@ -16532,6 +16613,9 @@
         envelopeSending = false;
         envelopeLastHaptic = 0;
         envelopeLastLength = 0;
+        window.clearTimeout(envelopeSuccessTimer);
+        envelopeSuccessTimer = null;
+        $("#envelopeCard")?.classList.remove("is-sealing", "is-sending");
         if (send) send.disabled = true;
         if (close) close.hidden = false;
         if (layer) {
@@ -16554,6 +16638,8 @@
         if (envelopeSending) return;
         const layer = $("#envelopeLayer");
         if (!layer) return;
+        window.clearTimeout(envelopeSuccessTimer);
+        envelopeSuccessTimer = null;
         layer.classList.remove("is-open");
         layer.setAttribute("aria-hidden", "true");
         document.body.classList.remove("envelope-open");
@@ -16574,6 +16660,7 @@
         const card = $("#envelopeCard");
         const flight = $("#envelopeFlight");
         const trail = $("#envelopeTrail");
+        const splash = $("#envelopeSplash");
         const target = envelopeTargetElement();
         if (!layer || !card || !flight || !trail) return;
         const targetRect = target?.getBoundingClientRect();
@@ -16589,14 +16676,24 @@
         const dy = endY - startY;
         const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
         const length = Math.max(24, Math.hypot(dx, dy));
+        const normalX = -dy / length;
+        const normalY = dx / length;
+        const bend = Math.min(110, length * 0.22);
+        const midX = dx * 0.5 + normalX * bend;
+        const midY = dy * 0.5 + normalY * bend;
         card.classList.add("is-sending");
         flight.hidden = false;
         trail.hidden = false;
         flight.style.opacity = "1";
         trail.style.width = length + "px";
-        trail.style.opacity = "0.85";
+        trail.style.opacity = "0.9";
         trail.style.transform =
           "translate(0, -50%) rotate(" + angle + "deg) scaleX(0)";
+        window.clearTimeout(envelopeSuccessTimer);
+        envelopeSuccessTimer = window.setTimeout(() => {
+          successHaptic();
+          window.setTimeout(successHaptic, 90);
+        }, 350);
         const trailAnimation = trail.animate(
           [
             {
@@ -16606,9 +16703,9 @@
             },
             {
               transform:
-                "translate(0, -50%) rotate(" + angle + "deg) scaleX(0.72)",
+                "translate(0, -50%) rotate(" + angle + "deg) scaleX(0.76)",
               opacity: 0.9,
-              offset: 0.35
+              offset: 0.38
             },
             {
               transform:
@@ -16617,7 +16714,7 @@
             }
           ],
           {
-            duration: 760,
+            duration: 450,
             easing: "cubic-bezier(0.22, 1, 0.36, 1)",
             fill: "forwards"
           }
@@ -16626,18 +16723,18 @@
           [
             {
               transform:
-                "translate(-50%, -50%) scale(0.16) rotate(-18deg)",
-              opacity: 0
+                "translate(-50%, -50%) scale(0.25) rotate(-12deg)",
+              opacity: 0.9
             },
             {
               transform:
                 "translate(calc(-50% + " +
-                dx * 0.38 +
+                midX +
                 "px), calc(-50% + " +
-                dy * 0.38 +
+                midY +
                 "px)) scale(0.92) rotate(7deg)",
               opacity: 1,
-              offset: 0.42
+              offset: 0.5
             },
             {
               transform:
@@ -16645,12 +16742,12 @@
                 dx +
                 "px), calc(-50% + " +
                 dy +
-                "px)) scale(0.12) rotate(-12deg)",
+                "px)) scale(0.25) rotate(-12deg)",
               opacity: 0
             }
           ],
           {
-            duration: 780,
+            duration: 450,
             easing: "cubic-bezier(0.22, 1, 0.36, 1)",
             fill: "forwards"
           }
@@ -16658,18 +16755,21 @@
         const finish = () => {
           flight.hidden = true;
           trail.hidden = true;
-          flight.style.opacity = "0";
-          trail.style.opacity = "0";
+          flight.style.cssText = "";
+          trail.style.cssText = "";
           trailAnimation.cancel();
+          card.classList.remove("is-sending", "is-sealing");
+          envelopeSending = false;
+          $("#envelopeInput")?.blur();
           layer.classList.remove("is-open");
           layer.setAttribute("aria-hidden", "true");
           document.body.classList.remove("envelope-open");
           window.setTimeout(() => {
-            if (!layer.classList.contains("is-open")) layer.hidden = true;
-          }, 200);
-          card.classList.remove("is-sending");
-          envelopeSending = false;
-          $("#envelopeInput")?.blur();
+            if (!layer.classList.contains("is-open")) {
+              layer.hidden = true;
+              card.classList.remove("is-sending", "is-sealing");
+            }
+          }, 220);
           if (target) {
             target.classList.add("envelope-received");
             window.setTimeout(
@@ -16677,7 +16777,37 @@
               760
             );
           }
-          successHaptic();
+          if (splash) {
+            splash.style.left = endX + "px";
+            splash.style.top = endY + "px";
+            splash.hidden = false;
+            const splashAnimation = splash.animate(
+              [
+                {
+                  transform: "translate(-50%, -50%) scale(0.18)",
+                  opacity: 1
+                },
+                {
+                  transform: "translate(-50%, -50%) scale(1.8)",
+                  opacity: 0.42,
+                  offset: 0.55
+                },
+                {
+                  transform: "translate(-50%, -50%) scale(3.4)",
+                  opacity: 0
+                }
+              ],
+              {
+                duration: 620,
+                easing: "cubic-bezier(0.22, 1, 0.36, 1)"
+              }
+            );
+            splashAnimation.onfinish = () => {
+              splash.hidden = true;
+              splash.style.cssText = "";
+              splashAnimation.cancel();
+            };
+          }
         };
         flightAnimation.onfinish = finish;
       }
@@ -16695,7 +16825,11 @@
         envelopeSending = true;
         const send = $("#envelopeSend");
         if (send) send.disabled = true;
-        mediumHaptic();
+        heavyHaptic();
+        const card = $("#envelopeCard");
+        card?.classList.add("is-sealing");
+        input.disabled = true;
+        input.blur();
         const ok = await sendStatusReply({
           statusId: key,
           statusOwnerId: String(player.realId || player.id),
@@ -16706,12 +16840,15 @@
         });
         if (!ok) {
           envelopeSending = false;
+          card?.classList.remove("is-sealing");
+          input.disabled = false;
           if (send) send.disabled = false;
           errorHaptic();
           return;
         }
-        input.blur();
-        playEnvelopeFlight();
+        window.setTimeout(() => {
+          if (envelopeSending) playEnvelopeFlight();
+        }, 180);
       }
 
       function updateFriendsEmpty() {
@@ -16883,9 +17020,9 @@
           const now = performance.now();
           if (
             length > envelopeLastLength &&
-            now - envelopeLastHaptic > 70
+            now - envelopeLastHaptic > 45
           ) {
-            selectionHaptic();
+            lightHaptic();
             envelopeLastHaptic = now;
           }
           envelopeLastLength = length;
