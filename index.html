@@ -12983,6 +12983,12 @@
         }
         const gradient = AVATAR_GRADIENTS[hash % AVATAR_GRADIENTS.length];
         const track = row.track && typeof row.track === "object" ? row.track : {};
+        const showcaseFromColumn = Array.isArray(row.trophy_showcase)
+          ? row.trophy_showcase.filter((id) => TROPHY_BY_ID[id]).slice(0, 3)
+          : [];
+        const showcaseFromTrack = Array.isArray(track.trophyShowcase)
+          ? track.trophyShowcase.filter((id) => TROPHY_BY_ID[id]).slice(0, 3)
+          : [];
         const lastSeenValue = row.last_seen || row.last_active_at || null;
         const lastSeenMs = lastSeenValue ? new Date(lastSeenValue).getTime() : 0;
         const online =
@@ -13032,13 +13038,9 @@
           statusUpdatedAt: row.status_updated_at || null,
           friend: FRIEND_IDS.has(String(row.id)),
           streakDays: 7,
-          trophyShowcase: Array.isArray(row.trophy_showcase)
-            ? row.trophy_showcase.filter((id) => TROPHY_BY_ID[id]).slice(0, 3)
-            : Array.isArray(track.trophyShowcase)
-              ? track.trophyShowcase
-                  .filter((id) => TROPHY_BY_ID[id])
-                  .slice(0, 3)
-              : [],
+          trophyShowcase: showcaseFromColumn.length
+            ? showcaseFromColumn
+            : showcaseFromTrack,
           activeEffect: row.active_effect || null
         };
       }
