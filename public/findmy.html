@@ -10805,19 +10805,20 @@
           roadLabel: "#52604E",
           cemetery: "#7FC96C",
           hospital: "#F5F7EF",
-          sand: "#EADFC0",
+          sand: "#EFE2BA",
           ice: "#E9F7FF",
           lightColor: "#ffffff",
           lightIntensity: 0.62,
-          fogColor: "#7CC8F5",
-          fogHigh: "#B9E4FF",
-          fogSpace: "#E4F5FF",
+          fogColor: "#79CCF4",
+          fogHigh: "#D8F1FF",
+          fogSpace: "#0B101B",
           fogHorizon: 0.14,
           fogStar: 0,
           atmosphere: "#79CCF4",
-          atmosphereSpace: "#DDF3FF",
+          atmosphereSpace: "#0B101B",
+          space: "#0B101B",
           skyColor: "#79CCF4",
-          horizonColor: "#DDF3FF",
+          horizonColor: "#D8F1FF",
           skyFog: "#79CCF4",
           skyGroundBlend: 0.08,
           skyHorizonBlend: 0.42,
@@ -12157,6 +12158,7 @@
         map.on("load", onMapLoad);
         map.on("style.load", () => {
           applyMapTheme();
+          ensureTerrainRelief();
         });
         map.on("click", () => {
           closeSelfActions();
@@ -12169,6 +12171,7 @@
           resetOrbitCamera();
           scheduleMarkerSync(150);
           updateMapAtmosphere();
+          syncTerrainForZoom();
         });
         map.on("move", () => {
           ensureOrbitFlat();
@@ -12205,6 +12208,7 @@
         map.setProjection({ type: "globe" });
         map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
         applyMapTheme();
+        ensureTerrainRelief();
         try {
           map.setLayerZoomRange("label_city", 2, 24);
           map.setLayerZoomRange("label_city_capital", 2, 24);
@@ -12251,15 +12255,15 @@
         const grassColor = COLORS.grass;
         const greenOpacity = [
           "interpolate", ["linear"], ["zoom"],
-          0, 0.25, 4, 0.32, 8, 0.55, 12, 0.85, 24, 0.85
+          3, 0.15, 7, 0.45, 12, 0.75, 24, 0.75
         ];
         const woodOpacity = [
           "interpolate", ["linear"], ["zoom"],
-          0, 0.22, 4, 0.3, 8, 0.5, 12, 0.82, 24, 0.82
+          3, 0.15, 7, 0.45, 12, 0.75, 24, 0.75
         ];
         const grassOpacity = [
           "interpolate", ["linear"], ["zoom"],
-          0, 0.25, 4, 0.35, 8, 0.6, 12, 0.85, 24, 0.85
+          3, 0.15, 7, 0.45, 12, 0.75, 24, 0.75
         ];
         const buildingOpacity = [
           "interpolate", ["linear"], ["zoom"],
@@ -12376,7 +12380,8 @@
             } else if (id === "park" || id === "landcover_wetland") {
               setPaint(id, "fill-color", parkColor);
               setPaint(id, "fill-opacity", greenOpacity);
-              setPaint(id, "fill-outline-color", COLORS.parkEdge);
+              setPaint(id, "fill-antialias", true);
+              setPaint(id, "fill-outline-color", "transparent");
             } else if (
               id === "landcover_wood" ||
               id === "landcover_forest" ||
@@ -12387,7 +12392,8 @@
             ) {
               setPaint(id, "fill-color", woodColor);
               setPaint(id, "fill-opacity", woodOpacity);
-              setPaint(id, "fill-outline-color", COLORS.parkEdge);
+              setPaint(id, "fill-antialias", true);
+              setPaint(id, "fill-outline-color", "transparent");
               try {
                 map.setPaintProperty(id, "fill-pattern", null);
               } catch (e) {}
@@ -12399,10 +12405,20 @@
             ) {
               setPaint(id, "fill-color", grassColor);
               setPaint(id, "fill-opacity", grassOpacity);
-              setPaint(id, "fill-outline-color", COLORS.parkEdge);
+              setPaint(id, "fill-antialias", true);
+              setPaint(id, "fill-outline-color", "transparent");
               try {
                 map.setPaintProperty(id, "fill-pattern", null);
               } catch (e) {}
+            } else if (
+              id.includes("sand") ||
+              id.includes("desert") ||
+              id.includes("beach")
+            ) {
+              setPaint(id, "fill-color", COLORS.sand);
+              setPaint(id, "fill-opacity", 0.75);
+              setPaint(id, "fill-antialias", true);
+              setPaint(id, "fill-outline-color", "transparent");
             } else if (id === "landuse_cemetery") {
               setPaint(id, "fill-color", COLORS.cemetery);
             } else if (id === "landuse_hospital" || id === "landuse_school") {
@@ -12418,15 +12434,14 @@
             } else if (id.startsWith("landuse_") || id.startsWith("landcover_")) {
               setPaint(id, "fill-color", grassColor);
               setPaint(id, "fill-opacity", grassOpacity);
+              setPaint(id, "fill-antialias", true);
+              setPaint(id, "fill-outline-color", "transparent");
             }
           }
 
           if (type === "line") {
             if (id === "park_outline") {
-              setPaint(id, "line-color", COLORS.parkEdge);
-              try {
-                map.setPaintProperty(id, "line-pattern", null);
-              } catch (e) {}
+              hideLayer(id);
             } else if (id.startsWith("waterway")) {
               setPaint(id, "line-color", waterColor);
               setPaint(id, "line-opacity", 1);
@@ -12564,6 +12579,112 @@
         } catch (e) {}
       }
 
+      function ensureTerrainRelief() {
+        if (!map) return;
+        try {
+          if (!map.getSource("terrain-dem")) {
+            map.addSource("terrain-dem", {
+              type: "raster-dem",
+              tiles: [
+                "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/{z}/{x}/{y}.png"
+              ],
+              encoding: "terrarium",
+              tileSize: 256,
+              maxzoom: 15
+            });
+          }
+          if (!map.getSource("terrain-dem-relief")) {
+            map.addSource("terrain-dem-relief", {
+              type: "raster-dem",
+              tiles: [
+                "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/{z}/{x}/{y}.png"
+              ],
+              encoding: "terrarium",
+              tileSize: 256,
+              maxzoom: 15
+            });
+          }
+          const beforeId = map.getStyle().layers?.find(
+            (layer) => layer.id === "water"
+          )?.id;
+          if (!map.getLayer("terrain-color-relief")) {
+            try {
+              map.addLayer(
+                {
+                  id: "terrain-color-relief",
+                  type: "color-relief",
+                  source: "terrain-dem-relief",
+                  paint: {
+                    "color-relief-color": [
+                      "interpolate",
+                      ["linear"],
+                      ["elevation"],
+                      -100,
+                      "#9BE082",
+                      0,
+                      "#9BE082",
+                      300,
+                      "#9BE082",
+                      1200,
+                      "#C8DC8E",
+                      2800,
+                      "#C4B8A6",
+                      3800,
+                      "#F8FAFC"
+                    ],
+                    "color-relief-opacity": 0.62
+                  }
+                },
+                beforeId
+              );
+            } catch (error) {
+              console.warn("Color relief:", error?.message || error);
+            }
+          }
+          if (!map.getLayer("terrain-hillshade")) {
+            try {
+              map.addLayer(
+                {
+                  id: "terrain-hillshade",
+                  type: "hillshade",
+                  source: "terrain-dem-relief",
+                  paint: {
+                    "hillshade-exaggeration": 0.65,
+                    "hillshade-shadow-color": "#5C665A",
+                    "hillshade-highlight-color": "#FFFFFF",
+                    "hillshade-illumination-anchor": "viewport"
+                  }
+                },
+                beforeId
+              );
+            } catch (error) {
+              console.warn("Hillshade:", error?.message || error);
+            }
+          }
+          if (typeof map.setTerrain === "function") {
+            syncTerrainForZoom();
+          }
+        } catch (error) {
+          console.warn("Terrain:", error?.message || error);
+        }
+      }
+
+      function syncTerrainForZoom() {
+        if (!map || typeof map.setTerrain !== "function") return;
+        if (!map.getSource("terrain-dem")) return;
+        const shouldEnable = map.getZoom() >= 11;
+        const isEnabled = Boolean(map.getTerrain && map.getTerrain());
+        try {
+          if (shouldEnable && !isEnabled) {
+            map.setTerrain({ source: "terrain-dem", exaggeration: 1.4 });
+          } else if (!shouldEnable && isEnabled) {
+            map.setTerrain(null);
+          }
+        } catch (error) {
+          console.warn("Terrain zoom:", error?.message || error);
+        }
+      }
+
       function applyMapTheme() {
         mapTheme = detectMapTheme();
         Object.assign(COLORS, MAP_THEMES[mapTheme]);
@@ -12584,7 +12705,7 @@
         const mapElement = document.getElementById("map");
         if (mapElement) {
           const background = globe
-            ? COLORS.globeLand || COLORS.background
+            ? COLORS.space || COLORS.atmosphereSpace || "#0B101B"
             : COLORS.background;
           if (background !== lastMapBackground) {
             mapElement.style.background = background;
@@ -18059,7 +18180,6 @@
         document
           .querySelector("#trophyPickerBackdrop")
           ?.addEventListener("click", closeTrophyPicker);
-        probeTrophySchema();
       }
 
       let envelopeSending = false;
