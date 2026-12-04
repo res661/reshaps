@@ -646,6 +646,23 @@
       height: 26px !important;
     }
 
+    .dock-globe-canvas {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      display: block;
+    }
+
+    .dock-globe-fallback {
+      position: absolute;
+      inset: 0;
+      width: 26px;
+      height: 26px;
+      color: currentColor;
+      opacity: 0.85;
+      z-index: 0;
+    }
+
     .dock-btn span {
       line-height: 1;
     }
@@ -9608,7 +9625,10 @@
     <div class="dock-track">
       <span class="dock-pill" id="dockPill" aria-hidden="true"></span>
       <button class="dock-btn active" type="button" data-dock="map" aria-label="Карта">
-        <span class="dock-globe" id="dockGlobe" aria-hidden="true"></span>
+        <span class="dock-globe" id="dockGlobe" aria-hidden="true">
+          <svg class="dock-globe-fallback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l-6 3V6l6-3 6 3 6-3v15l-6 3-6-3Z"></path><path d="M9 3v15M15 6v15"></path></svg>
+          <span class="dock-globe-canvas" id="dockGlobeCanvas"></span>
+        </span>
         <span>Карта</span>
       </button>
       <button class="dock-btn" type="button" data-dock="trophies" aria-label="Трофеи">
@@ -21496,15 +21516,10 @@
       let dockGlobeAnimation = null;
 
       function initDockGlobe() {
-        const container = document.getElementById("dockGlobe");
+        const container = document.getElementById("dockGlobeCanvas");
         if (!container || dockGlobeAnimation) return;
-        const fallbackIcon =
-          '<svg viewBox="0 0 24 24" aria-hidden="true" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l-6 3V6l6-3 6 3 6-3v15l-6 3-6-3Z"></path><path d="M9 3v15M15 6v15"></path></svg>';
-        if (!window.lottie) {
-          container.innerHTML = fallbackIcon;
-          return;
-        }
-        fetch("/icons/globe.json")
+        if (!window.lottie) return;
+        fetch("/icons/globe.json?v=2", { cache: "no-cache" })
           .then((response) => {
             if (!response.ok) throw new Error("globe icon");
             return response.json();
@@ -21525,9 +21540,7 @@
             });
             dockGlobeAnimation.setSubframe(false);
           })
-          .catch(() => {
-            container.innerHTML = fallbackIcon;
-          });
+          .catch(() => {});
       }
 
       initTelegram();
