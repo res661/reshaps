@@ -6065,6 +6065,7 @@
       }
     }
     .track-like {
+      position: relative;
       display: grid;
       place-items: center;
       flex: none;
@@ -6076,7 +6077,8 @@
       transition:
         transform 0.18s var(--ease-ios),
         background 0.2s ease,
-        color 0.2s ease;
+        color 0.2s ease,
+        box-shadow 0.2s ease;
     }
 
     .track-like:active {
@@ -6084,12 +6086,100 @@
     }
 
     .track-like.liked {
-      background: rgba(255, 55, 95, 0.12);
+      background:
+        radial-gradient(circle at 35% 25%, #ffd1da 0%, #ffe8ed 34%, rgba(255, 55, 95, 0.13) 100%);
       color: #ff375f;
+      box-shadow:
+        0 0 0 4px rgba(255, 55, 95, 0.08),
+        0 4px 16px rgba(255, 55, 95, 0.2);
     }
 
     .track-like.liked i {
       font-weight: 900;
+    }
+
+    .track-like.is-liking i {
+      animation: trackHeartPop 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+
+    .track-like .like-burst {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    .like-burst.is-fixed {
+      position: fixed;
+      inset: auto;
+      z-index: 500;
+      width: 0;
+      height: 0;
+      overflow: visible;
+    }
+
+    .like-particle {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      color: var(--particle-color, #ff6b8a);
+      font-size: var(--particle-size, 11px);
+      line-height: 1;
+      opacity: 0;
+      text-shadow: 0 1px 5px rgba(255, 70, 110, 0.24);
+      will-change: transform, opacity;
+      animation: likeParticleBurst 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .like-particle.is-fixed {
+      position: fixed;
+      z-index: 9500;
+    }
+
+    .like-particle i {
+      display: block;
+      color: inherit;
+      font-size: inherit;
+    }
+
+    @keyframes trackHeartPop {
+      0% {
+        transform: scale(1);
+      }
+      38% {
+        transform: scale(1.38);
+      }
+      100% {
+        transform: scale(1);
+      }
+    }
+
+    @keyframes likeParticleBurst {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.9) rotate(0deg);
+      }
+      10% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1) rotate(0deg);
+      }
+      70% {
+        opacity: 1;
+        transform: translate(
+            calc(-50% + var(--particle-x, 16px)),
+            calc(-50% + var(--particle-y, -18px))
+          )
+          scale(1) rotate(var(--particle-rotate, 20deg));
+      }
+      100% {
+        opacity: 0;
+        transform: translate(
+            calc(-50% + var(--particle-x, 16px)),
+            calc(-50% + var(--particle-y, -18px))
+          )
+          scale(0.8) rotate(var(--particle-rotate, 20deg));
+      }
     }
 
     .friend-telegram {
@@ -6781,6 +6871,629 @@
 
     .edit-age-wheel-wrap .onboarding-age-highlight {
       background: #ffffff;
+    }
+
+    /* ---------- Trophies / showcase ---------- */
+    .trophies-screen {
+      gap: 0;
+      background:
+        radial-gradient(circle at 16% 4%, rgba(255, 232, 170, 0.22), transparent 30%),
+        radial-gradient(circle at 86% 18%, rgba(174, 205, 255, 0.22), transparent 34%),
+        #f5f5f7;
+    }
+
+    .trophy-rank-card {
+      position: relative;
+      padding: 20px;
+      border-radius: 28px;
+      border: 1px solid rgba(255, 255, 255, 0.94);
+      background:
+        linear-gradient(145deg, rgba(255, 255, 255, 0.94), rgba(255, 248, 229, 0.82));
+      box-shadow:
+        0 18px 44px rgba(48, 62, 86, 0.1),
+        inset 0 1px 0 rgba(255, 255, 255, 0.96);
+      overflow: hidden;
+    }
+
+    .trophy-rank-card::after {
+      content: "";
+      position: absolute;
+      top: -70px;
+      right: -55px;
+      width: 170px;
+      height: 170px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 219, 128, 0.28), transparent 68%);
+      pointer-events: none;
+    }
+
+    .trophy-rank-head {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 7px;
+    }
+
+    .trophy-eyebrow {
+      color: #8e8e93;
+      font-size: 9px;
+      font-weight: 750;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .trophy-rank-level {
+      padding: 5px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      color: #8a6a22;
+      font-size: 8.5px;
+      font-weight: 750;
+      letter-spacing: 0.06em;
+    }
+
+    .trophy-rank-title {
+      position: relative;
+      z-index: 1;
+      margin: 0 0 4px;
+      color: #1c1c1e;
+      font-size: 27px;
+      font-weight: 850;
+      letter-spacing: -0.045em;
+      line-height: 1.08;
+    }
+
+    .trophy-rank-sub {
+      position: relative;
+      z-index: 1;
+      margin: 0 0 13px;
+      color: #7c7c80;
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .trophy-progress-track {
+      position: relative;
+      height: 6px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(120, 120, 128, 0.14);
+    }
+
+    .trophy-progress-fill {
+      display: block;
+      width: 0;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #f5c85e, #e9a93c);
+      box-shadow: 0 0 12px rgba(235, 175, 58, 0.35);
+      transition: width 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+
+    .trophy-stats {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      margin-top: 15px;
+      padding-top: 13px;
+      border-top: 0.5px solid rgba(60, 60, 67, 0.1);
+    }
+
+    .trophy-stat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .trophy-stat + .trophy-stat {
+      border-left: 0.5px solid rgba(60, 60, 67, 0.09);
+    }
+
+    .trophy-stat strong {
+      color: #1c1c1e;
+      font-size: 18px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.03em;
+    }
+
+    .trophy-stat span {
+      color: #8e8e93;
+      font-size: 8.5px;
+      font-weight: 650;
+      letter-spacing: 0.03em;
+    }
+
+    .trophy-section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 18px 2px 8px;
+    }
+
+    .trophy-section-head h2 {
+      margin: 0;
+      color: #1c1c1e;
+      font-size: 13px;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+    }
+
+    .trophy-section-head span {
+      color: #8e8e93;
+      font-size: 9px;
+      font-weight: 600;
+    }
+
+    .trophy-showcase {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .trophy-slot {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 118px;
+      padding: 10px 7px;
+      border-radius: 22px;
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      background: rgba(255, 255, 255, 0.68);
+      box-shadow:
+        0 12px 28px rgba(50, 64, 90, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      color: #8e8e93;
+      text-align: center;
+      overflow: hidden;
+    }
+
+    .trophy-slot.is-filled {
+      background:
+        linear-gradient(160deg, rgba(255, 255, 255, 0.96), rgba(255, 247, 226, 0.78));
+    }
+
+    .trophy-slot::after {
+      content: "";
+      position: absolute;
+      inset: -40% -20%;
+      background: linear-gradient(115deg, transparent 34%, rgba(255, 255, 255, 0.56) 48%, transparent 60%);
+      transform: translateX(-80%) rotate(8deg);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.45s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.2s ease;
+    }
+
+    .trophy-slot.is-filled::after {
+      opacity: 0.7;
+      transform: translateX(78%) rotate(8deg);
+    }
+
+    .trophy-slot-icon {
+      display: grid;
+      place-items: center;
+      width: 46px;
+      height: 46px;
+      border-radius: 15px;
+      background: rgba(255, 255, 255, 0.74);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      font-size: 23px;
+    }
+
+    .trophy-slot strong {
+      max-width: 100%;
+      color: #1c1c1e;
+      font-size: 9px;
+      font-weight: 700;
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+    }
+
+    .trophy-slot small {
+      color: #a1a1a6;
+      font-size: 8px;
+      font-weight: 550;
+    }
+
+    .trophy-slot-add {
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.72);
+      color: #b1b1b6;
+      font-size: 20px;
+      box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+    }
+
+    .trophy-near {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .trophy-near-card {
+      min-width: 0;
+      padding: 12px 11px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.68);
+      box-shadow: 0 10px 24px rgba(50, 64, 90, 0.06);
+    }
+
+    .trophy-near-top {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 8px;
+    }
+
+    .trophy-near-icon {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.8);
+      font-size: 15px;
+    }
+
+    .trophy-near-card strong {
+      display: block;
+      overflow: hidden;
+      color: #1c1c1e;
+      font-size: 10px;
+      font-weight: 700;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .trophy-near-card small {
+      display: block;
+      margin-top: 3px;
+      color: #8e8e93;
+      font-size: 8px;
+      font-weight: 550;
+    }
+
+    .trophy-near .trophy-progress-track {
+      height: 4px;
+      margin-top: 8px;
+    }
+
+    .trophy-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 9px;
+      padding-bottom: 8px;
+    }
+
+    .trophy-tile {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: space-between;
+      aspect-ratio: 0.82;
+      min-height: 112px;
+      padding: 12px 10px 10px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      background:
+        linear-gradient(155deg, rgba(255, 255, 255, 0.92), rgba(247, 249, 255, 0.68));
+      box-shadow:
+        0 12px 28px rgba(50, 64, 90, 0.07),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      overflow: hidden;
+      text-align: left;
+    }
+
+    .trophy-tile::before {
+      content: "";
+      position: absolute;
+      top: -30%;
+      left: -20%;
+      width: 80%;
+      height: 80%;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--trophy-glow, rgba(255, 219, 128, 0.2)), transparent 70%);
+      pointer-events: none;
+    }
+
+    .trophy-tile.is-locked {
+      background: rgba(238, 239, 243, 0.68);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+      color: #a1a1a6;
+    }
+
+    .trophy-tile.is-locked::before {
+      opacity: 0.2;
+    }
+
+    .trophy-tile-icon {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.72);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      font-size: 19px;
+    }
+
+    .trophy-tile.is-locked .trophy-tile-icon {
+      filter: grayscale(1);
+      opacity: 0.44;
+    }
+
+    .trophy-tile-name {
+      position: relative;
+      z-index: 1;
+      display: -webkit-box;
+      max-width: 100%;
+      margin-top: 8px;
+      overflow: hidden;
+      color: #1c1c1e;
+      font-size: 9.5px;
+      font-weight: 700;
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      white-space: normal;
+    }
+
+    .trophy-tile.is-locked .trophy-tile-name {
+      color: #8e8e93;
+    }
+
+    .trophy-tile-meta {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 3px;
+      color: #a1a1a6;
+      font-size: 8px;
+      font-weight: 600;
+    }
+
+    .trophy-lock {
+      position: absolute;
+      top: 11px;
+      right: 10px;
+      z-index: 1;
+      color: #b1b1b6;
+      font-size: 12px;
+    }
+
+    .trophy-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 760;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(13, 23, 39, 0.18);
+      backdrop-filter: blur(8px) saturate(120%);
+      -webkit-backdrop-filter: blur(8px) saturate(120%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    .trophy-modal.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .trophy-modal[hidden] {
+      display: none !important;
+    }
+
+    .trophy-modal-backdrop {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: transparent;
+    }
+
+    .trophy-modal-backdrop:active,
+    .legal-sheet-backdrop:active {
+      scale: 1;
+    }
+
+    .trophy-modal-card {
+      position: relative;
+      z-index: 1;
+      width: min(100%, 360px);
+      max-height: min(76vh, 620px);
+      overflow-y: auto;
+      padding: 22px;
+      border-radius: 28px;
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      background: rgba(255, 255, 255, 0.94);
+      box-shadow:
+        0 30px 80px rgba(8, 18, 35, 0.22),
+        inset 0 1px 0 rgba(255, 255, 255, 0.96);
+      transform: translate3d(0, 8px, 0) scale(0.96);
+      opacity: 0;
+      transition:
+        transform 0.24s cubic-bezier(0.32, 0.72, 0, 1),
+        opacity 0.22s ease;
+    }
+
+    .trophy-modal.is-open .trophy-modal-card {
+      transform: translate3d(0, 0, 0) scale(1);
+      opacity: 1;
+    }
+
+    .trophy-modal-close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      display: grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: rgba(242, 242, 247, 0.9);
+      color: #636366;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .trophy-modal-icon {
+      display: grid;
+      place-items: center;
+      width: 58px;
+      height: 58px;
+      margin-bottom: 12px;
+      border-radius: 18px;
+      background: rgba(255, 248, 226, 0.84);
+      font-size: 28px;
+    }
+
+    .trophy-rarity {
+      display: inline-flex;
+      margin-bottom: 7px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(233, 185, 73, 0.12);
+      color: #9b7424;
+      font-size: 8px;
+      font-weight: 750;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .trophy-modal-card h2 {
+      margin: 0 0 7px;
+      color: #1c1c1e;
+      font-size: 23px;
+      font-weight: 850;
+      letter-spacing: -0.04em;
+      line-height: 1.1;
+    }
+
+    .trophy-modal-card p {
+      margin: 0 0 16px;
+      color: #7c7c80;
+      font-size: 11.5px;
+      font-weight: 500;
+      line-height: 1.45;
+    }
+
+    .trophy-modal-progress {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .trophy-modal-progress .trophy-progress-track {
+      flex: 1;
+    }
+
+    .trophy-modal-progress > span {
+      flex: none;
+      color: #8e8e93;
+      font-size: 9px;
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .trophy-modal-action {
+      width: 100%;
+      min-height: 44px;
+      border-radius: 999px;
+      background: #1c1c1e;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 750;
+    }
+
+    .trophy-modal-action[hidden] {
+      display: none !important;
+    }
+
+    .trophy-picker-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .trophy-picker-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 10px;
+      border-radius: 16px;
+      background: rgba(245, 245, 247, 0.78);
+      text-align: left;
+    }
+
+    .trophy-picker-item .trophy-tile-icon {
+      flex: none;
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      font-size: 17px;
+    }
+
+    .trophy-picker-item strong {
+      display: block;
+      color: #1c1c1e;
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+
+    .trophy-picker-item small {
+      display: block;
+      margin-top: 2px;
+      color: #8e8e93;
+      font-size: 8.5px;
+    }
+
+    .profile-trophy-showcase {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 9px;
+    }
+
+    .profile-trophy-showcase[hidden] {
+      display: none !important;
+    }
+
+    .profile-trophy-chip {
+      display: grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      border: 0.5px solid rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.62);
+      box-shadow: 0 4px 12px rgba(30, 45, 70, 0.08);
+      font-size: 14px;
     }
 
     /* ---------- Closed Alpha gate ---------- */
@@ -8439,13 +9152,13 @@
         </svg>
         <span>Карта</span>
       </button>
-      <button class="dock-btn" type="button" data-dock="ether" aria-label="Эфир">
+      <button class="dock-btn" type="button" data-dock="trophies" aria-label="Трофеи">
         <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="2"></circle>
-          <path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4"></path>
-          <path d="M4.6 4.6a10.5 10.5 0 0 0 0 14.8M19.4 4.6a10.5 10.5 0 0 1 0 14.8"></path>
+          <path d="M8 4h8v3a4 4 0 0 1-8 0V4Z"></path>
+          <path d="M8 5H5v1a4 4 0 0 0 4 4M16 5h3v1a4 4 0 0 1-4 4"></path>
+          <path d="M12 11v5M9 21h6M10 16h4l1 5H9l1-5Z"></path>
         </svg>
-        <span>Эфир</span>
+        <span>Трофеи</span>
       </button>
       <button class="dock-btn" type="button" data-dock="signals" aria-label="Сигналы">
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -8555,20 +9268,68 @@
     </div>
   </section>
 
-  <section class="app-screen" id="etherScreen" aria-hidden="true">
-    <article class="event-banner">
-      <div class="event-banner-top">
-        <span class="live-tag"><i></i>LIVE</span>
-        <span class="event-timer" id="eventTimer">01:42:18</span>
+  <section class="app-screen trophies-screen" id="trophiesScreen" aria-hidden="true">
+    <article class="trophy-rank-card">
+      <div class="trophy-rank-head">
+        <span class="trophy-eyebrow">Твой ранг</span>
+        <span class="trophy-rank-level" id="trophyRankLevel">УРОВЕНЬ 1</span>
       </div>
-      <h2 class="event-title">Мировая волна</h2>
-      <p class="event-sub">Ночной Токио ↔ Европа</p>
-      <button class="event-connect" id="eventConnect" type="button">Подключиться в 1 тап</button>
-      <div class="event-orbit" aria-hidden="true"></div>
+      <h1 class="trophy-rank-title" id="trophyRankTitle">Первопроходец</h1>
+      <p class="trophy-rank-sub" id="trophyRankSub">Собери 3 трофея до следующего ранга</p>
+      <div class="trophy-progress-track" aria-hidden="true">
+        <span class="trophy-progress-fill" id="trophyRankFill"></span>
+      </div>
+      <div class="trophy-stats">
+        <div class="trophy-stat"><strong id="trophyStreakStat">1</strong><span>Стрик</span></div>
+        <div class="trophy-stat"><strong id="trophyFriendsStat">0</strong><span>Друзья</span></div>
+        <div class="trophy-stat"><strong id="trophyCountStat">0</strong><span>Трофеи</span></div>
+      </div>
     </article>
-    <p class="section-label">Локальные костры · <span id="etherCity">Одесса</span></p>
-    <div class="bonfire-grid" id="bonfireGrid"></div>
+
+    <div class="trophy-section-head">
+      <h2>Витрина профиля</h2>
+      <span>3 слота</span>
+    </div>
+    <div class="trophy-showcase" id="trophyShowcaseSlots"></div>
+
+    <div class="trophy-section-head">
+      <h2>Почти открыто</h2>
+      <span id="trophyNearMeta">1–2 шага</span>
+    </div>
+    <div class="trophy-near" id="trophyNearList"></div>
+
+    <div class="trophy-section-head">
+      <h2>Коллекция</h2>
+      <span id="trophyCollectionMeta">0 / 6</span>
+    </div>
+    <div class="trophy-grid" id="trophyGrid"></div>
   </section>
+
+  <div class="trophy-modal" id="trophyDetailLayer" hidden aria-hidden="true">
+    <button class="trophy-modal-backdrop" id="trophyDetailBackdrop" type="button" aria-label="Закрыть"></button>
+    <article class="trophy-modal-card" role="dialog" aria-modal="true" aria-labelledby="trophyDetailTitle">
+      <button class="trophy-modal-close" id="trophyDetailClose" type="button" aria-label="Закрыть">✕</button>
+      <div class="trophy-modal-icon" id="trophyDetailIcon">🏆</div>
+      <span class="trophy-rarity" id="trophyDetailRarity">Редкий</span>
+      <h2 id="trophyDetailTitle"></h2>
+      <p id="trophyDetailCondition"></p>
+      <div class="trophy-modal-progress">
+        <div class="trophy-progress-track"><span id="trophyDetailFill"></span></div>
+        <span id="trophyDetailProgressText"></span>
+      </div>
+      <button class="trophy-modal-action" id="trophyDetailAction" type="button">Закрепить в витрине</button>
+    </article>
+  </div>
+
+  <div class="trophy-modal" id="trophyPickerLayer" hidden aria-hidden="true">
+    <button class="trophy-modal-backdrop" id="trophyPickerBackdrop" type="button" aria-label="Закрыть"></button>
+    <article class="trophy-modal-card trophy-picker-card" role="dialog" aria-modal="true" aria-labelledby="trophyPickerTitle">
+      <button class="trophy-modal-close" id="trophyPickerClose" type="button" aria-label="Закрыть">✕</button>
+      <span class="trophy-eyebrow">Витрина</span>
+      <h2 id="trophyPickerTitle">Выбери трофей</h2>
+      <div class="trophy-picker-list" id="trophyPickerList"></div>
+    </article>
+  </div>
 
   <section class="app-screen" id="signalsScreen" aria-hidden="true">
     <div class="signals-segment" id="signalsSegment" role="tablist" aria-label="Фильтр сигналов">
@@ -8965,6 +9726,8 @@
       </button>
     </div>
 
+    <div class="profile-trophy-showcase" id="profileTrophyShowcase" hidden></div>
+
     <div class="vibe-track-label">Трек дня</div>
     <div class="vibe-track">
       <div class="track-cover" id="trackCover" aria-hidden="true"><span>♪</span></div>
@@ -9112,6 +9875,17 @@
           "Новый сигнал": "New signal",
           "Карта": "Map",
           "Эфир": "Live",
+          "Трофеи": "Trophies",
+          "Стрик": "Streak",
+          "Твой ранг": "Your rank",
+          "Витрина профиля": "Profile showcase",
+          "Почти открыто": "Almost unlocked",
+          "Коллекция": "Collection",
+          "Добавить": "Add",
+          "трофей": "trophy",
+          "Выбери трофей": "Choose a trophy",
+          "Закрепить в витрине": "Pin to showcase",
+          "Убрать из витрины": "Remove from showcase",
           "Сигналы": "Signals",
           "Профиль": "Profile",
           "Первый вход": "Welcome",
@@ -9845,6 +10619,8 @@
         }
         renderOnboardingLegal();
         renderAlphaGate();
+        if (activeScreen === "trophies") renderTrophiesScreen();
+        if (activeProfilePlayer) renderProfileTrophyShowcase(activeProfilePlayer);
         document.title =
           currentLang === "en" ? "Reshaps — Odesa" : "Reshaps — Одесса";
       }
@@ -10715,6 +11491,126 @@
       const REAL_PLAYERS = new Map();
       const REAL_CITIES = new Map();
       const FRIEND_IDS = new Set();
+      const TROPHY_STORAGE_KEY = "reshaps_trophies_v1";
+      const TROPHY_DEFS = [
+        {
+          id: "alpha",
+          name: "Первопроходец Альфы",
+          nameEn: "Alpha Pioneer",
+          icon: "ph-rocket-launch",
+          color: "#E9B949",
+          rarity: "Легендарный",
+          rarityEn: "Legendary",
+          condition: "Первый вход в Reshaps в закрытой альфе.",
+          conditionEn: "Join Reshaps during the closed alpha.",
+          target: 1,
+          metric: "alpha"
+        },
+        {
+          id: "music",
+          name: "Меломан",
+          nameEn: "Music Lover",
+          icon: "ph-music-notes",
+          color: "#B06BFF",
+          rarity: "Редкий",
+          rarityEn: "Rare",
+          condition: "Сменить Трек дня 5 раз.",
+          conditionEn: "Change your Track of the Day 5 times.",
+          target: 5,
+          metric: "music"
+        },
+        {
+          id: "social",
+          name: "Душа компании",
+          nameEn: "Social Soul",
+          icon: "ph-users-three",
+          color: "#36C98F",
+          rarity: "Редкий",
+          rarityEn: "Rare",
+          condition: "Добавить 3 друзей на карте.",
+          conditionEn: "Add 3 friends on the map.",
+          target: 3,
+          metric: "social"
+        },
+        {
+          id: "streak",
+          name: "На одной волне",
+          nameEn: "On the Same Wave",
+          icon: "ph-fire",
+          color: "#FF8A3D",
+          rarity: "Эпический",
+          rarityEn: "Epic",
+          condition: "Заходить 3 дня подряд.",
+          conditionEn: "Open Reshaps 3 days in a row.",
+          target: 3,
+          metric: "streak"
+        },
+        {
+          id: "thinker",
+          name: "Мыслитель",
+          nameEn: "Thinker",
+          icon: "ph-brain",
+          color: "#5B9DFF",
+          rarity: "Редкий",
+          rarityEn: "Rare",
+          condition: "Оставить 5 мыслей дня.",
+          conditionEn: "Set 5 thoughts of the day.",
+          target: 5,
+          metric: "thoughts"
+        },
+        {
+          id: "night",
+          name: "Ночной эфир",
+          nameEn: "Night Broadcast",
+          icon: "ph-moon-stars",
+          color: "#7E8CFF",
+          rarity: "Секретный",
+          rarityEn: "Secret",
+          condition: "Открыть Reshaps после 00:00.",
+          conditionEn: "Open Reshaps after 00:00.",
+          target: 1,
+          metric: "night"
+        }
+      ];
+      const TROPHY_BY_ID = Object.fromEntries(
+        TROPHY_DEFS.map((trophy) => [trophy.id, trophy])
+      );
+      let TROPHY_STATE = {
+        unlocked: {},
+        counters: { music: 0, thoughts: 0 },
+        showcase: [],
+        lastVisit: "",
+        streak: 0,
+        lastThought: "",
+        showcaseInitialized: false
+      };
+      try {
+        const saved = JSON.parse(
+          localStorage.getItem(TROPHY_STORAGE_KEY) || "null"
+        );
+        if (saved && typeof saved === "object") {
+          TROPHY_STATE = {
+            ...TROPHY_STATE,
+            ...saved,
+            unlocked:
+              saved.unlocked && typeof saved.unlocked === "object"
+                ? saved.unlocked
+                : {},
+            counters: {
+              ...TROPHY_STATE.counters,
+              ...(saved.counters && typeof saved.counters === "object"
+                ? saved.counters
+                : {})
+            },
+            showcase: Array.isArray(saved.showcase)
+              ? saved.showcase.filter((id) => TROPHY_BY_ID[id]).slice(0, 3)
+              : []
+          };
+        }
+      } catch (e) {}
+      let trophySchemaReady = false;
+      let trophyDetailId = null;
+      let trophyPickerSlot = null;
       const INCOMING_REQUESTS = new Map();
       const OUTGOING_REQUESTS = new Set();
       const DEMO_FRIEND_STATE = new Map();
@@ -12136,6 +13032,13 @@
           statusUpdatedAt: row.status_updated_at || null,
           friend: FRIEND_IDS.has(String(row.id)),
           streakDays: 7,
+          trophyShowcase: Array.isArray(row.trophy_showcase)
+            ? row.trophy_showcase.filter((id) => TROPHY_BY_ID[id]).slice(0, 3)
+            : Array.isArray(track.trophyShowcase)
+              ? track.trophyShowcase
+                  .filter((id) => TROPHY_BY_ID[id])
+                  .slice(0, 3)
+              : [],
           activeEffect: row.active_effect || null
         };
       }
@@ -12152,6 +13055,12 @@
           refreshProfilePresence(activeProfilePlayer);
           updateProfilePresenceDom(activeProfilePlayer);
           updateThoughtReplyUI(activeProfilePlayer);
+          if (Array.isArray(row.trophy_showcase)) {
+            activeProfilePlayer.trophyShowcase = row.trophy_showcase
+              .filter((id) => TROPHY_BY_ID[id])
+              .slice(0, 3);
+            renderProfileTrophyShowcase(activeProfilePlayer);
+          }
         }
       }
 
@@ -13611,6 +14520,7 @@
         }
         updateHud();
         schedulePlayerSync();
+        evaluateTrophies({ sync: true });
       }
 
       const ONBOARDING_AGE_MIN = 16;
@@ -14184,6 +15094,7 @@
         successHaptic();
         selectCity(onboardingCity, { fromPicker: true, setHome: true });
         syncMyPlayer();
+        evaluateTrophies({ sync: true });
       }
 
       function setupOnboarding() {
@@ -14596,13 +15507,62 @@
         }
       }
 
+      function playTrackLikeMagic(button) {
+        if (!button) return;
+        button.classList.remove("is-liking");
+        void button.offsetWidth;
+        button.classList.add("is-liking");
+        document.querySelectorAll(".like-particle.is-fixed").forEach((node) => node.remove());
+        const buttonRect = button.getBoundingClientRect();
+        const centerX = buttonRect.left + buttonRect.width / 2;
+        const centerY = buttonRect.top + buttonRect.height / 2;
+        const glyphs = ["ph-heart", "ph-music-note", "ph-sparkle", "ph-music-notes", "ph-heart", "ph-music-note"];
+        const colors = ["#FF4F72", "#E9B949", "#FF8CA1", "#FFD77A", "#FF4F72", "#FFB3C2"];
+        const particles = [];
+        for (let index = 0; index < 6; index += 1) {
+          const particle = document.createElement("span");
+          particle.className = "like-particle is-fixed";
+          const angle = (-90 + (index - 2.5) * 24) * (Math.PI / 180);
+          const distance = 23 + (index % 3) * 6;
+          particle.innerHTML =
+            '<i class="ph-fill ' + glyphs[index] + '"></i>';
+          particle.style.left = centerX + "px";
+          particle.style.top = centerY + "px";
+          particle.style.zIndex = "9500";
+          particle.style.setProperty(
+            "--particle-x",
+            (Math.cos(angle) * distance).toFixed(1) + "px"
+          );
+          particle.style.setProperty(
+            "--particle-y",
+            (Math.sin(angle) * distance).toFixed(1) + "px"
+          );
+          particle.style.setProperty(
+            "--particle-rotate",
+            (index % 2 ? 28 : -24) + "deg"
+          );
+          particle.style.setProperty("--particle-color", colors[index]);
+          particle.style.setProperty(
+            "--particle-size",
+            12 + (index % 3) * 2 + "px"
+          );
+          document.body.appendChild(particle);
+          particles.push(particle);
+        }
+        window.setTimeout(() => {
+          particles.forEach((particle) => particle.remove());
+          button.classList.remove("is-liking");
+        }, 560);
+      }
+
       function likeCurrentTrack() {
         if (activeTrackLiked || !activeProfilePlayer) return;
         const player = activeProfilePlayer;
         activeTrackLiked = true;
         LIKED_TRACK_IDS.add(friendTargetId(player));
-        selectionHaptic();
+        mediumHaptic();
         updateTrackLikeButton();
+        playTrackLikeMagic($("#trackLikeBtn"));
         trackEvent("track_like", {
           title: player.track?.title || "",
           artist: player.track?.artist || ""
@@ -14777,6 +15737,8 @@
         const card = $("#profileCard");
         window.clearTimeout(profileCloseTimer);
         card.classList.remove("is-closing");
+        card.style.removeProperty("transform");
+        card.style.removeProperty("transition");
         const avatar = $("#profileAvatar");
         card.style.setProperty("--profile-glow", player.gradient[0]);
         avatar.classList.toggle("has-photo", Boolean(player.photoUrl));
@@ -14811,6 +15773,7 @@
         updateFriendAction(player);
         updateThoughtReplyUI(player);
         updateSelfCardControls(player);
+        renderProfileTrophyShowcase(player);
         card.classList.toggle("is-self", Boolean(player.isSelf));
         if (!player.isSelf) {
           $("#friendActionBtn").hidden = false;
@@ -15031,7 +15994,7 @@
         if (name !== "profile" && activeSheet) closeAllSheets();
         if (name === "city") renderCityPicker();
         if (name === "shop") renderShop();
-        if (name === "ether") renderEtherScreen();
+        if (name === "trophies") renderTrophiesScreen();
         if (name === "signals") {
           newSignals = 0;
           SIGNAL_DATA.forEach((signal) => {
@@ -15044,7 +16007,7 @@
         if (name === "profile") renderProfileScreen();
 
         const index =
-          name === "ether" ? 1 : name === "signals" ? 2 : name === "profile" ? 3 : 0;
+          name === "trophies" ? 1 : name === "signals" ? 2 : name === "profile" ? 3 : 0;
         setDockActive(index);
         if (isMap) window.setTimeout(updateMarkersVisibility, 30);
         updateThemeToggleVisibility();
@@ -15094,8 +16057,8 @@
           showScreen("city");
           return;
         }
-        if (action === "ether") {
-          showScreen("ether");
+        if (action === "trophies") {
+          showScreen("trophies");
           return;
         }
         if (action === "signals") {
@@ -15682,7 +16645,8 @@
             title: PROFILE_MUSIC.title,
             artist: PROFILE_MUSIC.artist,
             cover: PROFILE_MUSIC.cover,
-            previewUrl: PROFILE_MUSIC.previewUrl
+            previewUrl: PROFILE_MUSIC.previewUrl,
+            trophyShowcase: TROPHY_STATE.showcase.slice(0, 3)
           },
           active_effect: firstActiveShopEffect(),
           is_real: true,
@@ -15706,6 +16670,9 @@
         if (presenceSchemaReady) {
           payload.last_seen = new Date().toISOString();
           payload.is_online = true;
+        }
+        if (trophySchemaReady) {
+          payload.trophy_showcase = TROPHY_STATE.showcase.slice(0, 3);
         }
         return payload;
       }
@@ -16571,6 +17538,492 @@
         }
       }
 
+      function trophyName(def) {
+        return currentLang === "en" ? def.nameEn : def.name;
+      }
+
+      function trophyCondition(def) {
+        return currentLang === "en" ? def.conditionEn : def.condition;
+      }
+
+      function trophyRarity(def) {
+        return currentLang === "en" ? def.rarityEn : def.rarity;
+      }
+
+      function trophyIcon(def, className = "") {
+        return (
+          '<i class="ph-duotone ' +
+          def.icon +
+          (className ? " " + className : "") +
+          '" style="color:' +
+          def.color +
+          '" aria-hidden="true"></i>'
+        );
+      }
+
+      function trophyDateKey(date = new Date()) {
+        return (
+          date.getFullYear() +
+          "-" +
+          String(date.getMonth() + 1).padStart(2, "0") +
+          "-" +
+          String(date.getDate()).padStart(2, "0")
+        );
+      }
+
+      function saveTrophyState() {
+        try {
+          localStorage.setItem(TROPHY_STORAGE_KEY, JSON.stringify(TROPHY_STATE));
+        } catch (e) {}
+      }
+
+      function recordTrophyVisit() {
+        const today = trophyDateKey();
+        if (TROPHY_STATE.lastVisit === today) {
+          return false;
+        }
+        const yesterdayDate = new Date();
+        yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+        const yesterday = trophyDateKey(yesterdayDate);
+        TROPHY_STATE.streak =
+          TROPHY_STATE.lastVisit === yesterday
+            ? (Number(TROPHY_STATE.streak) || 0) + 1
+            : 1;
+        TROPHY_STATE.lastVisit = today;
+        if (new Date().getHours() < 6) {
+          TROPHY_STATE.unlocked.night = true;
+        }
+        saveTrophyState();
+        return true;
+      }
+
+      function trophyProgressFor(def) {
+        switch (def.metric) {
+          case "alpha":
+            return homeCity ? 1 : 0;
+          case "music":
+            return Number(TROPHY_STATE.counters.music) || 0;
+          case "social":
+            return FRIEND_IDS.size;
+          case "streak":
+            return Number(TROPHY_STATE.streak) || 0;
+          case "thoughts":
+            return Number(TROPHY_STATE.counters.thoughts) || 0;
+          case "night":
+            return TROPHY_STATE.unlocked.night || new Date().getHours() < 6
+              ? 1
+              : 0;
+          default:
+            return 0;
+        }
+      }
+
+      function unlockedTrophyIds() {
+        return TROPHY_DEFS.filter((def) => TROPHY_STATE.unlocked[def.id]).map(
+          (def) => def.id
+        );
+      }
+
+      function evaluateTrophies({ sync = true, render = true } = {}) {
+        let changed = recordTrophyVisit();
+        if (homeCity && !TROPHY_STATE.unlocked.alpha) {
+          TROPHY_STATE.unlocked.alpha = true;
+          changed = true;
+        }
+        TROPHY_DEFS.forEach((def) => {
+          if (trophyProgressFor(def) >= def.target && !TROPHY_STATE.unlocked[def.id]) {
+            TROPHY_STATE.unlocked[def.id] = true;
+            changed = true;
+          }
+        });
+        const unlocked = unlockedTrophyIds();
+        const cleanShowcase = TROPHY_STATE.showcase
+          .filter((id) => unlocked.includes(id))
+          .filter((id, index, list) => list.indexOf(id) === index)
+          .slice(0, 3);
+        if (cleanShowcase.length !== TROPHY_STATE.showcase.length) {
+          changed = true;
+        }
+        TROPHY_STATE.showcase = cleanShowcase;
+        if (!TROPHY_STATE.showcase.length && !TROPHY_STATE.showcaseInitialized) {
+          for (const id of unlocked) {
+            if (TROPHY_STATE.showcase.length >= 3) break;
+            TROPHY_STATE.showcase.push(id);
+            changed = true;
+          }
+          TROPHY_STATE.showcaseInitialized = true;
+          changed = true;
+        }
+        if (changed) {
+          saveTrophyState();
+          if (sync && homeCity) schedulePlayerSync();
+        }
+        if (render && activeScreen === "trophies") {
+          renderTrophiesScreen();
+        }
+        if (activeProfilePlayer) {
+          renderProfileTrophyShowcase(activeProfilePlayer);
+        }
+        return changed;
+      }
+
+      function trophyRankFor(count) {
+        const ranks =
+          currentLang === "en"
+            ? [
+                { min: 0, title: "Pathfinder" },
+                { min: 3, title: "Explorer" },
+                { min: 5, title: "Keeper" },
+                { min: 6, title: "Legend" }
+              ]
+            : [
+                { min: 0, title: "Первопроходец" },
+                { min: 3, title: "Исследователь" },
+                { min: 5, title: "Хранитель" },
+                { min: 6, title: "Легенда" }
+              ];
+        let index = 0;
+        ranks.forEach((rank, rankIndex) => {
+          if (count >= rank.min) index = rankIndex;
+        });
+        return {
+          index,
+          current: ranks[index],
+          next: ranks[index + 1] || null,
+          progress: ranks[index + 1]
+            ? Math.min(
+                1,
+                (count - ranks[index].min) /
+                  (ranks[index + 1].min - ranks[index].min)
+              )
+            : 1
+        };
+      }
+
+      function renderTrophiesScreen() {
+        if (!document.querySelector("#trophiesScreen")) return;
+        evaluateTrophies({ sync: true, render: false });
+        const unlocked = unlockedTrophyIds();
+        const count = unlocked.length;
+        const rank = trophyRankFor(count);
+        const level = document.querySelector("#trophyRankLevel");
+        const title = document.querySelector("#trophyRankTitle");
+        const sub = document.querySelector("#trophyRankSub");
+        const fill = document.querySelector("#trophyRankFill");
+        const streak = document.querySelector("#trophyStreakStat");
+        const friends = document.querySelector("#trophyFriendsStat");
+        const total = document.querySelector("#trophyCountStat");
+        const collectionMeta = document.querySelector("#trophyCollectionMeta");
+        if (level) {
+          level.textContent =
+            currentLang === "en"
+              ? "LEVEL " + (rank.index + 1)
+              : "УРОВЕНЬ " + (rank.index + 1);
+        }
+        if (title) title.textContent = rank.current.title;
+        if (sub) {
+          sub.textContent = rank.next
+            ? currentLang === "en"
+              ? "Next rank: " +
+                rank.next.title +
+                " · " +
+                Math.max(0, rank.next.min - count) +
+                " more"
+              : "До ранга «" +
+                rank.next.title +
+                "» — " +
+                Math.max(0, rank.next.min - count) +
+                " трофея"
+            : currentLang === "en"
+              ? "Maximum rank reached"
+              : "Максимальный ранг достигнут";
+        }
+        if (fill) fill.style.width = Math.round(rank.progress * 100) + "%";
+        if (streak) streak.textContent = String(TROPHY_STATE.streak || 0);
+        if (friends) friends.textContent = String(FRIEND_IDS.size);
+        if (total) total.textContent = String(count);
+        if (collectionMeta) collectionMeta.textContent = count + " / 6";
+        const nearMeta = document.querySelector("#trophyNearMeta");
+        if (nearMeta) nearMeta.textContent = currentLang === "en" ? "1–2 steps" : "1–2 шага";
+        renderTrophyShowcaseSlots();
+        renderTrophyNear();
+        renderTrophyGrid();
+      }
+
+      function renderTrophyShowcaseSlots() {
+        const wrap = document.querySelector("#trophyShowcaseSlots");
+        if (!wrap) return;
+        wrap.innerHTML = "";
+        for (let slot = 0; slot < 3; slot += 1) {
+          const def = TROPHY_BY_ID[TROPHY_STATE.showcase[slot]];
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "trophy-slot" + (def ? " is-filled" : "");
+          button.dataset.trophySlot = String(slot);
+          if (def) {
+            button.innerHTML =
+              '<span class="trophy-slot-icon">' +
+              trophyIcon(def) +
+              "</span><strong>" +
+              trophyName(def) +
+              "</strong><small>" +
+              trophyRarity(def) +
+              "</small>";
+          } else {
+            button.innerHTML =
+              '<span class="trophy-slot-add">+</span><strong>' +
+              (currentLang === "en" ? "Add" : "Добавить") +
+              "</strong><small>" +
+              (currentLang === "en" ? "trophy" : "трофей") +
+              "</small>";
+          }
+          button.addEventListener("click", () => openTrophyPicker(slot));
+          wrap.appendChild(button);
+        }
+      }
+
+      function renderTrophyNear() {
+        const wrap = document.querySelector("#trophyNearList");
+        if (!wrap) return;
+        const locked = TROPHY_DEFS.filter(
+          (def) => !TROPHY_STATE.unlocked[def.id]
+        )
+          .map((def) => ({
+            def,
+            progress: trophyProgressFor(def),
+            ratio: Math.min(1, trophyProgressFor(def) / def.target)
+          }))
+          .sort((a, b) => b.ratio - a.ratio)
+          .slice(0, 2);
+        wrap.innerHTML = "";
+        locked.forEach(({ def, progress, ratio }) => {
+          const card = document.createElement("button");
+          card.type = "button";
+          card.className = "trophy-near-card";
+          card.innerHTML =
+            '<div class="trophy-near-top"><span class="trophy-near-icon">' +
+            trophyIcon(def) +
+            "</span><div><strong>" +
+            trophyName(def) +
+            "</strong><small>" +
+            Math.min(progress, def.target) +
+            " / " +
+            def.target +
+            "</small></div></div>" +
+            '<div class="trophy-progress-track"><span class="trophy-progress-fill" style="width:' +
+            Math.round(ratio * 100) +
+            '%"></span></div>';
+          card.addEventListener("click", () => openTrophyDetail(def.id));
+          wrap.appendChild(card);
+        });
+      }
+
+      function renderTrophyGrid() {
+        const grid = document.querySelector("#trophyGrid");
+        if (!grid) return;
+        grid.innerHTML = "";
+        TROPHY_DEFS.forEach((def) => {
+          const unlocked = Boolean(TROPHY_STATE.unlocked[def.id]);
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "trophy-tile" + (unlocked ? "" : " is-locked");
+          button.dataset.trophyId = def.id;
+          button.style.setProperty("--trophy-glow", def.color + "24");
+          button.innerHTML =
+            '<span class="trophy-tile-icon">' +
+            trophyIcon(def) +
+            "</span>" +
+            (unlocked ? "" : '<span class="trophy-lock">🔒</span>') +
+            '<span class="trophy-tile-name">' +
+            trophyName(def) +
+            "</span>" +
+            '<span class="trophy-tile-meta">' +
+            (unlocked
+              ? trophyRarity(def)
+              : trophyProgressFor(def) + "/" + def.target) +
+            "</span>";
+          button.addEventListener("click", () => openTrophyDetail(def.id));
+          grid.appendChild(button);
+        });
+      }
+
+      function openTrophyDetail(id) {
+        const def = TROPHY_BY_ID[id];
+        const layer = document.querySelector("#trophyDetailLayer");
+        if (!def || !layer) return;
+        trophyDetailId = id;
+        const unlocked = Boolean(TROPHY_STATE.unlocked[id]);
+        const progress = Math.min(trophyProgressFor(def), def.target);
+        const icon = document.querySelector("#trophyDetailIcon");
+        const rarity = document.querySelector("#trophyDetailRarity");
+        const title = document.querySelector("#trophyDetailTitle");
+        const condition = document.querySelector("#trophyDetailCondition");
+        const fill = document.querySelector("#trophyDetailFill");
+        const progressText = document.querySelector("#trophyDetailProgressText");
+        const action = document.querySelector("#trophyDetailAction");
+        if (icon) icon.innerHTML = trophyIcon(def);
+        if (rarity) rarity.textContent = trophyRarity(def);
+        if (title) title.textContent = trophyName(def);
+        if (condition) condition.textContent = trophyCondition(def);
+        if (fill) {
+          fill.style.width =
+            Math.round((progress / def.target) * 100) + "%";
+        }
+        if (progressText) progressText.textContent = progress + "/" + def.target;
+        if (action) {
+          action.hidden = !unlocked;
+          const pinned = TROPHY_STATE.showcase.includes(id);
+          action.textContent = pinned
+            ? currentLang === "en"
+              ? "Remove from showcase"
+              : "Убрать из витрины"
+            : currentLang === "en"
+              ? "Pin to showcase"
+              : "Закрепить в витрине";
+          action.onclick = () => {
+            if (TROPHY_STATE.showcase.includes(id)) {
+              TROPHY_STATE.showcase = TROPHY_STATE.showcase.filter(
+                (item) => item !== id
+              );
+            } else if (TROPHY_STATE.showcase.length < 3) {
+              TROPHY_STATE.showcase.push(id);
+            } else {
+              TROPHY_STATE.showcase[2] = id;
+            }
+            TROPHY_STATE.showcase = [...new Set(TROPHY_STATE.showcase)].slice(0, 3);
+            saveTrophyState();
+            schedulePlayerSync();
+            renderTrophiesScreen();
+            if (activeProfilePlayer) renderProfileTrophyShowcase(activeProfilePlayer);
+            openTrophyDetail(id);
+          };
+        }
+        layer.hidden = false;
+        layer.setAttribute("aria-hidden", "false");
+        requestAnimationFrame(() => layer.classList.add("is-open"));
+      }
+
+      function closeTrophyDetail() {
+        const layer = document.querySelector("#trophyDetailLayer");
+        if (!layer) return;
+        layer.classList.remove("is-open");
+        layer.setAttribute("aria-hidden", "true");
+        window.setTimeout(() => {
+          if (!layer.classList.contains("is-open")) layer.hidden = true;
+        }, 220);
+      }
+
+      function openTrophyPicker(slot) {
+        const layer = document.querySelector("#trophyPickerLayer");
+        const list = document.querySelector("#trophyPickerList");
+        if (!layer || !list) return;
+        trophyPickerSlot = slot;
+        const pickerTitle = document.querySelector("#trophyPickerTitle");
+        if (pickerTitle) {
+          pickerTitle.textContent =
+            currentLang === "en" ? "Choose a trophy" : "Выбери трофей";
+        }
+        list.innerHTML = "";
+        const unlocked = TROPHY_DEFS.filter(
+          (def) => TROPHY_STATE.unlocked[def.id]
+        );
+        unlocked.forEach((def) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "trophy-picker-item";
+          button.innerHTML =
+            '<span class="trophy-tile-icon">' +
+            trophyIcon(def) +
+            "</span><span><strong>" +
+            trophyName(def) +
+            "</strong><small>" +
+            trophyRarity(def) +
+            "</small></span>";
+          button.addEventListener("click", () => {
+            const next = TROPHY_STATE.showcase.slice(0, 3);
+            for (let i = 0; i < next.length; i += 1) {
+              if (next[i] === def.id && i !== slot) next[i] = null;
+            }
+            next[slot] = def.id;
+            TROPHY_STATE.showcase = next.filter(Boolean).slice(0, 3);
+            saveTrophyState();
+            schedulePlayerSync();
+            closeTrophyPicker();
+            renderTrophiesScreen();
+            if (activeProfilePlayer) renderProfileTrophyShowcase(activeProfilePlayer);
+          });
+          list.appendChild(button);
+        });
+        layer.hidden = false;
+        layer.setAttribute("aria-hidden", "false");
+        requestAnimationFrame(() => layer.classList.add("is-open"));
+      }
+
+      function closeTrophyPicker() {
+        const layer = document.querySelector("#trophyPickerLayer");
+        if (!layer) return;
+        layer.classList.remove("is-open");
+        layer.setAttribute("aria-hidden", "true");
+        window.setTimeout(() => {
+          if (!layer.classList.contains("is-open")) layer.hidden = true;
+        }, 220);
+      }
+
+      function renderProfileTrophyShowcase(player) {
+        const wrap = document.querySelector("#profileTrophyShowcase");
+        if (!wrap) return;
+        const ids = player?.isSelf
+          ? TROPHY_STATE.showcase
+          : Array.isArray(player?.trophyShowcase)
+            ? player.trophyShowcase
+            : [];
+        const defs = ids.map((id) => TROPHY_BY_ID[id]).filter(Boolean).slice(0, 3);
+        wrap.innerHTML = defs
+          .map(
+            (def) =>
+              '<span class="profile-trophy-chip" title="' +
+              trophyName(def) +
+              '">' +
+              trophyIcon(def) +
+              "</span>"
+          )
+          .join("");
+        wrap.hidden = defs.length === 0;
+      }
+
+      async function probeTrophySchema() {
+        if (!sb) return;
+        try {
+          const { error } = await sb
+            .from("players")
+            .select("trophy_showcase")
+            .limit(1);
+          trophySchemaReady = !error;
+        } catch (e) {
+          trophySchemaReady = false;
+        }
+        if (trophySchemaReady) {
+          evaluateTrophies({ sync: true, render: false });
+          if (homeCity) schedulePlayerSync();
+        }
+      }
+
+      function setupTrophiesUI() {
+        document
+          .querySelector("#trophyDetailClose")
+          ?.addEventListener("click", closeTrophyDetail);
+        document
+          .querySelector("#trophyDetailBackdrop")
+          ?.addEventListener("click", closeTrophyDetail);
+        document
+          .querySelector("#trophyPickerClose")
+          ?.addEventListener("click", closeTrophyPicker);
+        document
+          .querySelector("#trophyPickerBackdrop")
+          ?.addEventListener("click", closeTrophyPicker);
+        probeTrophySchema();
+      }
+
       let envelopeSending = false;
       let envelopeLastHaptic = 0;
       let envelopeLastLength = 0;
@@ -16583,6 +18036,41 @@
         if (!input || !count || !send) return;
         count.textContent = input.value.length + "/60";
         send.disabled = envelopeSending || !input.value.trim();
+      }
+
+      function ensureEnvelopeFxNodes(reset = false) {
+        const layer = $("#envelopeLayer");
+        if (!layer) return { flight: null, trail: null, splash: null };
+        if (reset) {
+          ["#envelopeFlight", "#envelopeTrail", "#envelopeSplash"].forEach(
+            (selector) => document.querySelector(selector)?.remove()
+          );
+        }
+        let flight = $("#envelopeFlight");
+        if (!flight) {
+          flight = document.createElement("div");
+          flight.className = "envelope-flight";
+          flight.id = "envelopeFlight";
+          flight.setAttribute("aria-hidden", "true");
+          layer.appendChild(flight);
+        }
+        let trail = $("#envelopeTrail");
+        if (!trail) {
+          trail = document.createElement("div");
+          trail.className = "envelope-trail";
+          trail.id = "envelopeTrail";
+          trail.setAttribute("aria-hidden", "true");
+          layer.appendChild(trail);
+        }
+        let splash = $("#envelopeSplash");
+        if (!splash) {
+          splash = document.createElement("div");
+          splash.className = "envelope-splash";
+          splash.id = "envelopeSplash";
+          splash.setAttribute("aria-hidden", "true");
+          layer.appendChild(splash);
+        }
+        return { flight, trail, splash };
       }
 
       function openEnvelopeModal() {
@@ -16618,6 +18106,7 @@
         $("#envelopeCard")?.classList.remove("is-sealing", "is-sending");
         if (send) send.disabled = true;
         if (close) close.hidden = false;
+        ensureEnvelopeFxNodes(true);
         if (layer) {
           layer.hidden = false;
           layer.setAttribute("aria-hidden", "false");
@@ -16658,9 +18147,10 @@
       function playEnvelopeFlight() {
         const layer = $("#envelopeLayer");
         const card = $("#envelopeCard");
-        const flight = $("#envelopeFlight");
-        const trail = $("#envelopeTrail");
-        const splash = $("#envelopeSplash");
+        const fx = ensureEnvelopeFxNodes(false);
+        const flight = fx.flight;
+        const trail = fx.trail;
+        const splash = fx.splash;
         const target = envelopeTargetElement();
         if (!layer || !card || !flight || !trail) return;
         const targetRect = target?.getBoundingClientRect();
@@ -16753,11 +18243,9 @@
           }
         );
         const finish = () => {
-          flight.hidden = true;
-          trail.hidden = true;
-          flight.style.cssText = "";
-          trail.style.cssText = "";
           trailAnimation.cancel();
+          flight.remove();
+          trail.remove();
           card.classList.remove("is-sending", "is-sealing");
           envelopeSending = false;
           $("#envelopeInput")?.blur();
@@ -16803,9 +18291,8 @@
               }
             );
             splashAnimation.onfinish = () => {
-              splash.hidden = true;
-              splash.style.cssText = "";
               splashAnimation.cancel();
+              splash.remove();
             };
           }
         };
@@ -17667,6 +19154,13 @@
         MY_PROFILE.statusType = type;
         MY_PROFILE.statusText = text;
         MY_PROFILE.statusUpdatedAt = type ? new Date().toISOString() : null;
+        if (type === "text" && text && text !== TROPHY_STATE.lastThought) {
+          TROPHY_STATE.lastThought = text;
+          TROPHY_STATE.counters.thoughts =
+            (Number(TROPHY_STATE.counters.thoughts) || 0) + 1;
+          saveTrophyState();
+          evaluateTrophies({ sync: true });
+        }
         renderMicroStatusCard();
         updateSelfMicroStatus();
         syncSelfCard({ status: true });
@@ -18329,6 +19823,7 @@
           audio.removeAttribute("src");
           audio.load();
         }
+        const previousTitle = PROFILE_MUSIC.title;
         PROFILE_MUSIC.title = track.trackName || "Без названия";
         PROFILE_MUSIC.artist = track.artistName || "";
         PROFILE_MUSIC.cover = track.artwork
@@ -18337,6 +19832,12 @@
             ? track.artworkUrl100.replace("100x100bb", "200x200bb")
             : "";
         PROFILE_MUSIC.previewUrl = track.previewUrl || "";
+        if (previousTitle !== PROFILE_MUSIC.title) {
+          TROPHY_STATE.counters.music =
+            (Number(TROPHY_STATE.counters.music) || 0) + 1;
+          saveTrophyState();
+          evaluateTrophies({ sync: true });
+        }
         closeSheet("music");
         renderMusicWidget();
         schedulePlayerSync();
@@ -19210,19 +20711,12 @@
         }, 140);
       });
 
-      $("#eventConnect").addEventListener("click", () => {
-        eventConnected = !eventConnected;
-        successHaptic();
-        updateEventButton();
-      });
-
       setDockActive(0);
       setSegmentUI("friends");
       bindDockPhysics();
       updateStarBalance();
       startSignalsTimer();
       startHomeTimer();
-      startEventTimer();
       startPlayerRotationTimer();
       initLanguage();
       setupThemeToggle();
@@ -19230,6 +20724,7 @@
       setupMicroStatusUI();
       setupStressUI();
       setupProfileUI();
+      setupTrophiesUI();
       setupOnboarding();
       setupPresenceLifecycle();
       setupAlphaGate();
@@ -19256,7 +20751,10 @@
       }, 4000);
       lockAppUntilHome();
       initSupabaseRealtime();
-      loadFriendships().then(() => acceptInviteParam());
+      loadFriendships().then(() => {
+        acceptInviteParam();
+        evaluateTrophies({ sync: true });
+      });
       probeStatusSchema();
       bootstrapApp();
     })();
