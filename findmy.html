@@ -90,8 +90,7 @@
       inset: 0;
       width: 100vw;
       height: var(--tg-viewport-height, 100dvh);
-      background:
-        radial-gradient(circle at 50% 50%, #f8fbff 0%, #dfeeff 65%, #cbe3ff 100%);
+      background: #9BE082;
     }
 
     .map-atmosphere {
@@ -10777,49 +10776,49 @@
 
       const MAP_THEMES = {
         light: {
-          background: "#f5f4ef",
-          globeLand: "#e8f0e1",
-          water: "#3898f5",
-          waterDeep: "#3898f5",
-          waterMid: "#3898f5",
-          waterAqua: "#3898f5",
-          park: "#cfe6c4",
-          parkNear: "#cfe6c4",
-          wood: "#bad9b1",
-          woodNear: "#bad9b1",
-          grass: "#e4f0dc",
-          parkEdge: "#c4ddb8",
-          cream: "#e4f0dc",
+          background: "#9BE082",
+          globeLand: "#9BE082",
+          water: "#79CCF4",
+          waterDeep: "#79CCF4",
+          waterMid: "#79CCF4",
+          waterAqua: "#79CCF4",
+          park: "#6CC656",
+          parkNear: "#6CC656",
+          wood: "#6CC656",
+          woodNear: "#6CC656",
+          grass: "#6CC656",
+          parkEdge: "#58B443",
+          cream: "#9BE082",
           road: "#ffffff",
-          majorRoad: "#f7d08a",
-          casing: "#e4e2dc",
-          majorCasing: "#e5b96c",
-          minorCasing: "#e4e2dc",
-          path: "#f6f2e9",
-          building: "#eae6df",
-          buildingEdge: "#d5cfc4",
-          boundary: "#cbd5c5",
-          label: "#5c6a60",
-          labelStrong: "#26362b",
-          halo: "#f8fbf4",
-          waterLabel: "#1f6fc4",
-          roadLabel: "#7a8178",
-          cemetery: "#e6efdf",
-          hospital: "#f3f7f2",
-          sand: "#f0eadc",
-          ice: "#f0f6fa",
+          majorRoad: "#ffffff",
+          casing: "#CBE8C1",
+          majorCasing: "#CBE8C1",
+          minorCasing: "#CBE8C1",
+          path: "#F7FFF5",
+          building: "#F4F0E7",
+          buildingEdge: "#DCD5C7",
+          boundary: "#9DBD91",
+          label: "#1A1F26",
+          labelStrong: "#1A1F26",
+          halo: "#FFFFFF",
+          waterLabel: "#1F6FC4",
+          roadLabel: "#52604E",
+          cemetery: "#7FC96C",
+          hospital: "#F5F7EF",
+          sand: "#EADFC0",
+          ice: "#E9F7FF",
           lightColor: "#ffffff",
-          lightIntensity: 0.55,
-          fogColor: "#4da3ff",
-          fogHigh: "#8ec8ff",
-          fogSpace: "#dcefff",
+          lightIntensity: 0.62,
+          fogColor: "#7CC8F5",
+          fogHigh: "#B9E4FF",
+          fogSpace: "#E4F5FF",
           fogHorizon: 0.14,
           fogStar: 0,
-          atmosphere: "#4da3ff",
-          atmosphereSpace: "#d7ecff",
-          skyColor: "#4da3ff",
-          horizonColor: "#d7ecff",
-          skyFog: "#4da3ff",
+          atmosphere: "#79CCF4",
+          atmosphereSpace: "#DDF3FF",
+          skyColor: "#79CCF4",
+          horizonColor: "#DDF3FF",
+          skyFog: "#79CCF4",
           skyGroundBlend: 0.08,
           skyHorizonBlend: 0.42,
           skyHorizonBlendTop: 0.56,
@@ -12298,6 +12297,26 @@
           "trunk", COLORS.majorCasing,
           COLORS.minorCasing
         ];
+        const cityTextSize = [
+          "interpolate", ["exponential", 1.2], ["zoom"],
+          4, 13, 7, 15.5, 11, 20
+        ];
+        const capitalTextSize = [
+          "interpolate", ["exponential", 1.2], ["zoom"],
+          4, 14, 7, 17, 11, 22
+        ];
+        const countryTextSize = [
+          "interpolate", ["linear"], ["zoom"],
+          1, 10, 4, 18
+        ];
+        const townTextSize = [
+          "interpolate", ["exponential", 1.2], ["zoom"],
+          7, 12.5, 11, 15
+        ];
+        const villageTextSize = [
+          "interpolate", ["exponential", 1.2], ["zoom"],
+          7, 10.5, 11, 13
+        ];
         setPaint("background", "background-color", COLORS.background);
         setPaint("background", "background-opacity", 1);
 
@@ -12460,23 +12479,40 @@
               } catch (e) {}
             }
             if (id.startsWith("label_")) {
+              const isCapital = id === "label_city_capital";
+              const isCity = id === "label_city";
+              const isCountry = id.startsWith("label_country");
+              const isTown = id === "label_town";
+              const isVillage = id === "label_village";
               setPaint(
                 id,
                 "text-color",
-                id === "label_state"
+                id === "label_state" || id === "label_other"
                   ? COLORS.label
-                  : id === "label_city" || id === "label_city_capital"
-                    ? COLORS.labelStrong
-                    : id.startsWith("label_country")
-                      ? COLORS.labelStrong
-                      : COLORS.label
+                  : COLORS.labelStrong
               );
               setPaint(id, "text-halo-color", COLORS.halo);
-              setPaint(id, "text-halo-width", 1.2);
+              setPaint(id, "text-halo-width", 2.2);
+              setPaint(id, "text-halo-blur", 0.5);
+              if (isCity || isCapital || isCountry || isTown || isVillage) {
+                setLayout(id, "text-font", ["Noto Sans Bold"]);
+              }
+              if (isCapital) {
+                setLayout(id, "text-size", capitalTextSize);
+              } else if (isCity) {
+                setLayout(id, "text-size", cityTextSize);
+              } else if (isCountry) {
+                setLayout(id, "text-size", countryTextSize);
+              } else if (isTown) {
+                setLayout(id, "text-size", townTextSize);
+              } else if (isVillage) {
+                setLayout(id, "text-size", villageTextSize);
+              }
             } else if (id.startsWith("place_")) {
-              setPaint(id, "text-color", COLORS.label);
+              setPaint(id, "text-color", COLORS.labelStrong);
               setPaint(id, "text-halo-color", COLORS.halo);
-              setPaint(id, "text-halo-width", 1.2);
+              setPaint(id, "text-halo-width", 2.2);
+              setPaint(id, "text-halo-blur", 0.5);
             } else if (id.startsWith("water_name")) {
               setPaint(id, "text-color", COLORS.waterLabel);
               setPaint(id, "text-halo-color", COLORS.halo);
