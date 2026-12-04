@@ -10806,24 +10806,24 @@
           cemetery: "#7FC96C",
           hospital: "#F5F7EF",
           sand: "#EFE2BA",
-          ice: "#E9F7FF",
+          ice: "#F4F8FB",
           lightColor: "#ffffff",
           lightIntensity: 0.62,
-          fogColor: "#79CCF4",
-          fogHigh: "#D8F1FF",
-          fogSpace: "#0B101B",
+          fogColor: "#BEE3F8",
+          fogHigh: "#F5FAFF",
+          fogSpace: "#E8F4FC",
           fogHorizon: 0.14,
           fogStar: 0,
-          atmosphere: "#79CCF4",
-          atmosphereSpace: "#0B101B",
-          space: "#0B101B",
-          skyColor: "#79CCF4",
-          horizonColor: "#D8F1FF",
-          skyFog: "#79CCF4",
+          atmosphere: "#BEE3F8",
+          atmosphereSpace: "#E8F4FC",
+          space: "#E8F4FC",
+          skyColor: "#BEE3F8",
+          horizonColor: "#F5FAFF",
+          skyFog: "#BEE3F8",
           skyGroundBlend: 0.08,
           skyHorizonBlend: 0.42,
           skyHorizonBlendTop: 0.56,
-          atmosphereBlend: 1
+          atmosphereBlend: 0.35
         },
         dark: {
           background: "#1e2a42",
@@ -12158,7 +12158,7 @@
         map.on("load", onMapLoad);
         map.on("style.load", () => {
           applyMapTheme();
-          ensureTerrainRelief();
+          ensureHillshade();
         });
         map.on("click", () => {
           closeSelfActions();
@@ -12171,7 +12171,7 @@
           resetOrbitCamera();
           scheduleMarkerSync(150);
           updateMapAtmosphere();
-          syncTerrainForZoom();
+          updateHillshadeForZoom();
         });
         map.on("move", () => {
           ensureOrbitFlat();
@@ -12208,7 +12208,7 @@
         map.setProjection({ type: "globe" });
         map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
         applyMapTheme();
-        ensureTerrainRelief();
+        ensureHillshade();
         try {
           map.setLayerZoomRange("label_city", 2, 24);
           map.setLayerZoomRange("label_city_capital", 2, 24);
@@ -12425,8 +12425,11 @@
               setPaint(id, "fill-color", COLORS.hospital);
             } else if (id === "landcover_sand") {
               setPaint(id, "fill-color", COLORS.sand);
-            } else if (id === "landcover_ice") {
+            } else if (id.includes("glacier") || id.includes("ice")) {
               setPaint(id, "fill-color", COLORS.ice);
+              setPaint(id, "fill-opacity", 1);
+              setPaint(id, "fill-antialias", true);
+              setPaint(id, "fill-outline-color", "transparent");
             } else if (id === "building") {
               setPaint(id, "fill-color", COLORS.building);
               setPaint(id, "fill-opacity", buildingOpacity);
@@ -12579,9 +12582,18 @@
         } catch (e) {}
       }
 
-      function ensureTerrainRelief() {
+      function ensureHillshade() {
         if (!map) return;
         try {
+          if (map.getLayer("terrain-color-relief")) {
+            map.removeLayer("terrain-color-relief");
+          }
+          if (map.getSource("terrain-dem-relief")) {
+            map.removeSource("terrain-dem-relief");
+          }
+          if (typeof map.setTerrain === "function" && map.getTerrain()) {
+            map.setTerrain(null);
+          }
           if (!map.getSource("terrain-dem")) {
             map.addSource("terrain-dem", {
               type: "raster-dem",
@@ -12590,99 +12602,50 @@
               ],
               encoding: "terrarium",
               tileSize: 256,
-              maxzoom: 15
-            });
-          }
-          if (!map.getSource("terrain-dem-relief")) {
-            map.addSource("terrain-dem-relief", {
-              type: "raster-dem",
-              tiles: [
-                "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/{z}/{x}/{y}.png"
-              ],
-              encoding: "terrarium",
-              tileSize: 256,
-              maxzoom: 15
+              maxzoom: 8
             });
           }
           const beforeId = map.getStyle().layers?.find(
             (layer) => layer.id === "water"
           )?.id;
-          if (!map.getLayer("terrain-color-relief")) {
-            try {
-              map.addLayer(
-                {
-                  id: "terrain-color-relief",
-                  type: "color-relief",
-                  source: "terrain-dem-relief",
-                  paint: {
-                    "color-relief-color": [
-                      "interpolate",
-                      ["linear"],
-                      ["elevation"],
-                      -100,
-                      "#9BE082",
-                      0,
-                      "#9BE082",
-                      300,
-                      "#9BE082",
-                      1200,
-                      "#C8DC8E",
-                      2800,
-                      "#C4B8A6",
-                      3800,
-                      "#F8FAFC"
-                    ],
-                    "color-relief-opacity": 0.62
-                  }
-                },
-                beforeId
-              );
-            } catch (error) {
-              console.warn("Color relief:", error?.message || error);
-            }
-          }
           if (!map.getLayer("terrain-hillshade")) {
-            try {
-              map.addLayer(
-                {
-                  id: "terrain-hillshade",
-                  type: "hillshade",
-                  source: "terrain-dem-relief",
-                  paint: {
-                    "hillshade-exaggeration": 0.65,
-                    "hillshade-shadow-color": "#5C665A",
-                    "hillshade-highlight-color": "#FFFFFF",
-                    "hillshade-illumination-anchor": "viewport"
-                  }
-                },
-                beforeId
-              );
-            } catch (error) {
-              console.warn("Hillshade:", error?.message || error);
-            }
+            map.addLayer(
+              {
+                id: "terrain-hillshade",
+                type: "hillshade",
+                source: "terrain-dem",
+                paint: {
+                  "hillshade-exaggeration": 0.25,
+                  "hillshade-shadow-color": "#5B9E48",
+                  "hillshade-highlight-color": "#C8F2B8",
+                  "hillshade-illumination-anchor": "viewport"
+                }
+              },
+              beforeId
+            );
           }
-          if (typeof map.setTerrain === "function") {
-            syncTerrainForZoom();
-          }
+          updateHillshadeForZoom();
         } catch (error) {
-          console.warn("Terrain:", error?.message || error);
+          console.warn("Hillshade:", error?.message || error);
         }
       }
 
-      function syncTerrainForZoom() {
-        if (!map || typeof map.setTerrain !== "function") return;
-        if (!map.getSource("terrain-dem")) return;
-        const shouldEnable = map.getZoom() >= 11;
-        const isEnabled = Boolean(map.getTerrain && map.getTerrain());
+      function updateHillshadeForZoom() {
+        if (!map || !map.getLayer("terrain-hillshade")) return;
+        const zoom = map.getZoom();
+        const fade = zoom <= 8.5 ? 1 : zoom >= 10 ? 0 : (10 - zoom) / 1.5;
         try {
-          if (shouldEnable && !isEnabled) {
-            map.setTerrain({ source: "terrain-dem", exaggeration: 1.4 });
-          } else if (!shouldEnable && isEnabled) {
-            map.setTerrain(null);
-          }
-        } catch (error) {
-          console.warn("Terrain zoom:", error?.message || error);
-        }
+          setLayout(
+            "terrain-hillshade",
+            "visibility",
+            zoom < 9.5 ? "visible" : "none"
+          );
+          map.setPaintProperty(
+            "terrain-hillshade",
+            "hillshade-exaggeration",
+            0.25 * Math.max(0, Math.min(1, fade))
+          );
+        } catch (e) {}
       }
 
       function applyMapTheme() {
@@ -12702,6 +12665,8 @@
       function updateMapAtmosphere() {
         const globe = Boolean(map && map.getZoom() < 5.2);
         document.body.classList.toggle("globe-atmosphere", globe);
+        setPaint("background", "background-color", COLORS.background);
+        setPaint("background", "background-opacity", 1);
         const mapElement = document.getElementById("map");
         if (mapElement) {
           const background = globe
