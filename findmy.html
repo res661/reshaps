@@ -7502,6 +7502,435 @@
       font-size: 14px;
     }
 
+    .avatar-trophy-accessory {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      z-index: 5;
+      display: grid;
+      place-items: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 8px;
+      border: 1.5px solid rgba(255, 255, 255, 0.96);
+      background: #ffffff;
+      box-shadow: 0 4px 12px rgba(20, 32, 52, 0.18);
+      font-size: 12px;
+      pointer-events: none;
+    }
+
+    .spatial-avatar .avatar-trophy-accessory {
+      top: 4px;
+      right: 4px;
+    }
+
+    .avatar-trophy-accessory .trophy-emoji {
+      font-size: 12px;
+    }
+
+    .trophy-emoji {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    /* ---------- Trophies v2 · strict iOS ---------- */
+    .trophies-screen {
+      background: #f5f6f8;
+    }
+
+    .trophies-screen > * {
+      flex-shrink: 0;
+    }
+
+    .trophy-topline {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 34px;
+      color: #8a8f98;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+    }
+
+    .trophy-topline b {
+      color: #1a1f26;
+      font-weight: 650;
+    }
+
+    .trophy-topline em {
+      margin: 0 4px;
+      color: #c2c5cb;
+      font-style: normal;
+    }
+
+    .trophy-section-head {
+      margin: 18px 2px 9px;
+    }
+
+    .trophy-section-head h2 {
+      font-size: 12px;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+    }
+
+    .trophy-section-head span {
+      color: #a0a4ab;
+      font-size: 10px;
+    }
+
+    .trophy-showcase {
+      gap: 12px;
+    }
+
+    .trophy-slot {
+      aspect-ratio: 1 / 1;
+      min-height: 0;
+      padding: 10px 8px;
+      gap: 6px;
+      border-radius: 20px;
+      border: 1px solid rgba(0, 0, 0, 0.05);
+      background: #ffffff;
+      box-shadow: none;
+      color: #8a8f98;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .trophy-slot.is-filled {
+      background: #ffffff;
+    }
+
+    .trophy-slot::after {
+      display: none;
+    }
+
+    .trophy-slot-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: #f5f6f8;
+      box-shadow: none;
+      font-size: 21px;
+    }
+
+    .trophy-slot strong {
+      font-size: 9px;
+      font-weight: 600;
+      color: #1a1f26;
+    }
+
+    .trophy-slot small {
+      font-size: 8px;
+      color: #a0a4ab;
+    }
+
+    .trophy-slot-add {
+      width: 38px;
+      height: 38px;
+      background: #f5f6f8;
+      box-shadow: none;
+      color: #a0a4ab;
+      font-weight: 300;
+    }
+
+    .trophy-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      padding-bottom: 12px;
+    }
+
+    .trophy-tile {
+      aspect-ratio: 1 / 1;
+      min-height: 0;
+      padding: 11px;
+      border-radius: 20px;
+      border: 1px solid rgba(0, 0, 0, 0.05);
+      background: #ffffff;
+      box-shadow: none;
+      justify-content: flex-start;
+    }
+
+    .trophy-tile::before {
+      display: none;
+    }
+
+    .trophy-tile.is-locked {
+      background: #eceef2;
+      border: 1px dashed rgba(26, 31, 38, 0.12);
+      box-shadow: none;
+    }
+
+    .trophy-tile-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: #f5f6f8;
+      box-shadow: none;
+      font-size: 17px;
+    }
+
+    .trophy-tile.is-locked .trophy-tile-icon {
+      filter: grayscale(1);
+      opacity: 0.34;
+    }
+
+    .trophy-tile-name {
+      margin-top: 14px;
+      font-size: 10px;
+      font-weight: 600;
+      line-height: 1.18;
+      color: #1a1f26;
+    }
+
+    .trophy-tile.is-locked .trophy-tile-name {
+      color: #8a8f98;
+      font-weight: 500;
+    }
+
+    .trophy-tile-meta {
+      margin-top: auto;
+      color: #a0a4ab;
+      font-size: 8px;
+      font-weight: 500;
+    }
+
+    .trophy-lock {
+      top: 10px;
+      right: 10px;
+      color: #a0a4ab;
+      font-size: 10px;
+    }
+
+    .trophy-gifts {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding: 1px 2px 4px;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .trophy-gifts::-webkit-scrollbar {
+      display: none;
+    }
+
+    .trophy-gift-card {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 9px;
+      min-width: 158px;
+      min-height: 58px;
+      padding: 9px 10px;
+      border-radius: 16px;
+      border: 1px solid rgba(0, 0, 0, 0.05);
+      background: #ffffff;
+      text-align: left;
+    }
+
+    .trophy-gift-card-icon {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: #f5f6f8;
+      font-size: 19px;
+    }
+
+    .trophy-gift-card strong {
+      display: block;
+      overflow: hidden;
+      max-width: 100px;
+      color: #1a1f26;
+      font-size: 10px;
+      font-weight: 600;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .trophy-gift-card small {
+      display: block;
+      margin-top: 2px;
+      color: #a0a4ab;
+      font-size: 8px;
+    }
+
+    .trophy-gift-placeholder {
+      width: 100%;
+      padding: 14px 15px;
+      border-radius: 16px;
+      border: 1px solid rgba(0, 0, 0, 0.05);
+      background: #ffffff;
+      color: #8a8f98;
+      font-size: 10px;
+      font-weight: 500;
+      line-height: 1.45;
+    }
+
+    .trophy-gift-placeholder.is-loading {
+      opacity: 0.55;
+    }
+
+    .trophy-detail-sheet {
+      align-items: flex-end;
+      padding: 0;
+    }
+
+    .trophy-detail-card {
+      width: min(100%, 420px);
+      max-height: min(78vh, 680px);
+      padding: 10px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+      border-radius: 28px 28px 0 0;
+      border: 1px solid rgba(0, 0, 0, 0.05);
+      border-bottom: 0;
+      background: #ffffff;
+      box-shadow: 0 -18px 50px rgba(20, 30, 50, 0.12);
+      text-align: left;
+      opacity: 1;
+      transform: translate3d(0, 102%, 0);
+    }
+
+    .trophy-detail-sheet.is-open .trophy-detail-card {
+      transform: translate3d(0, 0, 0);
+    }
+
+    .trophy-detail-card .sheet-handle {
+      margin-bottom: 18px;
+    }
+
+    .trophy-modal-close {
+      background: #f5f6f8;
+      color: #8a8f98;
+    }
+
+    .trophy-detail-preview {
+      display: grid;
+      place-items: center;
+      width: 72px;
+      height: 72px;
+      margin-bottom: 14px;
+      border-radius: 22px;
+      border: 1px solid rgba(233, 185, 73, 0.24);
+      background: #faf8f2;
+      font-size: 32px;
+      color: #9b7424;
+    }
+
+    .trophy-detail-preview.is-locked {
+      border-color: rgba(0, 0, 0, 0.06);
+      background: #eceef2;
+      color: #a0a4ab;
+    }
+
+    .trophy-detail-meta {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 6px;
+    }
+
+    .trophy-detail-status,
+    .trophy-detail-rarity {
+      display: inline-flex;
+      align-items: center;
+      min-height: 20px;
+      padding: 0 8px;
+      border-radius: 999px;
+      background: #f5f6f8;
+      color: #8a8f98;
+      font-size: 8px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    .trophy-detail-status.is-open {
+      background: rgba(233, 185, 73, 0.12);
+      color: #8a6a22;
+    }
+
+    .trophy-detail-rarity {
+      display: inline-flex;
+      color: #a0a4ab;
+      background: #f5f6f8;
+    }
+
+    .trophy-detail-card h2 {
+      margin: 0 0 6px;
+      color: #1a1f26;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.035em;
+      line-height: 1.08;
+    }
+
+    .trophy-detail-card p {
+      margin: 0 0 15px;
+      color: #8a8f98;
+      font-size: 11px;
+      font-weight: 450;
+      line-height: 1.45;
+    }
+
+    .trophy-detail-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+
+    .trophy-primary-action,
+    .trophy-secondary-action {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 650;
+    }
+
+    .trophy-primary-action {
+      background: #1a1f26;
+      color: #ffffff;
+    }
+
+    .trophy-secondary-action {
+      background: #f5f6f8;
+      color: #1a1f26;
+    }
+
+    .trophy-primary-action:disabled,
+    .trophy-secondary-action:disabled {
+      opacity: 0.35;
+    }
+
+    .trophy-picker-card {
+      width: min(100%, 380px);
+      padding: 20px;
+      border-radius: 24px;
+      background: #ffffff;
+    }
+
+    .trophy-picker-item {
+      border-radius: 14px;
+      background: #f5f6f8;
+    }
+
+    .trophy-picker-item .trophy-tile-icon {
+      width: 36px;
+      height: 36px;
+      background: #ffffff;
+    }
+
     /* ---------- Closed Alpha gate ---------- */
     .alpha-gate {
       position: fixed;
@@ -9275,55 +9704,52 @@
   </section>
 
   <section class="app-screen trophies-screen" id="trophiesScreen" aria-hidden="true">
-    <article class="trophy-rank-card">
-      <div class="trophy-rank-head">
-        <span class="trophy-eyebrow">Твой ранг</span>
-        <span class="trophy-rank-level" id="trophyRankLevel">УРОВЕНЬ 1</span>
-      </div>
-      <h1 class="trophy-rank-title" id="trophyRankTitle">Первопроходец</h1>
-      <p class="trophy-rank-sub" id="trophyRankSub">Собери 3 трофея до следующего ранга</p>
-      <div class="trophy-progress-track" aria-hidden="true">
-        <span class="trophy-progress-fill" id="trophyRankFill"></span>
-      </div>
-      <div class="trophy-stats">
-        <div class="trophy-stat"><strong id="trophyStreakStat">1</strong><span>Стрик</span></div>
-        <div class="trophy-stat"><strong id="trophyFriendsStat">0</strong><span>Друзья</span></div>
-        <div class="trophy-stat"><strong id="trophyCountStat">0</strong><span>Трофеи</span></div>
-      </div>
-    </article>
+    <div class="trophy-topline">
+      <span><b>Уровень <span id="trophyRankLevel">1</span></b> <em>•</em> <b id="trophyRankTitle">Первопроходец</b></span>
+      <span id="trophyCollectionMeta">1 / 12 открыто</span>
+    </div>
 
     <div class="trophy-section-head">
-      <h2>Витрина профиля</h2>
+      <h2>Витрина</h2>
       <span>3 слота</span>
     </div>
     <div class="trophy-showcase" id="trophyShowcaseSlots"></div>
 
     <div class="trophy-section-head">
-      <h2>Почти открыто</h2>
-      <span id="trophyNearMeta">1–2 шага</span>
+      <h2>Подарки Telegram</h2>
+      <span id="trophyGiftCount">0</span>
     </div>
-    <div class="trophy-near" id="trophyNearList"></div>
+    <div class="trophy-gifts" id="telegramGifts">
+      <div class="trophy-gift-placeholder is-loading">Загружаем подарки…</div>
+    </div>
 
     <div class="trophy-section-head">
-      <h2>Коллекция</h2>
-      <span id="trophyCollectionMeta">0 / 6</span>
+      <h2>Достижения</h2>
+      <span>Коллекция</span>
     </div>
     <div class="trophy-grid" id="trophyGrid"></div>
   </section>
 
-  <div class="trophy-modal" id="trophyDetailLayer" hidden aria-hidden="true">
+  <div class="trophy-modal trophy-detail-sheet" id="trophyDetailLayer" hidden aria-hidden="true">
     <button class="trophy-modal-backdrop" id="trophyDetailBackdrop" type="button" aria-label="Закрыть"></button>
-    <article class="trophy-modal-card" role="dialog" aria-modal="true" aria-labelledby="trophyDetailTitle">
+    <article class="trophy-modal-card trophy-detail-card" role="dialog" aria-modal="true" aria-labelledby="trophyDetailTitle">
+      <div class="sheet-handle" aria-hidden="true"></div>
       <button class="trophy-modal-close" id="trophyDetailClose" type="button" aria-label="Закрыть">✕</button>
-      <div class="trophy-modal-icon" id="trophyDetailIcon">🏆</div>
-      <span class="trophy-rarity" id="trophyDetailRarity">Редкий</span>
+      <div class="trophy-detail-preview" id="trophyDetailIcon"></div>
+      <div class="trophy-detail-meta">
+        <span class="trophy-detail-status" id="trophyDetailStatus">Открыто</span>
+        <span class="trophy-detail-rarity" id="trophyDetailRarity">Редкий</span>
+      </div>
       <h2 id="trophyDetailTitle"></h2>
       <p id="trophyDetailCondition"></p>
       <div class="trophy-modal-progress">
         <div class="trophy-progress-track"><span id="trophyDetailFill"></span></div>
         <span id="trophyDetailProgressText"></span>
       </div>
-      <button class="trophy-modal-action" id="trophyDetailAction" type="button">Закрепить в витрине</button>
+      <div class="trophy-detail-actions">
+        <button class="trophy-secondary-action" id="trophyDetailShowcase" type="button">На витрину</button>
+        <button class="trophy-primary-action" id="trophyDetailAvatar" type="button">На аватарку</button>
+      </div>
     </article>
   </div>
 
@@ -9331,7 +9757,7 @@
     <button class="trophy-modal-backdrop" id="trophyPickerBackdrop" type="button" aria-label="Закрыть"></button>
     <article class="trophy-modal-card trophy-picker-card" role="dialog" aria-modal="true" aria-labelledby="trophyPickerTitle">
       <button class="trophy-modal-close" id="trophyPickerClose" type="button" aria-label="Закрыть">✕</button>
-      <span class="trophy-eyebrow">Витрина</span>
+      <span class="trophy-detail-rarity">Витрина</span>
       <h2 id="trophyPickerTitle">Выбери трофей</h2>
       <div class="trophy-picker-list" id="trophyPickerList"></div>
     </article>
@@ -11577,6 +12003,90 @@
           conditionEn: "Open Reshaps after 00:00.",
           target: 1,
           metric: "night"
+        },
+        {
+          id: "host",
+          name: "Хранитель города",
+          nameEn: "City Keeper",
+          icon: "ph-buildings",
+          color: "#8A93A3",
+          rarity: "Ивент",
+          rarityEn: "Event",
+          condition: "Будущий городской ивент Reshaps.",
+          conditionEn: "A future Reshaps city event.",
+          target: 1,
+          metric: "future",
+          future: true
+        },
+        {
+          id: "collector",
+          name: "Коллекционер",
+          nameEn: "Collector",
+          icon: "ph-gift",
+          color: "#8A93A3",
+          rarity: "Ивент",
+          rarityEn: "Event",
+          condition: "Собрать коллекцию подарков Telegram.",
+          conditionEn: "Collect a set of Telegram gifts.",
+          target: 3,
+          metric: "gifts",
+          future: true
+        },
+        {
+          id: "voice",
+          name: "Голос района",
+          nameEn: "Neighborhood Voice",
+          icon: "ph-megaphone",
+          color: "#8A93A3",
+          rarity: "Ивент",
+          rarityEn: "Event",
+          condition: "Будущий социальный челлендж.",
+          conditionEn: "A future social challenge.",
+          target: 1,
+          metric: "future",
+          future: true
+        },
+        {
+          id: "season",
+          name: "Сезон 2026",
+          nameEn: "Season 2026",
+          icon: "ph-calendar-blank",
+          color: "#8A93A3",
+          rarity: "Сезон",
+          rarityEn: "Season",
+          condition: "Откроется в новом сезоне Reshaps.",
+          conditionEn: "Unlocks in the next Reshaps season.",
+          target: 1,
+          metric: "future",
+          future: true
+        },
+        {
+          id: "night_city",
+          name: "Огни города",
+          nameEn: "City Lights",
+          icon: "ph-lightbulb",
+          color: "#8A93A3",
+          rarity: "Ивент",
+          rarityEn: "Event",
+          condition: "Будущий ночной ивент на карте.",
+          conditionEn: "A future night event on the map.",
+          target: 1,
+          metric: "future",
+          future: true
+        },
+        {
+          id: "nomad",
+          name: "Кочевник",
+          nameEn: "Nomad",
+          icon: "ph-compass",
+          color: "#8A93A3",
+          rarity: "Ивент",
+          rarityEn: "Event",
+          condition: "Посетить несколько городов в одном сезоне.",
+          conditionEn: "Visit several cities in one season.",
+          target: 3,
+          metric: "future",
+          future: true
         }
       ];
       const TROPHY_BY_ID = Object.fromEntries(
@@ -11586,6 +12096,7 @@
         unlocked: {},
         counters: { music: 0, thoughts: 0 },
         showcase: [],
+        avatarTrophy: "",
         lastVisit: "",
         streak: 0,
         lastThought: "",
@@ -11618,6 +12129,58 @@
       let trophySchemaReady = false;
       let trophyDetailId = null;
       let trophyPickerSlot = null;
+      let TELEGRAM_GIFTS = [];
+      let telegramGiftsLoaded = false;
+      let telegramGiftsLoading = false;
+
+      function giftEntity(gift) {
+        return {
+          id: "gift:" + String(gift.id),
+          name: gift.name || "Telegram Gift",
+          nameEn: gift.name || "Telegram Gift",
+          icon: "ph-gift",
+          emoji: gift.emoji || "🎁",
+          color: "#B58A37",
+          rarity: gift.rarity || "Telegram Gift",
+          rarityEn: gift.rarity || "Telegram Gift",
+          condition:
+            "Коллекционный подарок из профиля Telegram. Его можно выставить на витрину или закрепить рядом с аватаркой.",
+          conditionEn:
+            "A collectible gift from your Telegram profile. Feature it on your showcase or beside your avatar.",
+          isGift: true
+        };
+      }
+
+      function entityForTrophyId(id) {
+        if (TROPHY_BY_ID[id]) return TROPHY_BY_ID[id];
+        const gift = TELEGRAM_GIFTS.find(
+          (item) => "gift:" + String(item.id) === String(id)
+        );
+        return gift ? giftEntity(gift) : null;
+      }
+
+      function trophyVisual(entity, className = "") {
+        if (!entity) return "";
+        if (entity.emoji) {
+          return (
+            '<span class="trophy-emoji' +
+            (className ? " " + className : "") +
+            '" aria-hidden="true">' +
+            entity.emoji +
+            "</span>"
+          );
+        }
+        return trophyIcon(entity, className);
+      }
+
+      function giftShowcaseIds() {
+        return TELEGRAM_GIFTS.map((gift) => "gift:" + String(gift.id));
+      }
+
+      function isKnownShowcaseId(id) {
+        return Boolean(TROPHY_BY_ID[id]) || String(id).startsWith("gift:");
+      }
+
       const INCOMING_REQUESTS = new Map();
       const OUTGOING_REQUESTS = new Set();
       const DEMO_FRIEND_STATE = new Map();
@@ -12815,6 +13378,9 @@
 
         avatar.appendChild(initial);
         avatar.appendChild(online);
+        if (player.trophyAvatar) {
+          renderAvatarAccessory(avatar, player.trophyAvatar);
+        }
         if (player.friend) avatar.classList.add("friend");
         if (player.friend && player.sleeping) {
           const sleep = document.createElement("span");
@@ -13118,6 +13684,9 @@
           trophyShowcase: showcaseFromColumn.length
             ? showcaseFromColumn
             : showcaseFromTrack,
+          trophyAvatar: String(
+            track.trophyAvatar || row.trophy_avatar || ""
+          ),
           activeEffect: row.active_effect || null
         };
       }
@@ -14041,6 +14610,7 @@
 
         updateSelfBadge();
         updateSelfMicroStatus();
+        updateSelfMarkerAccessory();
         updateSelfMarkerVisibility();
         applyShopEffectsToSelf();
       }
@@ -15733,7 +16303,9 @@
             title: PROFILE_MUSIC.title,
             artist: PROFILE_MUSIC.artist,
             cover: PROFILE_MUSIC.cover,
-            previewUrl: PROFILE_MUSIC.previewUrl
+            previewUrl: PROFILE_MUSIC.previewUrl,
+            trophyShowcase: TROPHY_STATE.showcase.slice(0, 3),
+            trophyAvatar: TROPHY_STATE.avatarTrophy || ""
           }
         };
       }
@@ -16725,7 +17297,8 @@
             artist: PROFILE_MUSIC.artist,
             cover: PROFILE_MUSIC.cover,
             previewUrl: PROFILE_MUSIC.previewUrl,
-            trophyShowcase: TROPHY_STATE.showcase.slice(0, 3)
+            trophyShowcase: TROPHY_STATE.showcase.slice(0, 3),
+            trophyAvatar: TROPHY_STATE.avatarTrophy || ""
           },
           active_effect: firstActiveShopEffect(),
           is_real: true,
@@ -17717,14 +18290,20 @@
         });
         const unlocked = unlockedTrophyIds();
         const cleanShowcase = TROPHY_STATE.showcase
-          .filter((id) => unlocked.includes(id))
+          .filter(
+            (id) => unlocked.includes(id) || String(id).startsWith("gift:")
+          )
           .filter((id, index, list) => list.indexOf(id) === index)
           .slice(0, 3);
         if (cleanShowcase.length !== TROPHY_STATE.showcase.length) {
           changed = true;
         }
         TROPHY_STATE.showcase = cleanShowcase;
-        if (!TROPHY_STATE.showcase.length && !TROPHY_STATE.showcaseInitialized) {
+        if (
+          !TROPHY_STATE.showcase.length &&
+          !TROPHY_STATE.showcaseInitialized &&
+          unlocked.length
+        ) {
           for (const id of unlocked) {
             if (TROPHY_STATE.showcase.length >= 3) break;
             TROPHY_STATE.showcase.push(id);
@@ -17787,46 +18366,19 @@
         const rank = trophyRankFor(count);
         const level = document.querySelector("#trophyRankLevel");
         const title = document.querySelector("#trophyRankTitle");
-        const sub = document.querySelector("#trophyRankSub");
-        const fill = document.querySelector("#trophyRankFill");
-        const streak = document.querySelector("#trophyStreakStat");
-        const friends = document.querySelector("#trophyFriendsStat");
-        const total = document.querySelector("#trophyCountStat");
         const collectionMeta = document.querySelector("#trophyCollectionMeta");
-        if (level) {
-          level.textContent =
-            currentLang === "en"
-              ? "LEVEL " + (rank.index + 1)
-              : "УРОВЕНЬ " + (rank.index + 1);
-        }
+        if (level) level.textContent = String(rank.index + 1);
         if (title) title.textContent = rank.current.title;
-        if (sub) {
-          sub.textContent = rank.next
-            ? currentLang === "en"
-              ? "Next rank: " +
-                rank.next.title +
-                " · " +
-                Math.max(0, rank.next.min - count) +
-                " more"
-              : "До ранга «" +
-                rank.next.title +
-                "» — " +
-                Math.max(0, rank.next.min - count) +
-                " трофея"
-            : currentLang === "en"
-              ? "Maximum rank reached"
-              : "Максимальный ранг достигнут";
+        if (collectionMeta) {
+          collectionMeta.textContent =
+            currentLang === "en"
+              ? count + " / 12 unlocked"
+              : count + " / 12 открыто";
         }
-        if (fill) fill.style.width = Math.round(rank.progress * 100) + "%";
-        if (streak) streak.textContent = String(TROPHY_STATE.streak || 0);
-        if (friends) friends.textContent = String(FRIEND_IDS.size);
-        if (total) total.textContent = String(count);
-        if (collectionMeta) collectionMeta.textContent = count + " / 6";
-        const nearMeta = document.querySelector("#trophyNearMeta");
-        if (nearMeta) nearMeta.textContent = currentLang === "en" ? "1–2 steps" : "1–2 шага";
         renderTrophyShowcaseSlots();
-        renderTrophyNear();
         renderTrophyGrid();
+        renderTelegramGifts();
+        loadTelegramGifts();
       }
 
       function renderTrophyShowcaseSlots() {
@@ -17834,19 +18386,23 @@
         if (!wrap) return;
         wrap.innerHTML = "";
         for (let slot = 0; slot < 3; slot += 1) {
-          const def = TROPHY_BY_ID[TROPHY_STATE.showcase[slot]];
+          const entity = entityForTrophyId(TROPHY_STATE.showcase[slot]);
           const button = document.createElement("button");
           button.type = "button";
-          button.className = "trophy-slot" + (def ? " is-filled" : "");
+          button.className = "trophy-slot" + (entity ? " is-filled" : "");
           button.dataset.trophySlot = String(slot);
-          if (def) {
+          if (entity) {
             button.innerHTML =
               '<span class="trophy-slot-icon">' +
-              trophyIcon(def) +
+              trophyVisual(entity) +
               "</span><strong>" +
-              trophyName(def) +
+              trophyName(entity) +
               "</strong><small>" +
-              trophyRarity(def) +
+              (entity.isGift
+                ? currentLang === "en"
+                  ? "Telegram gift"
+                  : "Подарок Telegram"
+                : trophyRarity(entity)) +
               "</small>";
           } else {
             button.innerHTML =
@@ -17861,42 +18417,6 @@
         }
       }
 
-      function renderTrophyNear() {
-        const wrap = document.querySelector("#trophyNearList");
-        if (!wrap) return;
-        const locked = TROPHY_DEFS.filter(
-          (def) => !TROPHY_STATE.unlocked[def.id]
-        )
-          .map((def) => ({
-            def,
-            progress: trophyProgressFor(def),
-            ratio: Math.min(1, trophyProgressFor(def) / def.target)
-          }))
-          .sort((a, b) => b.ratio - a.ratio)
-          .slice(0, 2);
-        wrap.innerHTML = "";
-        locked.forEach(({ def, progress, ratio }) => {
-          const card = document.createElement("button");
-          card.type = "button";
-          card.className = "trophy-near-card";
-          card.innerHTML =
-            '<div class="trophy-near-top"><span class="trophy-near-icon">' +
-            trophyIcon(def) +
-            "</span><div><strong>" +
-            trophyName(def) +
-            "</strong><small>" +
-            Math.min(progress, def.target) +
-            " / " +
-            def.target +
-            "</small></div></div>" +
-            '<div class="trophy-progress-track"><span class="trophy-progress-fill" style="width:' +
-            Math.round(ratio * 100) +
-            '%"></span></div>';
-          card.addEventListener("click", () => openTrophyDetail(def.id));
-          wrap.appendChild(card);
-        });
-      }
-
       function renderTrophyGrid() {
         const grid = document.querySelector("#trophyGrid");
         if (!grid) return;
@@ -17907,7 +18427,6 @@
           button.type = "button";
           button.className = "trophy-tile" + (unlocked ? "" : " is-locked");
           button.dataset.trophyId = def.id;
-          button.style.setProperty("--trophy-glow", def.color + "24");
           button.innerHTML =
             '<span class="trophy-tile-icon">' +
             trophyIcon(def) +
@@ -17919,47 +18438,142 @@
             '<span class="trophy-tile-meta">' +
             (unlocked
               ? trophyRarity(def)
-              : trophyProgressFor(def) + "/" + def.target) +
+              : currentLang === "en"
+                ? "Locked"
+                : "Не открыто") +
             "</span>";
           button.addEventListener("click", () => openTrophyDetail(def.id));
           grid.appendChild(button);
         });
       }
 
+      function renderTelegramGifts() {
+        const wrap = document.querySelector("#telegramGifts");
+        const count = document.querySelector("#trophyGiftCount");
+        if (!wrap) return;
+        if (count) count.textContent = String(TELEGRAM_GIFTS.length);
+        if (!telegramGiftsLoaded) {
+          wrap.innerHTML =
+            '<div class="trophy-gift-placeholder is-loading">' +
+            (currentLang === "en" ? "Loading gifts…" : "Загружаем подарки…") +
+            "</div>";
+          return;
+        }
+        if (!TELEGRAM_GIFTS.length) {
+          wrap.innerHTML =
+            '<div class="trophy-gift-placeholder">' +
+            (currentLang === "en"
+              ? "Your collectible Telegram gifts will appear here automatically — you can feature them on your showcase or pin one beside your avatar."
+              : "Ваши коллекционные подарки из профиля Telegram появятся здесь автоматически — их можно выставить на витрину или закрепить рядом с аватаркой.") +
+            "</div>";
+          return;
+        }
+        wrap.innerHTML = "";
+        TELEGRAM_GIFTS.forEach((gift) => {
+          const entity = giftEntity(gift);
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "trophy-gift-card";
+          button.innerHTML =
+            '<span class="trophy-gift-card-icon">' +
+            trophyVisual(entity) +
+            "</span><span><strong>" +
+            entity.name +
+            "</strong><small>" +
+            (entity.rarity || "Telegram Gift") +
+            "</small></span>";
+          button.addEventListener("click", () => openTrophyDetail(entity.id));
+          wrap.appendChild(button);
+        });
+      }
+
+      async function loadTelegramGifts() {
+        if (telegramGiftsLoaded || telegramGiftsLoading) return;
+        telegramGiftsLoading = true;
+        if (
+          location.hostname === "127.0.0.1" ||
+          location.hostname === "localhost"
+        ) {
+          telegramGiftsLoading = false;
+          telegramGiftsLoaded = true;
+          renderTelegramGifts();
+          return;
+        }
+        try {
+          const response = await fetch(
+            "/api/user-gifts?user_id=" + encodeURIComponent(MY_TG_ID),
+            {
+              headers: tg?.initData
+                ? { "X-Telegram-Init-Data": tg.initData }
+                : {}
+            }
+          );
+          const data = await response.json();
+          TELEGRAM_GIFTS = Array.isArray(data?.gifts) ? data.gifts : [];
+        } catch (e) {
+          TELEGRAM_GIFTS = [];
+        } finally {
+          telegramGiftsLoading = false;
+          telegramGiftsLoaded = true;
+          renderTelegramGifts();
+          updateSelfMarkerAccessory();
+          if (activeProfilePlayer) renderProfileAvatarAccessory(activeProfilePlayer);
+        }
+      }
+
       function openTrophyDetail(id) {
-        const def = TROPHY_BY_ID[id];
+        const entity = entityForTrophyId(id);
         const layer = document.querySelector("#trophyDetailLayer");
-        if (!def || !layer) return;
+        if (!entity || !layer) return;
         trophyDetailId = id;
-        const unlocked = Boolean(TROPHY_STATE.unlocked[id]);
-        const progress = Math.min(trophyProgressFor(def), def.target);
+        const isGift = Boolean(entity.isGift);
+        const unlocked = isGift || Boolean(TROPHY_STATE.unlocked[id]);
+        const target = Number(entity.target) || 1;
+        const progress = isGift
+          ? target
+          : Math.min(trophyProgressFor(entity), target);
         const icon = document.querySelector("#trophyDetailIcon");
+        const status = document.querySelector("#trophyDetailStatus");
         const rarity = document.querySelector("#trophyDetailRarity");
         const title = document.querySelector("#trophyDetailTitle");
         const condition = document.querySelector("#trophyDetailCondition");
         const fill = document.querySelector("#trophyDetailFill");
         const progressText = document.querySelector("#trophyDetailProgressText");
-        const action = document.querySelector("#trophyDetailAction");
-        if (icon) icon.innerHTML = trophyIcon(def);
-        if (rarity) rarity.textContent = trophyRarity(def);
-        if (title) title.textContent = trophyName(def);
-        if (condition) condition.textContent = trophyCondition(def);
+        const showcaseButton = document.querySelector("#trophyDetailShowcase");
+        const avatarButton = document.querySelector("#trophyDetailAvatar");
+        if (icon) {
+          icon.innerHTML = trophyVisual(entity);
+          icon.classList.toggle("is-locked", !unlocked);
+        }
+        if (status) {
+          status.textContent = unlocked
+            ? currentLang === "en"
+              ? "Unlocked"
+              : "Открыто"
+            : currentLang === "en"
+              ? "Locked"
+              : "Не открыто";
+          status.classList.toggle("is-open", unlocked);
+        }
+        if (rarity) rarity.textContent = isGift ? "Telegram Gift" : trophyRarity(entity);
+        if (title) title.textContent = trophyName(entity);
+        if (condition) condition.textContent = trophyCondition(entity);
         if (fill) {
           fill.style.width =
-            Math.round((progress / def.target) * 100) + "%";
+            unlocked ? "100%" : Math.round((progress / target) * 100) + "%";
         }
-        if (progressText) progressText.textContent = progress + "/" + def.target;
-        if (action) {
-          action.hidden = !unlocked;
-          const pinned = TROPHY_STATE.showcase.includes(id);
-          action.textContent = pinned
+        if (progressText) progressText.textContent = unlocked ? "1 / 1" : progress + " / " + target;
+        if (showcaseButton) {
+          showcaseButton.disabled = !unlocked;
+          showcaseButton.textContent = TROPHY_STATE.showcase.includes(id)
             ? currentLang === "en"
               ? "Remove from showcase"
-              : "Убрать из витрины"
+              : "Убрать с витрины"
             : currentLang === "en"
-              ? "Pin to showcase"
-              : "Закрепить в витрине";
-          action.onclick = () => {
+              ? "To showcase"
+              : "На витрину";
+          showcaseButton.onclick = () => {
+            if (!unlocked) return;
             if (TROPHY_STATE.showcase.includes(id)) {
               TROPHY_STATE.showcase = TROPHY_STATE.showcase.filter(
                 (item) => item !== id
@@ -17974,6 +18588,22 @@
             schedulePlayerSync();
             renderTrophiesScreen();
             if (activeProfilePlayer) renderProfileTrophyShowcase(activeProfilePlayer);
+            openTrophyDetail(id);
+          };
+        }
+        if (avatarButton) {
+          avatarButton.disabled = !unlocked;
+          avatarButton.textContent =
+            TROPHY_STATE.avatarTrophy === id
+              ? currentLang === "en"
+                ? "Remove from avatar"
+                : "Убрать с аватарки"
+              : currentLang === "en"
+                ? "To avatar"
+                : "На аватарку";
+          avatarButton.onclick = () => {
+            if (!unlocked) return;
+            setAvatarTrophy(TROPHY_STATE.avatarTrophy === id ? "" : id);
             openTrophyDetail(id);
           };
         }
@@ -18003,27 +18633,27 @@
             currentLang === "en" ? "Choose a trophy" : "Выбери трофей";
         }
         list.innerHTML = "";
-        const unlocked = TROPHY_DEFS.filter(
+        const entities = TROPHY_DEFS.filter(
           (def) => TROPHY_STATE.unlocked[def.id]
-        );
-        unlocked.forEach((def) => {
+        ).concat(TELEGRAM_GIFTS.map(giftEntity));
+        entities.forEach((entity) => {
           const button = document.createElement("button");
           button.type = "button";
           button.className = "trophy-picker-item";
           button.innerHTML =
             '<span class="trophy-tile-icon">' +
-            trophyIcon(def) +
+            trophyVisual(entity) +
             "</span><span><strong>" +
-            trophyName(def) +
+            trophyName(entity) +
             "</strong><small>" +
-            trophyRarity(def) +
+            (entity.isGift ? "Telegram Gift" : trophyRarity(entity)) +
             "</small></span>";
           button.addEventListener("click", () => {
             const next = TROPHY_STATE.showcase.slice(0, 3);
             for (let i = 0; i < next.length; i += 1) {
-              if (next[i] === def.id && i !== slot) next[i] = null;
+              if (next[i] === entity.id && i !== slot) next[i] = null;
             }
-            next[slot] = def.id;
+            next[slot] = entity.id;
             TROPHY_STATE.showcase = next.filter(Boolean).slice(0, 3);
             saveTrophyState();
             schedulePlayerSync();
@@ -18056,35 +18686,62 @@
           : Array.isArray(player?.trophyShowcase)
             ? player.trophyShowcase
             : [];
-        const defs = ids.map((id) => TROPHY_BY_ID[id]).filter(Boolean).slice(0, 3);
-        wrap.innerHTML = defs
+        const entities = ids
+          .map((id) => entityForTrophyId(id))
+          .filter(Boolean)
+          .slice(0, 3);
+        wrap.innerHTML = entities
           .map(
-            (def) =>
+            (entity) =>
               '<span class="profile-trophy-chip" title="' +
-              trophyName(def) +
+              trophyName(entity) +
               '">' +
-              trophyIcon(def) +
+              trophyVisual(entity) +
               "</span>"
           )
           .join("");
-        wrap.hidden = defs.length === 0;
+        wrap.hidden = entities.length === 0;
+        renderProfileAvatarAccessory(player);
       }
 
-      async function probeTrophySchema() {
-        if (!sb) return;
-        try {
-          const { error } = await sb
-            .from("players")
-            .select("trophy_showcase")
-            .limit(1);
-          trophySchemaReady = !error;
-        } catch (e) {
-          trophySchemaReady = false;
-        }
-        if (trophySchemaReady) {
-          evaluateTrophies({ sync: true, render: false });
-          if (homeCity) schedulePlayerSync();
-        }
+      function renderAvatarAccessory(container, id) {
+        if (!container) return;
+        container
+          .querySelectorAll(".avatar-trophy-accessory")
+          .forEach((node) => node.remove());
+        const entity = entityForTrophyId(id);
+        if (!entity) return;
+        const accessory = document.createElement("span");
+        accessory.className = "avatar-trophy-accessory";
+        accessory.title = trophyName(entity);
+        accessory.innerHTML = trophyVisual(entity);
+        container.appendChild(accessory);
+      }
+
+      function renderProfileAvatarAccessory(player) {
+        const avatar = document.querySelector("#profileAvatar");
+        if (!avatar) return;
+        const id = player?.isSelf
+          ? TROPHY_STATE.avatarTrophy
+          : player?.trophyAvatar || "";
+        renderAvatarAccessory(avatar, id);
+      }
+
+      function updateSelfMarkerAccessory() {
+        if (!selfMarker) return;
+        renderAvatarAccessory(
+          selfMarker.el.querySelector(".self-avatar"),
+          TROPHY_STATE.avatarTrophy
+        );
+      }
+
+      function setAvatarTrophy(id) {
+        TROPHY_STATE.avatarTrophy = id || "";
+        saveTrophyState();
+        schedulePlayerSync();
+        updateSelfMarkerAccessory();
+        if (activeProfilePlayer) renderProfileAvatarAccessory(activeProfilePlayer);
+        renderTrophiesScreen();
       }
 
       function setupTrophiesUI() {
