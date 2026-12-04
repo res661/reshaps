@@ -619,6 +619,33 @@
       stroke-linejoin: round;
     }
 
+    .dock-globe {
+      position: relative;
+      display: block;
+      flex: none;
+      width: 26px;
+      height: 26px;
+      overflow: hidden;
+      border-radius: 50%;
+      contain: strict;
+      isolation: isolate;
+      transform: translateZ(0);
+      opacity: 0.55;
+      transition: opacity 0.22s var(--ease-ios);
+    }
+
+    .dock-btn.active .dock-globe {
+      opacity: 1;
+    }
+
+    .dock-globe canvas {
+      position: absolute !important;
+      inset: 0;
+      display: block !important;
+      width: 26px !important;
+      height: 26px !important;
+    }
+
     .dock-btn span {
       line-height: 1;
     }
@@ -9581,10 +9608,7 @@
     <div class="dock-track">
       <span class="dock-pill" id="dockPill" aria-hidden="true"></span>
       <button class="dock-btn active" type="button" data-dock="map" aria-label="Карта">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M9 18l-6 3V6l6-3 6 3 6-3v15l-6 3-6-3Z"></path>
-          <path d="M9 3v15M15 6v15"></path>
-        </svg>
+        <span class="dock-globe" id="dockGlobe" aria-hidden="true"></span>
         <span>Карта</span>
       </button>
       <button class="dock-btn" type="button" data-dock="trophies" aria-label="Трофеи">
@@ -21469,7 +21493,45 @@
       setupOnboardingLegal();
       window.setInterval(updateShopActiveTimers, 1000);
 
+      let dockGlobeAnimation = null;
+
+      function initDockGlobe() {
+        const container = document.getElementById("dockGlobe");
+        if (!container || dockGlobeAnimation) return;
+        const fallbackIcon =
+          '<svg viewBox="0 0 24 24" aria-hidden="true" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l-6 3V6l6-3 6 3 6-3v15l-6 3-6-3Z"></path><path d="M9 3v15M15 6v15"></path></svg>';
+        if (!window.lottie) {
+          container.innerHTML = fallbackIcon;
+          return;
+        }
+        fetch("/icons/globe.json")
+          .then((response) => {
+            if (!response.ok) throw new Error("globe icon");
+            return response.json();
+          })
+          .then((animationData) => {
+            container.innerHTML = "";
+            dockGlobeAnimation = window.lottie.loadAnimation({
+              container,
+              renderer: "canvas",
+              loop: true,
+              autoplay: true,
+              animationData,
+              rendererSettings: {
+                clearCanvas: true,
+                preserveAspectRatio: "xMidYMid meet",
+                dpr: Math.min(window.devicePixelRatio || 1, 2)
+              }
+            });
+            dockGlobeAnimation.setSubframe(false);
+          })
+          .catch(() => {
+            container.innerHTML = fallbackIcon;
+          });
+      }
+
       initTelegram();
+      initDockGlobe();
       try {
         initMap();
       } catch (error) {
